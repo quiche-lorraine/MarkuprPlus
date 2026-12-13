@@ -20,14 +20,13 @@ async function showSettings(application: ElectronApplication): Promise<Page> {
     await application.evaluate(({ BrowserWindow }, url) => {
       BrowserWindow.getAllWindows().find((window) => window.webContents.getURL() === url)?.show();
     }, popover.url());
-    await popover.getByRole('button', { name: /Open Settings|開啟設定/ }).click();
+    await popover.getByRole('button', { name: 'Open Workspace' }).click();
     workspace = await opened;
     await workspace.waitForLoadState('domcontentloaded');
-  } else {
-    await workspace.getByRole('navigation', { name: /Workspace|工作區/ })
-      .getByRole('button', { name: /^(Settings|設定)$/ })
-      .click();
   }
+  await workspace.getByRole('navigation', { name: /Workspace|工作區/ })
+    .getByRole('button', { name: /^(Settings|設定)$/ })
+    .click();
   await workspace.locator('#markuprx-settings-tab-general').click();
   return workspace;
 }

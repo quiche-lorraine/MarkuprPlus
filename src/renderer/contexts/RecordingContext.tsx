@@ -19,7 +19,6 @@ import { cleanupFailedRecordingStart } from '../capture/recordingFailureCleanup'
 import { disableAnnotationDrawing } from '../capture/annotationPauseSafety';
 import { stopRecordingWithMarkedIssue } from '../capture/recordingStopSequencing';
 import { useCrashRecovery } from '../components';
-import { reconcileSavedReviewSession } from '../reviewDraftState';
 import { getOutputReadyStatus } from './outputReadyState';
 
 // ============================================================================
@@ -29,23 +28,6 @@ import { getOutputReadyStatus } from './outputReadyState';
 export interface ProcessingProgress {
   percent: number;
   step: string;
-}
-
-export interface RecentSession {
-  id: string;
-  startTime: number;
-  endTime: number;
-  itemCount: number;
-  screenshotCount: number;
-  sourceName: string;
-  firstThumbnail?: string;
-  folder: string;
-  transcriptionPreview?: string;
-}
-
-export interface LastCapture {
-  trigger?: 'pause' | 'manual' | 'voice-command' | 'annotation';
-  timestamp: number;
 }
 
 export interface RecordingContextValue {
@@ -65,7 +47,6 @@ export interface RecordingContextValue {
   // Audio
   audioLevel: number;
   isVoiceActive: boolean;
-  lastCapture: LastCapture | null;
 
   // Output
   reportPath: string | null;
@@ -78,17 +59,9 @@ export interface RecordingContextValue {
   // Capability
   hasTranscriptionCapability: boolean | null;
 
-  // Recent sessions
-  recentSessions: RecentSession[];
-  loadRecentSessions: () => Promise<void>;
-
   // Processing raw state (consumed by ProcessingContext)
   rawProcessingProgress: ProcessingProgress | null;
   processingStartedAt: number | null;
-
-  // Review editor
-  showReviewEditor: boolean;
-  setShowReviewEditor: (show: boolean) => void;
 
   // Crash recovery
   incompleteSession: ReturnType<typeof useCrashRecovery>['incompleteSession'];
@@ -100,16 +73,8 @@ export interface RecordingContextValue {
   togglePause: () => Promise<void>;
   toggleAnnotation: () => Promise<void>;
   manualCapture: () => Promise<void>;
-  copyReportPath: () => Promise<void>;
-  openReportFolder: () => Promise<void>;
-  copyRecordingPath: () => Promise<void>;
-  copyAudioPath: () => Promise<void>;
-  openRecent: (session: { folder: string }) => Promise<void>;
-  copyRecentPath: (session: { folder: string }) => Promise<void>;
   recoverSession: () => Promise<void>;
   discardSession: () => Promise<void>;
-  reviewSave: (session: ReviewSession) => Promise<void>;
-  reviewClose: () => void;
 }
 
 const RecordingContext = createContext<RecordingContextValue | null>(null);
@@ -167,7 +132,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [markedIssueCount, setMarkedIssueCount] = useState(0);
   const [audioLevel, setAudioLevel] = useState(0);
   const [isVoiceActive, setIsVoiceActive] = useState(false);
-  const [lastCapture, setLastCapture] = useState<LastCapture | null>(null);
   const [reportPath, setReportPath] = useState<string | null>(null);
   const [recordingPath, setRecordingPath] = useState<string | null>(null);
   const [audioPath, setAudioPath] = useState<string | null>(null);
@@ -175,9 +139,7 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [reviewSession, setReviewSession] = useState<ReviewSession | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [hasTranscriptionCapability, setHasTranscriptionCapability] = useState<boolean | null>(null);
-  const [recentSessions, setRecentSessions] = useState<RecentSession[]>([]);
   const [rawProcessingProgress, setRawProcessingProgress] = useState<ProcessingProgress | null>(null);
-  const [showReviewEditor, setShowReviewEditor] = useState(false);
 
   // Refs
   const outputReadyRef = useRef(false);
@@ -196,27 +158,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     recoverSession: rawRecoverSession,
     discardSession: rawDiscardSession,
   } = useCrashRecovery();
-
-  // ---------------------------------------------------------------------------
-  // Recent sessions
-  // ---------------------------------------------------------------------------
-  const loadRecentSessions = useCallback(async () => {
-    try {
-      if (!window.markuprx?.output?.listSessions) {
-        setRecentSessions([]);
-        return;
-      }
-      const sessions = await window.markuprx.output.listSessions();
-      setRecentSessions(sessions.slice(0, 5));
-    } catch (error) {
-      console.error('[RecordingContext] Failed to load recent sessions:', error);
-      setRecentSessions([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadRecentSessions();
-  }, [loadRecentSessions]);
 
   // ---------------------------------------------------------------------------
   // Transcription capability check
@@ -414,7 +355,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setAudioPath(null);
         setSessionDir(null);
         setReviewSession(null);
-        setShowReviewEditor(false);
         setRawProcessingProgress(null);
         processingStartedAtRef.current = null;
         setIsPaused(false);
@@ -451,10 +391,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const unsubScreenshot = window.markuprx.capture.onScreenshot((payload) => {
       setScreenshotCount(payload.count);
-      setLastCapture({
-        trigger: payload.trigger,
-        timestamp: payload.timestamp,
-      });
     });
 
     const unsubReady = window.markuprx.output.onReady((payload) => {
@@ -478,9 +414,7 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setAudioPath(payload.audioPath || null);
       setSessionDir(payload.sessionDir || null);
       setReviewSession(payload.reviewSession || null);
-      setShowReviewEditor(false);
       setDuration(0);
-      loadRecentSessions();
       processingStartedAtRef.current = null;
     });
 
@@ -511,7 +445,7 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         void recorder.stop();
       }
     };
-  }, [loadRecentSessions, queueScreenRecordingSync]);
+  }, [queueScreenRecordingSync]);
 
   useEffect(() => {
     const recorder = screenRecorderRef.current;
@@ -591,7 +525,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setScreenshotCount(0);
       setMarkedIssueCount(0);
       setPendingMarkedIssue(false);
-      setLastCapture(null);
       setRecordingPath(null);
       setAudioPath(null);
       setErrorMessage(null);
@@ -709,39 +642,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   }, [annotationActive, annotationMode, isMutating, isPaused, state]);
 
-  const copyReportPath = useCallback(async () => {
-    if (!reportPath) return;
-    await window.markuprx.copyToClipboard(reportPath);
-  }, [reportPath]);
-
-  const openReportFolder = useCallback(async () => {
-    if (sessionDir) {
-      await window.markuprx.output.openFolder(sessionDir);
-      return;
-    }
-    if (reportPath) {
-      await window.markuprx.output.openFolder(reportPath);
-    }
-  }, [sessionDir, reportPath]);
-
-  const copyRecordingPath = useCallback(async () => {
-    if (!recordingPath) return;
-    await window.markuprx.copyToClipboard(recordingPath);
-  }, [recordingPath]);
-
-  const copyAudioPath = useCallback(async () => {
-    if (!audioPath) return;
-    await window.markuprx.copyToClipboard(audioPath);
-  }, [audioPath]);
-
-  const openRecent = useCallback(async (session: { folder: string }) => {
-    await window.markuprx.output.openFolder(session.folder);
-  }, []);
-
-  const copyRecentPath = useCallback(async (session: { folder: string }) => {
-    await window.markuprx.copyToClipboard(`${session.folder}/feedback-report.md`);
-  }, []);
-
   const recoverSession = useCallback(async () => {
     try {
       const result = await rawRecoverSession();
@@ -752,44 +652,16 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setReviewSession(result.reviewSession || null);
       setScreenshotCount(result.session?.screenshotCount ?? 0);
       setErrorMessage(null);
-      setShowReviewEditor(false);
       setState('complete');
-      await loadRecentSessions();
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Unable to recover the session.');
       throw error;
     }
-  }, [rawRecoverSession, loadRecentSessions]);
+  }, [rawRecoverSession]);
 
   const discardSession = useCallback(async () => {
     await rawDiscardSession();
   }, [rawDiscardSession]);
-
-  const reviewSave = useCallback(async (updatedSession: ReviewSession) => {
-    try {
-      if (!sessionDir) {
-        throw new Error('The saved report folder is unavailable.');
-      }
-      const result = await window.markuprx.output.save(updatedSession, sessionDir);
-      if (!result.success) {
-        throw new Error(result.error || 'Unable to save review changes.');
-      }
-      setReviewSession((current) => reconcileSavedReviewSession(current, updatedSession));
-      await loadRecentSessions();
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'Unable to save review changes.';
-      // Review-save errors belong to App's session-keyed draft boundary. Keep
-      // rethrowing so that boundary can expose a retry without publishing a
-      // stale error into a newer recording session.
-      throw error instanceof Error ? error : new Error(message);
-    }
-  }, [sessionDir, loadRecentSessions]);
-
-  const reviewClose = useCallback(() => {
-    setShowReviewEditor(false);
-  }, []);
 
   // ---------------------------------------------------------------------------
   // Context value
@@ -808,7 +680,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     markedIssueCount,
     audioLevel,
     isVoiceActive,
-    lastCapture,
     reportPath,
     recordingPath,
     audioPath,
@@ -816,12 +687,8 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     reviewSession,
     errorMessage,
     hasTranscriptionCapability,
-    recentSessions,
-    loadRecentSessions,
     rawProcessingProgress,
     processingStartedAt: processingStartedAtRef.current,
-    showReviewEditor,
-    setShowReviewEditor,
     incompleteSession,
     isCheckingRecovery,
     startSession,
@@ -829,16 +696,8 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     togglePause,
     toggleAnnotation,
     manualCapture,
-    copyReportPath,
-    openReportFolder,
-    copyRecordingPath,
-    copyAudioPath,
-    openRecent,
-    copyRecentPath,
     recoverSession,
     discardSession,
-    reviewSave,
-    reviewClose,
   }), [
     state,
     duration,
@@ -853,7 +712,6 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     markedIssueCount,
     audioLevel,
     isVoiceActive,
-    lastCapture,
     reportPath,
     recordingPath,
     audioPath,
@@ -861,14 +719,10 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     reviewSession,
     errorMessage,
     hasTranscriptionCapability,
-    recentSessions,
-    loadRecentSessions,
     rawProcessingProgress,
     // processingStartedAtRef.current is intentionally excluded from deps:
     // it only changes when state changes (which is in deps), and ref.current
     // is not a valid React dependency (mutations don't trigger re-renders).
-    showReviewEditor,
-    setShowReviewEditor,
     incompleteSession,
     isCheckingRecovery,
     startSession,
@@ -876,16 +730,8 @@ export const RecordingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     togglePause,
     toggleAnnotation,
     manualCapture,
-    copyReportPath,
-    openReportFolder,
-    copyRecordingPath,
-    copyAudioPath,
-    openRecent,
-    copyRecentPath,
     recoverSession,
     discardSession,
-    reviewSave,
-    reviewClose,
   ]);
 
   return (

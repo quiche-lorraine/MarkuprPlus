@@ -24,9 +24,12 @@ test('shows background model progress and download failures in Settings', async 
       predicate: (candidate) => candidate.url().includes('window=workspace'),
       timeout: 15_000,
     });
-    await popover.getByRole('button', { name: 'Open Settings' }).click();
+    await popover.getByRole('button', { name: 'Open Workspace' }).click();
     const page = await workspacePromise;
     await page.waitForLoadState('domcontentloaded');
+    await page.getByRole('navigation', { name: 'Workspace' })
+      .getByRole('button', { name: 'Settings', exact: true })
+      .click();
     await page.locator('#markuprx-settings-tab-advanced').click();
     const vocabularyHints = page.getByRole('textbox', { name: 'Whisper vocabulary hints', exact: true });
     await vocabularyHints.fill('card, potion, HUD');

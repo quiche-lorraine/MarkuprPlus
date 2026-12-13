@@ -7,7 +7,7 @@
 
 // Recording context (session state, IPC, actions)
 export { RecordingProvider, useRecording } from './RecordingContext';
-export type { RecordingContextValue, ProcessingProgress, RecentSession, LastCapture } from './RecordingContext';
+export type { RecordingContextValue, ProcessingProgress } from './RecordingContext';
 
 // Processing context (progress smoothing)
 export {
