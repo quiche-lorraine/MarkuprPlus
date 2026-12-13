@@ -66,7 +66,8 @@ async function storableScreenshot(
   screenshot: Screenshot,
   savedFiles: ReadonlyMap<string, string>,
 ): Promise<Screenshot> {
-  const { base64: _base64, ...rest } = screenshot;
+  const rest: Screenshot = { ...screenshot };
+  delete rest.base64;
   const given = rest.imagePath || savedFiles.get(rest.id) || '';
   // Marked issues keep their file relative to the session folder.
   const candidate = given && !isAbsolute(given) ? join(sessionDir, given) : given;
