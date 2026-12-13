@@ -204,7 +204,6 @@ All main/renderer communication goes through the preload script. See `src/shared
 GitHub Actions workflows in `.github/workflows/`:
 - **ci.yml** -- Runs on every push/PR: lint, typecheck, tests
 - **release.yml** -- Triggered on version tags: builds and publishes desktop app to GitHub Releases
-- **deploy-landing.yml** -- Deploys the landing page (markuprplus.com)
 - **nightly.yml** -- Nightly builds for testing
 
 Releases are published to GitHub Releases via electron-builder. The app is code-signed and notarized for macOS (see `scripts/notarize.cjs`).

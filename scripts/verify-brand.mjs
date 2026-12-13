@@ -17,7 +17,6 @@ const allowedLegacyFiles = new Set([
   'tests/unit/legacyBrandMigration.test.ts',
 ]);
 const requiredPaths = ['markuprx-action/action.yml', 'scripts/setup-markuprx.sh'];
-const siteHtmlPaths = ['site/index.html', 'site/launch.html', 'site/whats-new-v2.5.0.html'];
 const activePackagingFiles = new Set([
   'package.json',
   'electron-builder.yml',
@@ -113,15 +112,6 @@ export function findBrandViolations(files, readFile, packageJson) {
   }
   for (const requiredPath of requiredPaths) {
     if (!repositoryFileSet.has(requiredPath)) violations.push(`${requiredPath}: missing canonical file`);
-  }
-  for (const htmlPath of siteHtmlPaths) {
-    if (!repositoryFileSet.has(htmlPath)) {
-      violations.push(`${htmlPath}: missing canonical file`);
-      continue;
-    }
-    if (readText(readFile, htmlPath, 'utf8').includes('markup<span')) {
-      violations.push(`${htmlPath}: split legacy wordmark remains`);
-    }
   }
 
   return violations;

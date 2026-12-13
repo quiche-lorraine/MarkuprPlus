@@ -7,7 +7,6 @@ test-results/
 dist/
 out/
 release/
-release-mas/
 .vite/
 /build/mas-icon.icns
 /build/mas-icon.iconset/

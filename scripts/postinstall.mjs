@@ -7,10 +7,6 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-function isRailwayEnvironment() {
-  return Object.keys(process.env).some((key) => key.startsWith('RAILWAY_'));
-}
-
 function isInstalledAsDependency() {
   // When installed from npm as a dependency, the package lives inside
   // another project's node_modules. The source repo has a src/ directory
@@ -40,8 +36,8 @@ function run(command, args) {
   }
 }
 
-if (process.env.MARKUPRX_SKIP_ELECTRON_POSTINSTALL === '1' || isRailwayEnvironment() || isInstalledAsDependency()) {
-  // Skip Electron native rebuild when: env var is set, Railway environment,
+if (process.env.MARKUPRX_SKIP_ELECTRON_POSTINSTALL === '1' || isInstalledAsDependency()) {
+  // Skip Electron native rebuild when: env var is set,
   // or installed as an npm dependency (CLI/MCP usage -- no Electron needed).
   process.exit(0);
 }
