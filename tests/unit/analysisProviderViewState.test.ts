@@ -106,4 +106,35 @@ describe('getAnalysisProviderViewState', () => {
       actionLabel: 'Open Report Settings',
     });
   });
+
+  it('names the model from the provider file for a configured report provider', () => {
+    expect(getAnalysisProviderViewState(
+      'report:openrouter',
+      [status('report:openrouter', {
+        name: 'OpenRouter',
+        connection: 'cloud',
+        models: [{ id: 'anthropic/claude-sonnet-5', source: 'preset' }],
+      })],
+    )).toEqual({
+      ready: true,
+      title: 'OpenRouter ready',
+      detail: 'Reports will use OpenRouter with anthropic/claude-sonnet-5.',
+    });
+  });
+
+  it('shows the missing key diagnostic of a configured report provider', () => {
+    expect(getAnalysisProviderViewState(
+      'report:openrouter',
+      [status('report:openrouter', {
+        name: 'OpenRouter',
+        authenticated: false,
+        ready: false,
+        diagnostic: 'No API key: no key is saved under "openrouter".',
+      })],
+    )).toMatchObject({
+      ready: false,
+      title: 'OpenRouter needs attention',
+      detail: 'No API key: no key is saved under "openrouter".',
+    });
+  });
 });

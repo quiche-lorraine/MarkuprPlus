@@ -1,8 +1,11 @@
-import type {
-  AnalysisModelSelections,
-  AnalysisProvider,
-  AnalysisProviderStatus,
-  ModelAnalysisProvider,
+import {
+  configuredReportProviderId,
+  isConfiguredReportProviderRef,
+  type AnalysisModelSelections,
+  type AnalysisProvider,
+  type AnalysisProviderStatus,
+  type BuiltInAnalysisProvider,
+  type ModelAnalysisProvider,
 } from '../../../shared/types';
 import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
 
@@ -13,7 +16,7 @@ export interface AnalysisProviderViewState {
   actionLabel?: string;
 }
 
-const PROVIDER_NAMES: Record<AnalysisProvider, string> = {
+const PROVIDER_NAMES: Record<BuiltInAnalysisProvider, string> = {
   rules: 'Local Rules',
   'anthropic-api': 'Anthropic API',
   'codex-cli': 'Codex CLI',
@@ -31,6 +34,9 @@ const PROVIDER_NAMES: Record<AnalysisProvider, string> = {
 };
 
 function checkingDetail(provider: Exclude<AnalysisProvider, 'rules'>): string {
+  if (isConfiguredReportProviderRef(provider)) {
+    return 'Checking the report provider from the provider file.';
+  }
   switch (provider) {
     case 'codex-cli': return 'Scanning for an installed and authenticated Codex CLI.';
     case 'github-copilot-cli': return 'Scanning for an installed GitHub Copilot CLI.';
@@ -61,8 +67,11 @@ export function getAnalysisProviderViewState(
     };
   }
 
-  const providerName = PROVIDER_NAMES[provider];
   const status = statuses.find((candidate) => candidate.id === provider);
+  const providerName = status?.name
+    ?? (isConfiguredReportProviderRef(provider)
+      ? configuredReportProviderId(provider)
+      : PROVIDER_NAMES[provider]);
   if (!status) {
     return {
       ready: false,
@@ -72,7 +81,9 @@ export function getAnalysisProviderViewState(
     };
   }
 
-  const selectedModel = modelSelections[provider as ModelAnalysisProvider]?.trim();
+  const selectedModel = isConfiguredReportProviderRef(provider)
+    ? status?.models?.[0]?.id
+    : modelSelections[provider as ModelAnalysisProvider]?.trim();
   if ((provider === 'ollama' || provider === 'lmstudio') && !selectedModel) {
     return {
       ready: false,

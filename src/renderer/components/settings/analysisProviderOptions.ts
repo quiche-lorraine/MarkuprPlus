@@ -1,7 +1,9 @@
-import type {
-  AnalysisProvider,
-  AnalysisProviderStatus,
-  ModelAnalysisProvider,
+import {
+  configuredReportProviderId,
+  isConfiguredReportProviderRef,
+  type AnalysisProvider,
+  type AnalysisProviderStatus,
+  type ModelAnalysisProvider,
 } from '../../../shared/types';
 import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
 
@@ -103,13 +105,54 @@ export const PROVIDER_OPTIONS: AnalysisProviderOption[] = [
   },
 ];
 
+/**
+ * The options to show: the built-in providers, then every report provider
+ * from providers.json that discovery reported, inserted before Local Rules.
+ */
+export function getProviderOptions(statuses: AnalysisProviderStatus[]): AnalysisProviderOption[] {
+  const configured: AnalysisProviderOption[] = statuses
+    .filter((status) => isConfiguredReportProviderRef(status.id))
+    .map((status) => ({
+      id: status.id,
+      title: status.name,
+      description: status.endpoint
+        ? `Provider file: model sent to ${hostOf(status.endpoint)}.`
+        : 'Provider file.',
+      connectionBadge: status.connection === 'local' ? 'Local' as const : 'Cloud' as const,
+    }));
+  const builtIn = PROVIDER_OPTIONS.filter((option) => option.id !== 'rules');
+  const rules = PROVIDER_OPTIONS.filter((option) => option.id === 'rules');
+  return [...builtIn, ...configured, ...rules];
+}
+
+function hostOf(endpoint: string): string {
+  try {
+    return new URL(endpoint).host;
+  } catch {
+    return endpoint;
+  }
+}
+
+/** The name of a provider, falling back to the id of a provider-file entry. */
+export function providerDisplayName(
+  provider: AnalysisProvider,
+  status: AnalysisProviderStatus | undefined,
+): string {
+  if (status?.name) return status.name;
+  if (isConfiguredReportProviderRef(provider)) return configuredReportProviderId(provider);
+  return PROVIDER_OPTIONS.find((option) => option.id === provider)?.title ?? provider;
+}
+
 export function getModelControlMode(provider: AnalysisProvider): ModelControlMode {
+  // The model of a provider-file entry is set in providers.json.
+  if (isConfiguredReportProviderRef(provider)) return 'none';
   if (provider === 'rules' || provider === 'amp-cli' || provider === 'kiro-cli') return 'none';
   if (provider === 'ollama' || provider === 'lmstudio') return 'discovered-only';
   return 'default-or-custom';
 }
 
 export function getModelDefaultLabel(provider: ModelAnalysisProvider): string {
+  if (isConfiguredReportProviderRef(provider)) return 'Model from the provider file';
   switch (provider) {
     case 'codex-cli': return 'Codex default';
     case 'claude-cli': return 'Claude Code default';

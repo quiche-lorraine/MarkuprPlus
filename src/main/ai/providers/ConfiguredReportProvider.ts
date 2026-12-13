@@ -1,0 +1,274 @@
+/**
+ * A report provider described in providers.json.
+ *
+ * Both provider types speak the OpenAI chat completions API:
+ * - "openai-compatible": POST {baseUrl}/chat/completions (OpenAI, OpenRouter,
+ *   Groq, Mistral, LM Studio or any server with that API);
+ * - "eden-ai": POST {root}/v3/chat/completions, where model names are
+ *   "provider/model" (for example "openai/gpt-4o").
+ *
+ * The JSON schema of the result is sent as a structured-output request and is
+ * also written in the prompt, so a server that refuses structured output still
+ * gets the expected shape on the second try. Error bodies are never read into
+ * logs or messages: they can repeat the API key.
+ */
+import {
+  configuredReportProviderRef,
+  type AnalysisConnection,
+  type AnalysisProviderStatus,
+  type ConfiguredReportProviderRef,
+} from '../../../shared/types';
+import type { ReportProviderConfig } from '../../../shared/providerConfig';
+import type { Session } from '../../SessionController';
+import { resolveApiKeyReference, type ProviderSecretStorage } from '../../providers/providerSecrets';
+import { edenAiBase } from '../../transcription/cloudTranscription';
+import {
+  ANALYSIS_JSON_SCHEMA,
+  ANALYSIS_SYSTEM_PROMPT,
+  buildTranscriptText,
+  parseAnalysisResult,
+} from '../analysisContract';
+import type { AIAnalysisResult } from '../types';
+import type { AnalysisProviderAdapter } from './types';
+
+const DEFAULT_TIMEOUT_MS = 3 * 60_000;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+export class ConfiguredReportProviderError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConfiguredReportProviderError';
+  }
+}
+
+export interface ConfiguredReportProviderDependencies {
+  secrets: ProviderSecretStorage;
+  env?: NodeJS.ProcessEnv;
+  fetchFn?: typeof fetch;
+  timeoutMs?: number;
+}
+
+export function reportChatCompletionsUrl(config: ReportProviderConfig): string {
+  if (config.type === 'eden-ai') {
+    return `${edenAiBase(config.baseUrl)}/v3/chat/completions`;
+  }
+  return `${config.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'the provider';
+  }
+}
+
+function connectionOf(baseUrl: string): AnalysisConnection {
+  try {
+    return LOCAL_HOSTS.has(new URL(baseUrl).hostname) ? 'local' : 'cloud';
+  } catch {
+    return 'cloud';
+  }
+}
+
+function buildUserPrompt(session: Session): string {
+  return `## Session
+
+Application: ${session.metadata?.sourceName || 'Application'}
+
+## Transcript
+
+${buildTranscriptText(session)}
+
+Screenshots are not supplied: refer to them only through the transcript.
+
+## Output
+
+Return one JSON object that matches this JSON Schema, with no other text:
+
+${JSON.stringify(ANALYSIS_JSON_SCHEMA)}`;
+}
+
+/** The text of the first choice; some servers return content as a list of parts. */
+function messageText(payload: unknown): string | null {
+  const content = (payload as {
+    choices?: Array<{ message?: { content?: unknown } }>;
+  })?.choices?.[0]?.message?.content;
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) {
+    const text = content
+      .map((part) => (part && typeof part === 'object' && typeof (part as { text?: unknown }).text === 'string'
+        ? (part as { text: string }).text
+        : ''))
+      .join('');
+    return text || null;
+  }
+  return null;
+}
+
+export class ConfiguredReportProvider implements AnalysisProviderAdapter {
+  readonly id: ConfiguredReportProviderRef;
+  readonly name: string;
+  readonly connection: AnalysisConnection;
+
+  constructor(
+    private readonly config: ReportProviderConfig,
+    private readonly dependencies: ConfiguredReportProviderDependencies,
+  ) {
+    this.id = configuredReportProviderRef(config.id);
+    this.name = config.name;
+    this.connection = connectionOf(config.baseUrl);
+  }
+
+  /** Checks the configuration and the key; it makes no network call. */
+  async discover(): Promise<AnalysisProviderStatus> {
+    const base: AnalysisProviderStatus = {
+      id: this.id,
+      name: this.name,
+      connection: this.connection,
+      endpoint: this.config.baseUrl,
+      installed: true,
+      ready: true,
+      authenticated: true,
+      models: [{ id: this.config.model, name: this.config.model, source: 'preset' }],
+    };
+    const missing = await this.missingKeyReason();
+    if (missing) {
+      return { ...base, ready: false, authenticated: false, diagnostic: `No API key: ${missing}.` };
+    }
+    return base;
+  }
+
+  async analyze(session: Session): Promise<AIAnalysisResult> {
+    if (buildTranscriptText(session) === '[No transcript available]') {
+      throw new ConfiguredReportProviderError('The session has no transcript to analyze.');
+    }
+    const apiKey = await this.apiKey();
+    if (this.config.apiKey && !apiKey) {
+      throw new ConfiguredReportProviderError(`No API key: ${await this.missingKeyReason()}.`);
+    }
+
+    const body = {
+      model: this.config.model,
+      temperature: 0.2,
+      stream: false,
+      messages: [
+        { role: 'system', content: ANALYSIS_SYSTEM_PROMPT },
+        { role: 'user', content: buildUserPrompt(session) },
+      ],
+    };
+    const structured = {
+      ...body,
+      response_format: {
+        type: 'json_schema',
+        json_schema: { name: 'markuprx_analysis', strict: true, schema: ANALYSIS_JSON_SCHEMA },
+      },
+    };
+
+    let response = await this.post(structured, apiKey);
+    if (response.status === 400 || response.status === 422) {
+      // The server or model may not support structured output: the schema is in the prompt.
+      await response.body?.cancel().catch(() => undefined);
+      response = await this.post(body, apiKey);
+    }
+    const payload = await this.readJson(response);
+    const text = messageText(payload);
+    if (!text) {
+      throw new ConfiguredReportProviderError(`${this.name} returned no report text.`);
+    }
+    try {
+      return parseAnalysisResult(text);
+    } catch {
+      throw new ConfiguredReportProviderError(`${this.name} did not return the expected JSON report.`);
+    }
+  }
+
+  private async apiKey(): Promise<string | null> {
+    if (!this.config.apiKey) return null;
+    try {
+      return await resolveApiKeyReference(
+        this.config.apiKey,
+        this.dependencies.secrets,
+        this.dependencies.env,
+      );
+    } catch (error) {
+      console.warn(`[ConfiguredReportProvider] Could not read the API key of ${this.name}:`, error);
+      return null;
+    }
+  }
+
+  private async missingKeyReason(): Promise<string | null> {
+    const reference = this.config.apiKey;
+    if (!reference || await this.apiKey()) return null;
+    return 'env' in reference
+      ? `the environment variable ${reference.env} is empty`
+      : `no key is saved under "${reference.keychain}"`;
+  }
+
+  private async post(body: unknown, apiKey: string | null): Promise<Response> {
+    const url = reportChatCompletionsUrl(this.config);
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+    if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+    const timeoutMs = this.dependencies.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    try {
+      return await (this.dependencies.fetchFn ?? fetch)(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (error) {
+      const name = (error as { name?: string })?.name;
+      if (name === 'TimeoutError' || name === 'AbortError') {
+        throw new ConfiguredReportProviderError(
+          `${this.name} did not answer within ${Math.round(timeoutMs / 1000)} s.`,
+        );
+      }
+      throw new ConfiguredReportProviderError(`Could not reach ${hostOf(url)}.`);
+    }
+  }
+
+  private async readJson(response: Response): Promise<unknown> {
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      const status = response.status;
+      let reason: string;
+      if (status === 401 || status === 403) reason = `the API key was refused (HTTP ${status})`;
+      else if (status === 404) reason = `${hostOf(this.config.baseUrl)} does not know this endpoint or model (HTTP 404)`;
+      else if (status === 429) reason = 'rate limit or quota reached (HTTP 429)';
+      else reason = `request refused (HTTP ${status})`;
+      throw new ConfiguredReportProviderError(`${this.name}: ${reason}.`);
+    }
+    const declared = Number(response.headers.get('content-length') || 0);
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new ConfiguredReportProviderError(`${this.name} returned a response that is too large.`);
+    }
+    const text = await response.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_RESPONSE_BYTES) {
+      throw new ConfiguredReportProviderError(`${this.name} returned a response that is too large.`);
+    }
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      throw new ConfiguredReportProviderError(`${this.name} returned invalid JSON.`);
+    }
+  }
+}
+
+/** A provider-file entry that is selected but no longer in the file. */
+export function missingConfiguredReportProviderStatus(
+  ref: ConfiguredReportProviderRef,
+  fileName: string,
+): AnalysisProviderStatus {
+  return {
+    id: ref,
+    name: ref.slice('report:'.length),
+    connection: 'cloud',
+    installed: false,
+    ready: false,
+    models: [],
+    diagnostic: `This provider is no longer in ${fileName}.`,
+  };
+}

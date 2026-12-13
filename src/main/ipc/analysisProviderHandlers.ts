@@ -7,6 +7,7 @@ import type { ISettingsManager } from '../settings/SettingsManager';
 import {
   IPC_CHANNELS,
   isAnalysisProvider,
+  isConfiguredReportProviderRef,
   type AnalysisModelOption,
   type AnalysisModelSelections,
   type AnalysisProvider,
@@ -14,6 +15,8 @@ import {
   type ModelAnalysisProvider,
 } from '../../shared/types';
 import type { IpcContext } from './types';
+import { PROVIDER_CONFIG_FILE_NAME } from '../../shared/providerConfig';
+import { missingConfiguredReportProviderStatus } from '../ai/providers/ConfiguredReportProvider';
 
 const PROVIDER_ORDER: AnalysisProvider[] = [
   'codex-cli',
@@ -75,6 +78,7 @@ function requireProvider(value: unknown): AnalysisProvider {
 
 function requireModelProvider(value: unknown): ModelAnalysisProvider {
   const provider = requireProvider(value);
+  if (isConfiguredReportProviderRef(provider)) return provider;
   if (!MODEL_PROVIDERS.has(provider as ModelAnalysisProvider)) {
     throw new Error('Provider does not expose report models');
   }
@@ -125,10 +129,16 @@ export function registerAnalysisProviderHandlers(
         LOCAL_RULES_STATUS,
       ];
       const byId = new Map(statuses.map((status) => [status.id, status]));
-      return PROVIDER_ORDER.flatMap((provider) => {
+      const builtIn = PROVIDER_ORDER.filter((provider) => provider !== 'rules').flatMap((provider) => {
         const status = byId.get(provider);
         return status ? [status] : [];
       });
+      const configured = statuses.filter((status) => isConfiguredReportProviderRef(status.id));
+      const selected = settingsManager.get('analysisProvider');
+      if (isConfiguredReportProviderRef(selected) && !byId.has(selected)) {
+        configured.push(missingConfiguredReportProviderStatus(selected, PROVIDER_CONFIG_FILE_NAME));
+      }
+      return [...builtIn, ...configured, LOCAL_RULES_STATUS];
     },
   );
 

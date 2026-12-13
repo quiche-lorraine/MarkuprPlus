@@ -163,8 +163,30 @@ export const ANALYSIS_PROVIDERS = [
   'lmstudio',
 ] as const;
 
-export type AnalysisProvider = typeof ANALYSIS_PROVIDERS[number];
+export type BuiltInAnalysisProvider = typeof ANALYSIS_PROVIDERS[number];
+
+/**
+ * A report provider from providers.json, referenced as "report:<id>" so it
+ * never collides with a built-in provider.
+ */
+export const CONFIGURED_REPORT_PROVIDER_PREFIX = 'report:';
+export type ConfiguredReportProviderRef = `report:${string}`;
+const CONFIGURED_REPORT_PROVIDER_PATTERN = /^report:[a-z0-9][a-z0-9._-]{0,63}$/;
+
+export type AnalysisProvider = BuiltInAnalysisProvider | ConfiguredReportProviderRef;
 export type ModelAnalysisProvider = Exclude<AnalysisProvider, 'rules'>;
+
+export function isConfiguredReportProviderRef(value: unknown): value is ConfiguredReportProviderRef {
+  return typeof value === 'string' && CONFIGURED_REPORT_PROVIDER_PATTERN.test(value);
+}
+
+export function configuredReportProviderRef(id: string): ConfiguredReportProviderRef {
+  return `${CONFIGURED_REPORT_PROVIDER_PREFIX}${id}` as ConfiguredReportProviderRef;
+}
+
+export function configuredReportProviderId(ref: ConfiguredReportProviderRef): string {
+  return ref.slice(CONFIGURED_REPORT_PROVIDER_PREFIX.length);
+}
 export type AnalysisConnection = 'local' | 'cli' | 'cloud';
 export type AnalysisModelSource = 'default' | 'preset' | 'discovered';
 export type AnalysisModelSelections = Partial<Record<ModelAnalysisProvider, string>>;
@@ -178,7 +200,8 @@ export interface AnalysisModelOption {
 
 export function isAnalysisProvider(value: unknown): value is AnalysisProvider {
   return typeof value === 'string'
-    && (ANALYSIS_PROVIDERS as readonly string[]).includes(value);
+    && ((ANALYSIS_PROVIDERS as readonly string[]).includes(value)
+      || isConfiguredReportProviderRef(value));
 }
 
 export function normalizeAnalysisProvider(value: unknown): AnalysisProvider {
@@ -187,7 +210,7 @@ export function normalizeAnalysisProvider(value: unknown): AnalysisProvider {
   return isAnalysisProvider(value) ? value : 'anthropic-api';
 }
 
-const MODEL_ANALYSIS_PROVIDERS = new Set<ModelAnalysisProvider>([
+const MODEL_ANALYSIS_PROVIDERS = new Set<BuiltInAnalysisProvider>([
   'anthropic-api',
   'codex-cli',
   'claude-cli',
@@ -215,7 +238,8 @@ export function isValidAnalysisModelSelections(
 ): value is AnalysisModelSelections {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([provider, model]) =>
-    MODEL_ANALYSIS_PROVIDERS.has(provider as ModelAnalysisProvider)
+    (MODEL_ANALYSIS_PROVIDERS.has(provider as BuiltInAnalysisProvider)
+      || isConfiguredReportProviderRef(provider))
     && typeof model === 'string'
     && model.length > 0
     && model.length <= 200

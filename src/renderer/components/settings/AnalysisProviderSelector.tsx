@@ -9,7 +9,7 @@ import { SettingsSection } from '../primitives';
 import { useTheme } from '../../hooks/useTheme';
 import { styles } from './settingsStyles';
 import {
-  PROVIDER_OPTIONS,
+  getProviderOptions,
   getModelControlMode,
   getModelDefaultLabel,
 } from './analysisProviderOptions';
@@ -56,7 +56,7 @@ export const AnalysisProviderSelector: React.FC<{
       description="Choose the provider and model that turn each capture into a structured report."
     >
       <div role="radiogroup" aria-label="Report generation provider" style={{ display: 'grid', gap: 10 }}>
-        {PROVIDER_OPTIONS.map((option) => {
+        {getProviderOptions(statuses).map((option) => {
           const selected = provider === option.id;
           const status = statuses.find((candidate) => candidate.id === option.id);
           const ready = option.id === 'rules' || status?.ready === true;

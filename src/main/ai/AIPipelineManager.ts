@@ -7,6 +7,7 @@ import type {
   AnalysisConnection,
   AnalysisProvider,
 } from '../../shared/types';
+import { isConfiguredReportProviderRef } from '../../shared/types';
 import { generateDocumentForFileManager } from '../output/sessionAdapter';
 import {
   AnalysisProviderRegistry,
@@ -127,7 +128,7 @@ function fallbackConnectionForProvider(
   provider: Exclude<AnalysisProvider, 'rules'>,
 ): AnalysisConnection {
   if (provider.endsWith('-cli')) return 'cli';
-  if (provider === 'anthropic-api') return 'cloud';
+  if (provider === 'anthropic-api' || isConfiguredReportProviderRef(provider)) return 'cloud';
   return 'local';
 }
 
@@ -150,7 +151,7 @@ export async function processSession(
   }
 
   const models = options.settingsManager.get('analysisModelsByProvider') || {};
-  const modelId = models[provider]?.trim() || null;
+  let modelId = models[provider]?.trim() || null;
   const dependencies = { ...DEFAULT_DEPENDENCIES, ...options.dependencies };
   let adapter: ReturnType<AnalysisProviderRegistry['get']> | null = null;
 
@@ -159,6 +160,10 @@ export async function processSession(
     const status = await adapter.discover(false);
     if (!status.ready) {
       throw new Error(status.diagnostic || `${adapter.name} is not ready.`);
+    }
+    if (isConfiguredReportProviderRef(provider)) {
+      // The model of a provider-file entry is the one written in the file.
+      modelId = status.models?.[0]?.id ?? null;
     }
 
     console.log(`[AIPipelineManager] Running ${adapter.name} analysis...`);
