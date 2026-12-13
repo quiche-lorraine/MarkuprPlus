@@ -1,23 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { PUBLIC_BRAND_NAME } from '../shared/publicBrand';
-import type { ReviewSession, SessionState } from '../shared/types';
+import type { SessionState } from '../shared/types';
 import {
   CrashRecoveryDialog,
   CountdownTimer,
   CompactAudioIndicator,
   ExportDialog,
-  SessionReview,
   RecordingOverlay,
   ProcessingOverlay,
 } from './components';
-import { ToggleRecordingHint, ManualScreenshotHint, PauseResumeHint } from './components/HotkeyHint';
+import { ManualScreenshotHint, PauseResumeHint } from './components/HotkeyHint';
 import StatusIndicator from './components/StatusIndicator';
-import {
-  createReviewDraft,
-  reviewDraftReducer,
-  type ReviewDraftAction,
-  type ReviewDraftState,
-} from './reviewDraftState';
 import {
   useRecording,
   useProcessing,
@@ -40,32 +33,6 @@ function formatDuration(durationMs: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
-function formatRelativeTime(timestamp: number): string {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const minute = 60_000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-
-  if (diff < minute) return 'just now';
-  if (diff < hour) return `${Math.floor(diff / minute)}m ago`;
-  if (diff < day) return `${Math.floor(diff / hour)}h ago`;
-  return `${Math.floor(diff / day)}d ago`;
-}
-
-function formatCaptureTrigger(trigger?: 'pause' | 'manual' | 'voice-command' | 'annotation'): string {
-  switch (trigger) {
-    case 'annotation':
-      return 'Annotation Frame Marker';
-    case 'manual':
-      return 'Manual Shot Marker';
-    case 'voice-command':
-      return 'Voice Cue Marker';
-    default:
-      return 'AI Frame Marker';
-  }
-}
-
 function mapPopoverState(state: SessionState): 'idle' | 'recording' | 'processing' | 'complete' | 'error' {
   if (state === 'recording' || state === 'starting') return 'recording';
   if (state === 'stopping' || state === 'processing') return 'processing';
@@ -82,38 +49,6 @@ const App: React.FC = () => {
   const recording = useRecording();
   const processing = useProcessing();
   const ui = useUI();
-  const reviewSave = recording.reviewSave;
-  const [reviewDraft, setReviewDraft] = useState<ReviewDraftState | null>(() => (
-    recording.reviewSession ? createReviewDraft(recording.reviewSession) : null
-  ));
-
-  useEffect(() => {
-    setReviewDraft((current) => {
-      if (!recording.reviewSession) return null;
-      return current
-        ? reviewDraftReducer(current, { type: 'sync-session', session: recording.reviewSession })
-        : createReviewDraft(recording.reviewSession);
-    });
-  }, [recording.reviewSession]);
-
-  const updateReviewDraft = useCallback((action: ReviewDraftAction) => {
-    setReviewDraft((current) => current ? reviewDraftReducer(current, action) : current);
-  }, []);
-
-  const handleReviewSave = useCallback(async (
-    session: ReviewSession,
-    sessionKey: string,
-    revision: number,
-  ) => {
-    updateReviewDraft({ type: 'save-started', sessionKey, revision });
-    try {
-      await reviewSave(session);
-      updateReviewDraft({ type: 'save-succeeded', sessionKey, revision });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unable to save review.';
-      updateReviewDraft({ type: 'save-failed', sessionKey, revision, message });
-    }
-  }, [reviewSave, updateReviewDraft]);
 
   // ---------------------------------------------------------------------------
   // HUD mode body class
@@ -156,15 +91,18 @@ const App: React.FC = () => {
     ui.setShowCountdown(false);
   }, [ui.setShowCountdown]);
 
+  // Once a session is complete, the workspace opens on it; otherwise on the
+  // session list.
+  const finishedSessionId = recording.state === 'complete' ? recording.reviewSession?.id : undefined;
+  const openWorkspace = useCallback(() => {
+    void window.markuprx.window.openWorkspace(
+      finishedSessionId ? { view: 'sessions', sessionId: finishedSessionId } : undefined,
+    );
+  }, [finishedSessionId]);
+
   // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
-  const showReviewSurface =
-    recording.state === 'complete' &&
-    Boolean(recording.reviewSession) &&
-    recording.showReviewEditor;
-  const showPrimarySurface = !showReviewSurface;
-  const hasDedicatedPortraitSurface = showReviewSurface;
   const overlayVisibility = resolveGlobalOverlayVisibility({
     hasRecovery: Boolean(recording.incompleteSession) && !recording.isCheckingRecovery,
     showCountdown: ui.showCountdown,
@@ -193,12 +131,12 @@ const App: React.FC = () => {
 
       {overlayVisibility.exportDialog && (
         <ExportDialog
-          session={reviewDraft?.session ?? recording.reviewSession}
+          session={recording.reviewSession}
           isOpen={ui.showExportDialog}
           isExportBusy={ui.isExportInFlight}
           onClose={() => ui.setShowExportDialog(false)}
           onExport={(options) => {
-            const session = reviewDraft?.session ?? recording.reviewSession;
+            const session = recording.reviewSession;
             if (!session) {
               return Promise.resolve({
                 success: false,
@@ -212,26 +150,7 @@ const App: React.FC = () => {
       )}
 
       {/* === Main Card === */}
-      <main
-        className={
-          'ff-shell__card' +
-          (ui.isHudMode ? ' ff-shell__card--hud' : '') +
-          (hasDedicatedPortraitSurface ? ' ff-shell__card--portrait' : '')
-        }
-      >
-        {showReviewSurface && reviewDraft && (
-          <SessionReview
-            draft={reviewDraft}
-            onDraftAction={updateReviewDraft}
-            onSave={handleReviewSave}
-            onCopy={recording.copyReportPath}
-            onOpenFolder={recording.openReportFolder}
-            onClose={recording.reviewClose}
-          />
-        )}
-
-        {showPrimarySurface && (
-          <>
+      <main className={'ff-shell__card' + (ui.isHudMode ? ' ff-shell__card--hud' : '')}>
         {ui.showRecordingStatus && (
           <RecordingOverlay
             duration={Math.floor(recording.duration / 1000)}
@@ -277,33 +196,7 @@ const App: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               className="ff-shell__quiet-btn"
-              onClick={() => ui.openWorkspaceView('settings')}
-              type="button"
-              aria-label="Open Settings"
-              title="Settings"
-              style={{ fontSize: 16 }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M8 10a2 2 0 100-4 2 2 0 000 4z" />
-                <path d="M13.178 9.689a1.2 1.2 0 00.24 1.324l.043.044a1.455 1.455 0 11-2.058 2.058l-.044-.044a1.2 1.2 0 00-1.324-.24 1.2 1.2 0 00-.727 1.098v.122a1.455 1.455 0 01-2.91 0v-.065a1.2 1.2 0 00-.785-1.097 1.2 1.2 0 00-1.324.24l-.044.043a1.455 1.455 0 11-2.058-2.058l.044-.044a1.2 1.2 0 00.24-1.324 1.2 1.2 0 00-1.098-.727h-.122a1.455 1.455 0 010-2.91h.065a1.2 1.2 0 001.097-.785 1.2 1.2 0 00-.24-1.324l-.043-.044A1.455 1.455 0 114.187 1.84l.044.044a1.2 1.2 0 001.324.24h.058a1.2 1.2 0 00.727-1.098V.904a1.455 1.455 0 012.91 0v.065a1.2 1.2 0 00.727 1.097 1.2 1.2 0 001.324-.24l.044-.043a1.455 1.455 0 112.058 2.058l-.044.044a1.2 1.2 0 00-.24 1.324v.058a1.2 1.2 0 001.098.727h.122a1.455 1.455 0 010 2.91h-.065a1.2 1.2 0 00-1.097.727z" />
-              </svg>
-            </button>
-            <button
-              className="ff-shell__quiet-btn"
-              onClick={() => ui.openWorkspaceView('history')}
-              type="button"
-              aria-label="Open Session History"
-              title="Session History"
-              style={{ fontSize: 16 }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M8 1.455A6.545 6.545 0 1014.545 8" />
-                <path d="M8 4v4l2.5 2.5" />
-              </svg>
-            </button>
-            <button
-              className="ff-shell__quiet-btn"
-              onClick={() => { void window.markuprx.window.openWorkspace(); }}
+              onClick={openWorkspace}
               type="button"
               aria-label="Open Workspace"
               title="Workspace"
@@ -333,7 +226,7 @@ const App: React.FC = () => {
             onClick={handlePrimaryAction}
             disabled={ui.primaryActionDisabled}
           >
-            {recording.state === 'processing' || recording.state === 'stopping' ? 'Processing\u2026' : ui.primaryActionLabel}
+            {recording.state === 'processing' || recording.state === 'stopping' ? 'Processing…' : ui.primaryActionLabel}
           </button>
 
           <button
@@ -358,35 +251,10 @@ const App: React.FC = () => {
         <section className="ff-shell__meta">
           <span>{formatDuration(recording.duration)}</span>
           <span>{recording.screenshotCount} shots marked</span>
-          <span className={recording.hasTranscriptionCapability ? 'is-ready' : 'is-optional'}>
-            {recording.hasTranscriptionCapability ? 'Transcript Ready' : 'Add OpenAI Key'}
-          </span>
-          {recording.lastCapture && (
-            <span title={new Date(recording.lastCapture.timestamp).toLocaleString()}>
-              {formatCaptureTrigger(recording.lastCapture.trigger)}
-            </span>
-          )}
         </section>
 
-        {recording.state === 'idle' && ui.settings && ui.settings.analysisProvider !== 'rules' && (
-          <section className="ff-shell__byok-cta" data-ready={ui.analysisProviderViewState.ready}>
-            <p className="ff-shell__byok-title">{ui.analysisProviderViewState.title}</p>
-            <p className="ff-shell__byok-detail">{ui.analysisProviderViewState.detail}</p>
-            {ui.analysisProviderViewState.actionLabel && (
-              <button
-                type="button"
-                className="ff-shell__byok-btn"
-                onClick={() => ui.openWorkspaceView('settings')}
-              >
-                {ui.analysisProviderViewState.actionLabel}
-              </button>
-            )}
-          </section>
-        )}
-
-        {ui.showRecordingStatus && (
-          <section className="ff-shell__transcript">
-            <p className="ff-shell__transcript-label">Recording Active</p>
+        {ui.showRecordingStatus && ui.settings?.showAudioWaveform !== false && (
+          <section className="ff-shell__transcript" aria-label="Microphone level">
             <div
               style={{
                 display: 'flex',
@@ -406,43 +274,27 @@ const App: React.FC = () => {
                     ? 'Mic is active'
                     : 'Listening for narration'}
               </span>
-              {ui.settings?.showAudioWaveform !== false && (
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <CompactAudioIndicator
-                    audioLevel={recording.audioLevel}
-                    isVoiceActive={recording.isVoiceActive}
-                    accentColor="#0a84ff"
-                    inactiveColor="#c7c7cc"
-                    barCount={7}
-                  />
-                  <span
-                    style={{
-                      minWidth: 44,
-                      textAlign: 'right',
-                      fontSize: 11,
-                      color: '#98a7c0',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {Math.round(Math.max(0, Math.min(1, recording.audioLevel)) * 100)}%
-                  </span>
-                </div>
-              )}
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <CompactAudioIndicator
+                  audioLevel={recording.audioLevel}
+                  isVoiceActive={recording.isVoiceActive}
+                  accentColor="#0a84ff"
+                  inactiveColor="#c7c7cc"
+                  barCount={7}
+                />
+                <span
+                  style={{
+                    minWidth: 44,
+                    textAlign: 'right',
+                    fontSize: 11,
+                    color: '#98a7c0',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {Math.round(Math.max(0, Math.min(1, recording.audioLevel)) * 100)}%
+                </span>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <span className="ff-shell__meta-pill">
-                Mark Shot: <ManualScreenshotHint inline />
-              </span>
-              <span className="ff-shell__meta-pill">
-                Stop: <ToggleRecordingHint inline />
-              </span>
-              <span className="ff-shell__meta-pill">
-                Pause: <PauseResumeHint inline />
-              </span>
-            </div>
-            <p className="ff-shell__transcript-placeholder" style={{ marginTop: 8 }}>
-              Manual shots are confirmed instantly above. After stop, AI analyzes your transcript + screen frames and assembles an AI-ready report.
-            </p>
           </section>
         )}
 
@@ -471,51 +323,13 @@ const App: React.FC = () => {
           </section>
         )}
 
-        {recording.reportPath && (
+        {finishedSessionId && (
           <section className="ff-shell__report">
-            <p className="ff-shell__report-label">Latest Report Path</p>
-            <code className="ff-shell__path">{recording.reportPath}</code>
             <div className="ff-shell__report-actions">
-              <button type="button" onClick={recording.copyReportPath}>
-                Copy Path
+              <button type="button" onClick={openWorkspace}>
+                Open Session in Workspace
               </button>
-              <button type="button" onClick={recording.openReportFolder}>
-                Open Folder
-              </button>
-              {recording.reviewSession && (
-                <button type="button" onClick={() => recording.setShowReviewEditor(true)}>
-                  Open Review Editor
-                </button>
-              )}
             </div>
-            {recording.recordingPath && (
-              <>
-                <p className="ff-shell__report-label">Session Recording</p>
-                <code className="ff-shell__path">{recording.recordingPath}</code>
-                <div className="ff-shell__report-actions">
-                  <button type="button" onClick={recording.copyRecordingPath}>
-                    Copy Recording Path
-                  </button>
-                  <button type="button" onClick={recording.openReportFolder}>
-                    Open Folder
-                  </button>
-                </div>
-              </>
-            )}
-            {recording.audioPath && (
-              <>
-                <p className="ff-shell__report-label">Narration Audio</p>
-                <code className="ff-shell__path">{recording.audioPath}</code>
-                <div className="ff-shell__report-actions">
-                  <button type="button" onClick={recording.copyAudioPath}>
-                    Copy Audio Path
-                  </button>
-                  <button type="button" onClick={recording.openReportFolder}>
-                    Open Folder
-                  </button>
-                </div>
-              </>
-            )}
           </section>
         )}
 
@@ -523,52 +337,6 @@ const App: React.FC = () => {
           <section className="ff-shell__error">
             <p>{recording.errorMessage}</p>
           </section>
-        )}
-
-        <section className="ff-shell__recent">
-          <div className="ff-shell__recent-header">
-            <h2>Recent Captures</h2>
-            <button type="button" onClick={recording.loadRecentSessions}>
-              Refresh
-            </button>
-          </div>
-
-          {recording.recentSessions.length === 0 ? (
-            <p className="ff-shell__empty">No captures yet. Run a session and it will appear here.</p>
-          ) : (
-            <ul className="ff-shell__recent-list">
-              {recording.recentSessions.map((session) => (
-                <li key={session.id} className="ff-shell__recent-item">
-                  <button
-                    className="ff-shell__recent-open"
-                    type="button"
-                    onClick={() => recording.openRecent(session)}
-                  >
-                    <span>{session.sourceName || 'Feedback Session'}</span>
-                    <span>{formatRelativeTime(session.startTime)}</span>
-                  </button>
-                  <div className="ff-shell__recent-meta">
-                    <span>{session.itemCount} items</span>
-                    <span>{session.screenshotCount} shots</span>
-                    <button type="button" onClick={() => recording.copyRecentPath(session)}>
-                      Copy File Path
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <footer className="ff-shell__footer">
-          <p>
-            Mic activity is monitored live; narration is transcribed after recording completes.
-          </p>
-          <p>
-            Global hotkey: <ToggleRecordingHint inline /> starts or stops the loop.
-          </p>
-        </footer>
-          </>
         )}
           </>
         )}
