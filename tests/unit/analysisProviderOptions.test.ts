@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   PROVIDER_OPTIONS,
-  providerOptionsForDistribution,
   getModelControlMode,
   getModelDefaultLabel,
   getSelectedModelLabel,
@@ -31,34 +30,6 @@ describe('analysis provider options', () => {
       'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI',
       'Local', 'Local', 'Cloud', 'Local',
     ]);
-  });
-
-  it('shows CLI cards through the companion bridge in the Store distribution', () => {
-    expect(providerOptionsForDistribution('mas').map(({ id }) => id)).toEqual([
-      'codex-cli',
-      'claude-cli',
-      'github-copilot-cli',
-      'opencode-cli',
-      'cursor-cli',
-      'qwen-cli',
-      'goose-cli',
-      'amp-cli',
-      'kiro-cli',
-      'aider-cli',
-      'ollama',
-      'lmstudio',
-      'anthropic-api',
-      'rules',
-    ]);
-    expect(providerOptionsForDistribution('mas')
-      .filter(({ connectionBadge }) => connectionBadge === 'CLI')
-      .every(({ description }) => description.includes('companion CLI Bridge'))).toBe(true);
-    expect(providerOptionsForDistribution('direct').map(({ id }) => id)).toEqual(
-      PROVIDER_OPTIONS.map(({ id }) => id),
-    );
-    expect(providerOptionsForDistribution('direct')[0].description).toBe(
-      'Use Codex CLI or the Codex Mac app’s bundled CLI with your ChatGPT login.',
-    );
   });
 
   it('selects the safe model-control mode for each provider kind', () => {

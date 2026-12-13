@@ -12,7 +12,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'text-summary', 'json', 'json-summary', 'html', 'lcov'],
       reportsDirectory: './coverage',
-      include: ['src/main/**', 'src/shared/**', 'src/cli/**', 'src/mcp/**', 'src/bridge/**'],
+      include: ['src/main/**', 'src/shared/**', 'src/cli/**', 'src/mcp/**'],
       exclude: [
         'node_modules/**',
         'dist/**',

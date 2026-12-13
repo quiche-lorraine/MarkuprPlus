@@ -9,7 +9,6 @@ import {
   createCliAnalysisProviderRegistry,
   createDefaultAnalysisProviderRegistry,
 } from '../../../src/main/ai/providers/AnalysisProviderRegistry';
-import { BridgeCliProvider } from '../../../src/main/ai/bridge/BridgeCliProvider';
 
 const sessionFixture = {
   id: 'registry-session',
@@ -126,39 +125,19 @@ describe('AnalysisProviderRegistry', () => {
     ]);
   });
 
-  it('uses bridge adapters for every CLI in the Store distribution', () => {
+  it('registers local CLI adapters alongside local and cloud fallbacks', () => {
     const settingsManager = {
       hasApiKey: vi.fn(async () => false),
       getApiKey: vi.fn(async () => null),
     } as never;
-    const bridgeClient = {
-      discoverProviders: vi.fn(async () => []),
-    } as never;
-    const registry = createDefaultAnalysisProviderRegistry(settingsManager, {
-      distribution: 'mas',
-      bridgeClient,
-    });
+    const registry = createDefaultAnalysisProviderRegistry(settingsManager);
 
-    expect(registry.get('codex-cli')).toBeInstanceOf(BridgeCliProvider);
-    expect(registry.get('claude-cli')).toBeInstanceOf(BridgeCliProvider);
-    expect(registry.get('github-copilot-cli')).toBeInstanceOf(BridgeCliProvider);
-    expect(registry.get('opencode-cli')).toBeInstanceOf(BridgeCliProvider);
+    expect(registry.get('codex-cli')).toMatchObject({ id: 'codex-cli' });
+    expect(registry.get('claude-cli')).toMatchObject({ id: 'claude-cli' });
+    expect(registry.get('github-copilot-cli')).toMatchObject({ id: 'github-copilot-cli' });
+    expect(registry.get('opencode-cli')).toMatchObject({ id: 'opencode-cli' });
     expect(registry.get('ollama')).toMatchObject({ id: 'ollama' });
     expect(registry.get('lmstudio')).toMatchObject({ id: 'lmstudio' });
     expect(registry.get('anthropic-api')).toMatchObject({ id: 'anthropic-api' });
-  });
-
-  it('keeps local CLI adapters in the direct distribution', () => {
-    const settingsManager = {
-      hasApiKey: vi.fn(async () => false),
-      getApiKey: vi.fn(async () => null),
-    } as never;
-    const registry = createDefaultAnalysisProviderRegistry(settingsManager, {
-      distribution: 'direct',
-    });
-
-    expect(registry.get('codex-cli')).not.toBeInstanceOf(BridgeCliProvider);
-    expect(registry.get('github-copilot-cli')).not.toBeInstanceOf(BridgeCliProvider);
-    expect(registry.get('opencode-cli')).not.toBeInstanceOf(BridgeCliProvider);
   });
 });
