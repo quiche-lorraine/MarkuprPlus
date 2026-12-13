@@ -36,10 +36,12 @@ const triggers = workflow.on;
 if (!triggers || typeof triggers !== 'object' || !hasOwn(triggers, 'push')) {
   violations.push('workflow: missing push trigger');
 } else {
-  const push = triggers.push;
-  if (push && typeof push === 'object'
-    && (hasOwn(push, 'branches') || hasOwn(push, 'branches-ignore'))) {
-    violations.push('workflow: push trigger must cover every branch');
+  // Pull request branches run through the pull_request trigger only, so a
+  // commit is not checked twice; pushes run CI on main.
+  const branches = triggers.push?.branches;
+  if (!Array.isArray(branches) || branches.length !== 1 || branches[0] !== 'main'
+    || hasOwn(triggers.push, 'branches-ignore')) {
+    violations.push('workflow: push trigger must target main only');
   }
 }
 
@@ -54,6 +56,12 @@ if (String(workflow.env?.NODE_VERSION || '') !== '22') {
 if (workflow.concurrency?.group !== 'ci-${{ github.sha }}'
   || workflow.concurrency?.['cancel-in-progress'] !== false) {
   violations.push('workflow: every commit must retain a non-cancelled CI run');
+}
+
+for (const [jobName, job] of Object.entries(workflow.jobs || {})) {
+  if (!Number.isInteger(job?.['timeout-minutes']) || job['timeout-minutes'] <= 0) {
+    violations.push(`${jobName}: missing timeout-minutes`);
+  }
 }
 
 requireCommand('validate', 'npm run verify:brand');

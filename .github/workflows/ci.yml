@@ -1,14 +1,15 @@
 # =============================================================================
 # markuprx CI Pipeline
 # =============================================================================
-# Runs on every pushed commit and every pull request targeting main
-# Matrix build for macOS and Windows with comprehensive validation
+# Runs on every push to main and on every pull request targeting main,
+# so a commit on a pull request branch runs once (not once per trigger).
 # =============================================================================
 
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -27,6 +28,7 @@ jobs:
   validate:
     name: Lint & Type Check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -61,6 +63,7 @@ jobs:
   test:
     name: Test Suite
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: validate
     permissions:
       contents: write
@@ -126,6 +129,7 @@ jobs:
   electron-ui:
     name: Electron UI (macOS)
     runs-on: macos-latest
+    timeout-minutes: 30
     needs: validate
     steps:
       - name: Checkout repository
@@ -165,6 +169,7 @@ jobs:
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     needs: validate
     strategy:
       fail-fast: false
@@ -263,6 +268,7 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [validate, test, electron-ui, build]
     if: always()
     steps:
