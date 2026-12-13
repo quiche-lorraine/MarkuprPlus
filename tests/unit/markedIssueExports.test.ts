@@ -45,7 +45,7 @@ describe('marked issue session exports', () => {
     expect(html).toContain('The save button overlaps the footer.');
     expect(html.match(/marked-issue-001\.png/g)).toHaveLength(1);
     expect(html).toContain('content="MarkuprPlus"');
-    expect(html).toContain('href="https://markuprplus.com"');
+    expect(html).toContain('href="https://github.com/quiche-lorraine/MarkuprPlus"');
     expect(html).not.toContain('MarkuprX');
     expect(html).not.toContain('markuprx.com');
   });

@@ -403,7 +403,7 @@ When reporting an issue:
 
 ### Contact
 
-- **Project website**: [markuprplus.com](https://markuprplus.com)
+- **Repository**: [quiche-lorraine/MarkuprPlus](https://github.com/quiche-lorraine/MarkuprPlus)
 - **Documentation**: This documentation
 - **Release Notes**: Check for known issues in release notes
 

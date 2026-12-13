@@ -21,10 +21,10 @@ afterEach(async () => {
 describe('MarkuprPlus public brand contract', () => {
   it('publishes the approved product name and destinations', () => {
     expect(PUBLIC_BRAND_NAME).toBe('MarkuprPlus');
-    expect(PUBLIC_WEBSITE_URL).toBe('https://markuprplus.com');
-    expect(PUBLIC_REPOSITORY_URL).toBe('https://github.com/hashfunction/MarkuprPlus');
+    expect(PUBLIC_WEBSITE_URL).toBe('https://github.com/quiche-lorraine/MarkuprPlus');
+    expect(PUBLIC_REPOSITORY_URL).toBe('https://github.com/quiche-lorraine/MarkuprPlus');
     expect(PUBLIC_CONTACT_URL).toBe(
-      'https://github.com/hashfunction/MarkuprPlus/issues/new',
+      'https://github.com/quiche-lorraine/MarkuprPlus/issues/new',
     );
     expect(LEGACY_USER_DATA_DIRECTORY_NAME).toBe('MarkuprX');
   });

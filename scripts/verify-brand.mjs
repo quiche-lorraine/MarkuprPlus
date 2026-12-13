@@ -85,15 +85,15 @@ export function findBrandViolations(files, readFile, packageJson) {
     name: 'markuprplus',
     productName: 'MarkuprPlus',
     version: '3.2.0',
-    homepage: 'https://markuprplus.com',
+    homepage: 'https://github.com/quiche-lorraine/MarkuprPlus',
     repository: {
       type: 'git',
-      url: 'git+https://github.com/hashfunction/MarkuprPlus.git',
+      url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
     },
     bugs: {
-      url: 'https://github.com/hashfunction/MarkuprPlus/issues',
+      url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
     },
-    mcpName: 'io.github.hashfunction/markuprplus',
+    private: true,
   };
   for (const [field, expected] of Object.entries(expectedPackageFields)) {
     if (JSON.stringify(packageJson[field]) !== JSON.stringify(expected)) {

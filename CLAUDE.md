@@ -4,12 +4,14 @@
 
 MarkuprPlus is a macOS/Windows menu bar app and CLI/MCP tool that intelligently captures developer feedback. It records your screen and voice simultaneously, then uses an intelligent post-processing pipeline to correlate transcript timestamps with the screen recording -- extracting the right frames at the right moments and stitching everything into a structured, AI-ready Markdown document. The output is purpose-built for AI coding agents: every screenshot placed exactly where it belongs, every issue clearly documented.
 
-As of v2.5.0, MarkuprPlus also ships as:
-- **CLI tool** (`npx markuprx analyze ./recording.mov`) -- headless video analysis pipeline
-- **MCP server** (`npx --package markuprx markuprx-mcp`) -- Model Context Protocol server for AI coding agents (capture screenshots, analyze video, start/stop recordings)
-- **GitHub Action** (`eddiesanjuan/markuprx-action@v1`) -- CI/CD visual feedback on PRs
+This repository is the Quiche Lorraine Games internal fork of `hashfunction/MarkuprPlus`, targeting Windows and Linux. It is not published to npm (`"private": true`). Product framing, milestones and tasks live in Ariane (product MarkuprPlus).
 
-**Version:** 3.0.0
+MarkuprPlus also ships as:
+- **CLI tool** (`markuprplus analyze ./recording.mov`, after `npm run build:cli && npm link`) -- headless video analysis pipeline
+- **MCP server** (`markuprplus-mcp`) -- standalone Model Context Protocol server for AI coding agents (capture screenshots, analyze video, start/stop recordings); macOS capture only, kept as-is
+- **GitHub Action** (`markuprx-action/`, upstream `eddiesanjuan/markuprx-action@v1`) -- CI/CD visual feedback on PRs; installs the upstream npm package
+
+**Version:** 3.2.0
 **License:** MIT (Open Source)
 
 ## Tech Stack
@@ -225,4 +227,5 @@ Optional API keys (stored securely in OS keychain):
 - Secure API key storage via keytar (macOS Keychain, Windows Credential Manager) with encrypted fallback
 - Native module rebuilds handled by `electron-rebuild` (keytar, sharp)
 - CLI and MCP builds use esbuild (see `scripts/build-cli.mjs` and `scripts/build-mcp.mjs`)
-- Published to npm as `markuprx` (includes both `MarkuprPlus` CLI and `markuprx-mcp` binary)
+- Not published to npm; the package exposes the `markuprplus` CLI and `markuprplus-mcp` binaries for local use (`npm link`)
+- Legacy identifiers (`com.eddiesanjuan.markuprx` app ID, `MarkuprX` user-data directory, `.markuprx.json`) are kept on purpose so existing settings and sessions survive upgrades

@@ -282,6 +282,6 @@ Use the [feature request template](.github/ISSUE_TEMPLATE/feature_request.md). D
 ## Questions?
 
 - Check the [documentation](docs/)
-- Visit [markuprplus.com](https://markuprplus.com) for current project information
+- See the [repository](https://github.com/quiche-lorraine/MarkuprPlus) for current project information
 
 Thank you for contributing to MarkuprPlus!

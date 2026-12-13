@@ -751,7 +751,7 @@ describe('LinearIssueCreator', () => {
       expect(desc).toContain('MarkuprPlus Feedback: FB-001');
       expect(desc).toContain('**Severity:** Critical');
       expect(desc).toContain('**Category:** Bug');
-      expect(desc).toContain('[MarkuprPlus](https://markuprplus.com)');
+      expect(desc).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/MarkuprPlus)');
       expect(desc).not.toContain('MarkuprX');
       expect(desc).not.toContain('markuprx.com');
     });
