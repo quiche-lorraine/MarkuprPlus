@@ -13,6 +13,7 @@ import type { WhisperModel } from '../transcription/types';
 import { POPOVER_SIZES } from '../windows';
 import {
   IPC_CHANNELS,
+  LOCAL_WHISPER_MODELS,
   type TranscriptionTier as UiTranscriptionTier,
   type TranscriptionTierStatus,
 } from '../../shared/types';
@@ -61,7 +62,8 @@ export function registerWindowHandlers(
     sendDownloadEvent(IPC_CHANNELS.WHISPER_DOWNLOAD_PROGRESS, progress);
   });
   modelDownloadManager.onComplete((result) => {
-    if (result.success) whisperService.setModelPath(result.path);
+    // Re-read the models so the default choice (or the best model) is used.
+    if (result.success) whisperService.refreshModels();
     sendDownloadEvent(IPC_CHANNELS.WHISPER_DOWNLOAD_COMPLETE, { model: result.model, path: result.path });
   });
   modelDownloadManager.onError((error, model) => {
@@ -279,7 +281,7 @@ export function registerWindowHandlers(
   ipcMain.handle(IPC_CHANNELS.WHISPER_CHECK_MODEL, () => {
     const hasAnyModel = modelDownloadManager.hasAnyModel();
     const downloadedModels: string[] = [];
-    const models: WhisperModel[] = ['tiny', 'base', 'small', 'medium', 'large-turbo', 'large'];
+    const models: readonly WhisperModel[] = LOCAL_WHISPER_MODELS;
 
     for (const model of models) {
       if (modelDownloadManager.isModelDownloaded(model)) {
@@ -287,7 +289,12 @@ export function registerWindowHandlers(
       }
     }
 
-    const defaultModel = hasAnyModel ? modelDownloadManager.getDefaultModel() : null;
+    // The model transcriptions actually use: the chosen default, or the best one.
+    const activeModelPath = hasAnyModel ? whisperService.getActiveModelPath() : null;
+    const defaultModel = hasAnyModel
+      ? models.find((model) => modelDownloadManager.getModelPath(model) === activeModelPath)
+        ?? modelDownloadManager.getDefaultModel()
+      : null;
     const recommendedModel = DEFAULT_DOWNLOAD_MODEL;
     const recommendedInfo = modelDownloadManager.getModelInfo(recommendedModel);
 
@@ -307,17 +314,26 @@ export function registerWindowHandlers(
 
   ipcMain.handle(IPC_CHANNELS.WHISPER_GET_AVAILABLE_MODELS, () => {
     const models = modelDownloadManager.getAvailableModels();
-    return models.map((info) => ({
-      name: info.name,
-      filename: info.filename,
-      sizeMB: info.sizeMB,
-      ramRequired: info.ramRequired,
-      quality: info.quality,
-      isDownloaded: modelDownloadManager.isModelDownloaded(info.name as WhisperModel),
-    }));
+    const activeModelPath = whisperService.getActiveModelPath();
+    return models.map((info) => {
+      const model = info.name as WhisperModel;
+      const isDownloaded = modelDownloadManager.isModelDownloaded(model);
+      const status = modelDownloadManager.getDownloadStatus(model);
+      return {
+        name: info.name,
+        filename: info.filename,
+        sizeMB: info.sizeMB,
+        ramRequired: info.ramRequired,
+        quality: info.quality,
+        isDownloaded,
+        isActive: isDownloaded && modelDownloadManager.getModelPath(model) === activeModelPath,
+        isDownloading: status?.isDownloading ?? false,
+        downloadPercent: status?.percent ?? null,
+      };
+    });
   });
 
-  const ALLOWED_WHISPER_MODELS = new Set<string>(['tiny', 'base', 'small', 'medium', 'large-turbo', 'large']);
+  const ALLOWED_WHISPER_MODELS = new Set<string>(LOCAL_WHISPER_MODELS);
 
   ipcMain.handle(IPC_CHANNELS.WHISPER_DOWNLOAD_MODEL, async (_, model: unknown) => {
     if (typeof model !== 'string' || !ALLOWED_WHISPER_MODELS.has(model)) {
@@ -341,5 +357,23 @@ export function registerWindowHandlers(
     }
     modelDownloadManager.cancelDownload(model as WhisperModel);
     return { success: true };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.WHISPER_DELETE_MODEL, (_, model: unknown) => {
+    if (typeof model !== 'string' || !ALLOWED_WHISPER_MODELS.has(model)) {
+      return { success: false, error: 'Invalid model name' };
+    }
+    if (modelDownloadManager.isDownloading(model as WhisperModel)) {
+      return { success: false, error: 'This model is being downloaded. Cancel the download first.' };
+    }
+    try {
+      modelDownloadManager.deleteModel(model as WhisperModel);
+      // A deleted default falls back to the best model still downloaded.
+      whisperService.refreshModels();
+      return { success: true };
+    } catch (error) {
+      console.error('[Main] Failed to delete Whisper model:', error);
+      return { success: false, error: 'Failed to delete the model' };
+    }
   });
 }

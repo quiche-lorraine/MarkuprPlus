@@ -431,6 +431,7 @@ interface WhisperAPI {
   getAvailableModels: () => Promise<WhisperModelInfoPayload[]>;
   downloadModel: (model: string) => Promise<{ success: boolean; error?: string }>;
   cancelDownload: (model: string) => Promise<{ success: boolean }>;
+  deleteModel: (model: string) => Promise<{ success: boolean; error?: string }>;
   onDownloadProgress: (callback: (data: WhisperDownloadProgressPayload) => void) => Unsubscribe;
   onDownloadComplete: (callback: (data: { model: string; path: string }) => void) => Unsubscribe;
   onDownloadError: (callback: (data: { model: string; error: string }) => void) => Unsubscribe;

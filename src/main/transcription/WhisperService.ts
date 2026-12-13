@@ -40,6 +40,12 @@ export interface WhisperServiceOptions extends Partial<WhisperConfig> {
   modelsDirectory?: string;
 }
 
+/** Per-run options for a transcription. */
+export interface WhisperTranscribeOptions {
+  /** Model file to use for this run instead of the default model. */
+  modelPath?: string;
+}
+
 // ============================================================================
 // Constants
 // ============================================================================
@@ -105,6 +111,8 @@ export class WhisperService extends EventEmitter {
   private config: WhisperConfig;
   private readonly modelsDirectory: string;
   private autoDiscoverModelPath: boolean;
+  /** Model chosen as the default in settings; null picks the best downloaded one. */
+  private preferredModelPath: string | null = null;
   private isInitialized: boolean = false;
   private isProcessing: boolean = false;
 
@@ -176,6 +184,32 @@ export class WhisperService extends EventEmitter {
     this.config.modelPath = modelPath;
     this.autoDiscoverModelPath = false;
     this.isInitialized = false; // Need to reinitialize with new model
+  }
+
+  /**
+   * Use a chosen model by default, or the best downloaded one when null.
+   * When the chosen model is missing (deleted, not yet downloaded), the best
+   * downloaded model is used instead until it comes back.
+   */
+  setPreferredModelPath(modelPath: string | null): void {
+    this.preferredModelPath = modelPath;
+    this.autoDiscoverModelPath = true;
+    this.refreshDiscoveredModelPath();
+  }
+
+  /**
+   * Re-read the models directory after a model was downloaded or deleted.
+   */
+  refreshModels(): void {
+    this.refreshDiscoveredModelPath();
+  }
+
+  /**
+   * Path of the model a transcription uses when none is given.
+   */
+  getActiveModelPath(): string {
+    this.refreshDiscoveredModelPath();
+    return this.config.modelPath;
   }
 
   /**
@@ -274,7 +308,13 @@ export class WhisperService extends EventEmitter {
       return;
     }
 
-    this.config.modelPath = this.getDefaultModelPath();
+    const nextPath = this.preferredModelPath && isUsableModelFile(this.preferredModelPath)
+      ? this.preferredModelPath
+      : this.getDefaultModelPath();
+    if (nextPath !== this.config.modelPath) {
+      this.config.modelPath = nextPath;
+      this.isInitialized = false; // Validate the newly selected model before use
+    }
   }
 
   /**
@@ -384,16 +424,22 @@ export class WhisperService extends EventEmitter {
    */
   async transcribeSamples(
     samples: Float32Array,
-    startTimeSec: number
+    startTimeSec: number,
+    options: WhisperTranscribeOptions = {}
   ): Promise<WhisperTranscriptResult[]> {
     if (!this.isInitialized) {
       await this.initialize();
     }
 
+    const modelPath = options.modelPath ?? this.config.modelPath;
+    if (options.modelPath && !isUsableModelFile(options.modelPath)) {
+      throw new Error(`Whisper model not found at ${options.modelPath}. Please download the model first.`);
+    }
+
     return runWhisperCppOnSamples({
       samples,
       startTimeSec,
-      modelPath: this.config.modelPath,
+      modelPath,
       language: this.config.language,
       threads: this.config.threads,
       translateToEnglish: this.config.translateToEnglish,
@@ -410,11 +456,13 @@ export class WhisperService extends EventEmitter {
    *
    * @param audioPath - Path to the audio file (webm, wav, ogg, m4a)
    * @param onProgress - Optional progress callback (0-100)
+   * @param options - Optional model to use instead of the default one
    * @returns Array of transcript results with timestamps
    */
   async transcribeFile(
     audioPath: string,
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    options: WhisperTranscribeOptions = {}
   ): Promise<WhisperTranscriptResult[]> {
     if (!this.isInitialized) {
       await this.initialize();
@@ -448,7 +496,7 @@ export class WhisperService extends EventEmitter {
       const chunk = samples.subarray(chunkStart, chunkEnd);
       const startTimeSec = chunkStart / SAMPLE_RATE;
 
-      const chunkResults = await this.transcribeSamples(chunk, startTimeSec);
+      const chunkResults = await this.transcribeSamples(chunk, startTimeSec, options);
       results.push(...chunkResults);
 
       const percent = Math.round(((i + 1) / totalChunks) * 100);

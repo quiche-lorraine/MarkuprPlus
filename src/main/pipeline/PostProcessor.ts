@@ -60,6 +60,8 @@ export interface PostProcessOptions {
   transcriptSegments?: TranscriptSegment[];
   aiMomentHints?: KeyMoment[];
   onProgress?: (progress: PostProcessProgress) => void;
+  /** Whisper model file for this run; the default model is used when omitted. */
+  whisperModelPath?: string;
 }
 
 // ============================================================================
@@ -86,6 +88,7 @@ export class PostProcessor {
    */
   async process(options: PostProcessOptions): Promise<PostProcessResult> {
     const { videoPath, audioPath, sessionDir, transcriptSegments, aiMomentHints, onProgress } = options;
+    const whisperRunOptions = options.whisperModelPath ? { modelPath: options.whisperModelPath } : {};
 
     const emitProgress = (progress: PostProcessProgress): void => {
       if (onProgress) {
@@ -134,7 +137,7 @@ export class PostProcessor {
           message: 'Loading Whisper model...',
         });
 
-        const whisperResults = await whisperService.transcribeFile(audioPath);
+        const whisperResults = await whisperService.transcribeFile(audioPath, undefined, whisperRunOptions);
 
         segments = whisperResults.map((result) => ({
           text: result.text,
@@ -186,7 +189,7 @@ export class PostProcessor {
           message: 'Attempting transcription...',
         });
 
-        const whisperResults = await whisperService.transcribeFile(audioPath);
+        const whisperResults = await whisperService.transcribeFile(audioPath, undefined, whisperRunOptions);
         segments = whisperResults.map((result) => ({
           text: result.text,
           startTime: result.startTime,
