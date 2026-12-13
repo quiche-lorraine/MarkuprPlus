@@ -148,6 +148,27 @@ describe('AIPipelineManager provider routing', () => {
     },
   );
 
+  it('uses an explicit selection over the saved provider and model', async () => {
+    const saved = adapter('codex-cli', 'Codex CLI', 'cli', async () => { throw new Error('must not run'); });
+    const chosen = adapter('ollama', 'Ollama', 'local', async () => analysis('Ollama wrote it.'));
+
+    const withModel = await processSession(sessionFixture, {
+      settingsManager: settings('codex-cli', { ollama: 'saved-model' }),
+      dependencies: dependencies([saved, chosen]),
+      selection: { provider: 'ollama', modelId: ' chosen-model ' },
+    });
+    expect(chosen.analyze).toHaveBeenLastCalledWith(sessionFixture, 'chosen-model');
+    expect(withModel.pipelineOutput).toMatchObject({ actualProvider: 'ollama', actualModel: 'chosen-model' });
+
+    await processSession(sessionFixture, {
+      settingsManager: settings('codex-cli', { ollama: 'saved-model' }),
+      dependencies: dependencies([saved, chosen]),
+      selection: { provider: 'ollama', modelId: null },
+    });
+    expect(chosen.analyze).toHaveBeenLastCalledWith(sessionFixture, 'saved-model');
+    expect(saved.analyze).not.toHaveBeenCalled();
+  });
+
   it('uses the Anthropic API adapter only when selected', async () => {
     const anthropic = adapter(
       'anthropic-api',

@@ -23,6 +23,28 @@ vi.mock('../../../src/main/output/SessionRetranscriber', () => ({
   retranscribeSession: vi.fn(async () => ({ success: true, itemCount: 3 })),
 }));
 
+vi.mock('../../../src/main/output/SessionReportRegenerator', () => ({
+  regenerateSessionReport: vi.fn(async () => ({
+    success: true,
+    record: { provider: 'Ollama', model: 'llama3', profile: 'Playtest', at: '2026-12-13T12:00:00.000Z' },
+  })),
+}));
+
+vi.mock('../../../src/main/providers', () => ({
+  getProviderConfigStore: () => ({
+    getState: () => ({
+      path: '/tmp/providers.json',
+      issues: [],
+      config: {
+        version: 1,
+        transcriptionProviders: [],
+        reportProviders: [],
+        profiles: [{ id: 'playtest', name: 'Playtest', prompt: 'Group by screen.', format: 'markdown', language: 'fr' }],
+      },
+    }),
+  }),
+}));
+
 vi.mock('../../../src/main/transcription/SessionAudioTranscriber', async () => {
   const actual = await vi.importActual<typeof import('../../../src/main/transcription/SessionAudioTranscriber')>(
     '../../../src/main/transcription/SessionAudioTranscriber',
@@ -135,6 +157,8 @@ import { writeAgentExport } from '../../../src/main/output/AgentExport';
 import * as fs from 'fs/promises';
 import type { IpcContext } from '../../../src/main/ipc/types';
 import { retranscribeSession } from '../../../src/main/output/SessionRetranscriber';
+import { regenerateSessionReport } from '../../../src/main/output/SessionReportRegenerator';
+import { processSession } from '../../../src/main/ai';
 
 function makeCtx(): IpcContext {
   return {
@@ -583,6 +607,69 @@ describe('registerOutputHandlers', () => {
       expect(retranscribeSession).toHaveBeenCalledWith(
         '/tmp/test-output/session-one',
         expect.objectContaining({ outputRoot: '/tmp/test-output' }),
+      );
+      expect(send).toHaveBeenCalledWith(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: 'one' });
+    });
+  });
+
+  describe('OUTPUT_REGENERATE_REPORT', () => {
+    const listed = [
+      { dir: '/tmp/test-output/session-one', metadata: { sessionId: 'one', startTime: 10, itemCount: 1, screenshotCount: 0 } },
+    ];
+
+    it('rejects an invalid session, provider, model or profile', async () => {
+      const handler = handlers.get(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT)!;
+      expect(await handler({}, '', { provider: 'rules' })).toEqual({ success: false, error: 'Invalid session ID' });
+      expect(await handler({}, 'one', { provider: 'nope' })).toEqual({ success: false, error: 'Choose a provider for the report.' });
+      expect(await handler({}, 'one', null)).toEqual({ success: false, error: 'Choose a provider for the report.' });
+      expect(await handler({}, 'one', { provider: 'ollama', model: 'a\nb' })).toEqual({ success: false, error: 'The model name is not valid.' });
+      expect(await handler({}, 'one', { provider: 'ollama', model: 'x'.repeat(201) })).toEqual({ success: false, error: 'The model name is not valid.' });
+      expect(await handler({}, 'one', { provider: 'ollama', profileId: 'gone' })).toEqual({
+        success: false,
+        error: 'This report profile no longer exists in providers.json.',
+      });
+      expect(regenerateSessionReport).not.toHaveBeenCalled();
+    });
+
+    it('refuses while a recording is in progress', async () => {
+      vi.mocked(sessionController.getState).mockReturnValueOnce('recording' as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT)!({}, 'one', { provider: 'rules' });
+      expect(result).toEqual({ success: false, error: 'Finish the current recording before writing a report again.' });
+    });
+
+    it('returns an error when the session does not exist', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce([] as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT)!({}, 'gone', { provider: 'rules' });
+      expect(result).toEqual({ success: false, error: 'Session not found' });
+    });
+
+    it('writes the report with the chosen provider, model and profile', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      const send = vi.fn();
+      handlers.clear();
+      registerOutputHandlers({
+        ...makeCtx(),
+        getWorkspaceWindow: () => ({ webContents: { send } }) as never,
+      });
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT)!(
+        {},
+        'one',
+        { provider: 'ollama', model: ' llama3 ', profileId: 'playtest' },
+      );
+      expect(result).toMatchObject({ success: true });
+      const [folder, choice, deps] = vi.mocked(regenerateSessionReport).mock.calls[0];
+      expect(folder).toBe('/tmp/test-output/session-one');
+      expect(choice).toEqual({
+        provider: 'ollama',
+        model: 'llama3',
+        profile: 'Playtest',
+        instructions: { prompt: 'Group by screen.', language: 'fr' },
+      });
+      expect(deps.outputRoot).toBe('/tmp/test-output');
+      await deps.analyze({ metadata: { sourceName: 'Checkout' } } as never);
+      expect(processSession).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ selection: { provider: 'ollama', modelId: 'llama3' }, projectName: 'Checkout' }),
       );
       expect(send).toHaveBeenCalledWith(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: 'one' });
     });

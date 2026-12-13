@@ -41,6 +41,7 @@ describe('SessionReportReader', () => {
       reviewedAt: null,
       hasAudio: false,
       retranscription: null,
+      reportRun: null,
     });
   });
 
@@ -52,6 +53,7 @@ describe('SessionReportReader', () => {
       sessionId: 'edited',
       reviewedAt: '2026-12-01T10:00:00.000Z',
       retranscription: { engine: 'Local Whisper (small)', at: '2026-12-02T10:00:00.000Z' },
+      reportRun: { provider: 'Ollama', model: 'llama3', profile: null, at: '2026-12-03T10:00:00.000Z' },
     }));
 
     const content = await readSessionReport('edited', session, outputDir);
@@ -59,6 +61,7 @@ describe('SessionReportReader', () => {
     expect(content.reviewedAt).toBe('2026-12-01T10:00:00.000Z');
     expect(content.hasAudio).toBe(true);
     expect(content.retranscription).toEqual({ engine: 'Local Whisper (small)', at: '2026-12-02T10:00:00.000Z' });
+    expect(content.reportRun).toEqual({ provider: 'Ollama', model: 'llama3', profile: null, at: '2026-12-03T10:00:00.000Z' });
   });
 
   it('returns a null report and no screenshots when the files are missing', async () => {

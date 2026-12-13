@@ -231,6 +231,23 @@ transcription fails or finds no speech, the session is left unchanged.
 Sessions saved before the workspace kept their feedback items, and sessions
 without recorded audio, cannot be transcribed again.
 
+### Write the Report Again
+
+Below it, the **Report** section writes the report again from the session's
+feedback items, your edits included:
+
+1. Optionally choose a report profile from `providers.json`. It sets the
+   provider and model it names, adds its instructions to the prompt, and asks
+   for the report in its language
+2. Choose a provider (only the ready ones are listed, plus Local Rules) and,
+   when it offers several, a model
+3. Click **Write Report Again**
+
+Marked issues, the recording, audio and extracted screenshots are kept; images
+the new report no longer shows are listed under **Screenshots** at its end. If
+you edited the session, the app asks before replacing the report written from
+your edits. If the provider fails, the session is left unchanged.
+
 ### Step 7: Use Your Feedback
 
 Paste the copied feedback into your AI assistant:
