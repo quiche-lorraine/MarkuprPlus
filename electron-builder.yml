@@ -36,6 +36,9 @@ asarUnpack:
   # Sharp resolves libvips beside its .node binary and cannot run from ASAR's
   # temporary dlopen extraction directory.
   - "node_modules/**/*.node"
+  # On Linux libvips ships as a versioned shared object (libvips-cpp.so.8.x),
+  # which electron-builder does not detect as native, so unpack it explicitly.
+  - "node_modules/@img/sharp-libvips-*/**"
   - "node_modules/whisper-node/lib/whisper.cpp/main*"
   - "node_modules/whisper-node/lib/whisper.cpp/ggml-metal.metal"
 
@@ -148,6 +151,9 @@ linux:
         - x64
   category: Development
   icon: build/icon.png
+  # Debian packages need a maintainer; the studio name avoids publishing a
+  # personal e-mail address in package.json.
+  maintainer: Quiche Lorraine Games
   artifactName: "markuprplus-${version}-${arch}.${ext}"
 
 # =============================================================================

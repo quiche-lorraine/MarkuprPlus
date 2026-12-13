@@ -86,7 +86,7 @@ if (nodeModulesCache) {
 }
 
 const buildOperatingSystems = workflow.jobs?.build?.strategy?.matrix?.os;
-for (const operatingSystem of ['macos-latest', 'windows-latest']) {
+for (const operatingSystem of ['macos-latest', 'windows-latest', 'ubuntu-latest']) {
   if (!Array.isArray(buildOperatingSystems) || !buildOperatingSystems.includes(operatingSystem)) {
     violations.push(`build: missing ${operatingSystem} matrix entry`);
   }

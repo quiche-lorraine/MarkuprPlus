@@ -14,3 +14,10 @@ export {
   type RecentSession,
   type TaskbarActionCallback,
 } from './WindowsTaskbar';
+
+export {
+  configureLinuxScreenCapture,
+  detectLinuxDisplayServer,
+  PIPEWIRE_CAPTURER_FEATURE,
+  type LinuxDisplayServer,
+} from './linuxScreenCapture';
