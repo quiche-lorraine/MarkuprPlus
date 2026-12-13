@@ -364,6 +364,24 @@ Saving an OpenAI key in the app adds an `openai` provider (`https://api.openai.c
 model `whisper-1`, key in the keychain under `provider:openai`) and selects it, unless
 another provider is already selected.
 
+### Choosing the Report Provider
+
+**Settings > Report Generation** lists the built-in providers (CLI tools, Ollama,
+LM Studio, Anthropic API), then every entry of `reportProviders`, then Local Rules.
+A provider from the file is saved in the `analysisProvider` setting as `report:<id>`
+(for example `report:eden`). Its model is the `model` of the file: the app shows no
+model picker for it. The report is built from the transcript only; screenshots are
+not sent.
+
+- `openai-compatible` providers receive the request at `<baseUrl>/chat/completions`.
+- `eden-ai` providers receive it at `https://api.edenai.run/v3/chat/completions`, with a
+  `model` such as `openai/gpt-4o`.
+
+The app asks for a structured JSON answer and retries once without that option when the
+provider refuses it (HTTP 400 or 422). The request times out after 3 minutes. When the
+provider fails, or when the selected provider is no longer in the file, the report is
+built with Local Rules and the session shows why.
+
 ## Reset to Defaults
 
 ### Reset a Single Section

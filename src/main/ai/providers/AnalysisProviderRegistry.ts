@@ -1,4 +1,10 @@
-import type { AnalysisProvider } from '../../../shared/types';
+import {
+  configuredReportProviderId,
+  isConfiguredReportProviderRef,
+  type AnalysisProvider,
+} from '../../../shared/types';
+import { PROVIDER_CONFIG_FILE_NAME, type ReportProviderConfig } from '../../../shared/providerConfig';
+import { getProviderConfigStore } from '../../providers';
 import type { Session } from '../../SessionController';
 import { CodexAnalyzer } from '../CodexAnalyzer';
 import { codexCliDiscovery } from '../CodexCliDiscovery';
@@ -14,6 +20,7 @@ import type {
 import type { ISettingsManager } from '../../settings/SettingsManager';
 import { AnthropicApiProvider } from './AnthropicApiProvider';
 import { CLI_PROVIDER_PROFILES, ProfiledCliProvider } from './ProfiledCliProvider';
+import { ConfiguredReportProvider } from './ConfiguredReportProvider';
 
 function profiledCliAdapters(): AnalysisProviderAdapter[] {
   return CLI_PROVIDER_PROFILES.map((profile) => new ProfiledCliProvider(profile));
@@ -35,6 +42,11 @@ export class AnalysisProviderRegistry {
 
   get(provider: AnalysisProvider): AnalysisProviderAdapter {
     const adapter = this.adaptersById.get(provider as AdapterAnalysisProvider);
+    if (!adapter && isConfiguredReportProviderRef(provider)) {
+      throw new Error(
+        `The report provider "${configuredReportProviderId(provider)}" is not in ${PROVIDER_CONFIG_FILE_NAME}.`,
+      );
+    }
     if (!adapter) {
       throw new Error(`Unsupported analysis provider: ${provider}`);
     }
@@ -95,13 +107,25 @@ export function createLocalAnalysisProviderRegistry(): AnalysisProviderRegistry 
   ]);
 }
 
+/** The report providers of providers.json, or none when the file cannot be read. */
+function configuredReportProviders(): ReportProviderConfig[] {
+  try {
+    return getProviderConfigStore().getState().config.reportProviders;
+  } catch (error) {
+    console.warn('[AnalysisProviderRegistry] Could not read the report providers:', error);
+    return [];
+  }
+}
+
 export function createDefaultAnalysisProviderRegistry(
   settingsManager: ISettingsManager,
+  reportProviders: ReportProviderConfig[] = configuredReportProviders(),
 ): AnalysisProviderRegistry {
   return new AnalysisProviderRegistry([
     ...cliAdapters(),
     new OllamaProvider(),
     new LmStudioProvider(),
     new AnthropicApiProvider(settingsManager),
+    ...reportProviders.map((config) => new ConfiguredReportProvider(config, { secrets: settingsManager })),
   ]);
 }

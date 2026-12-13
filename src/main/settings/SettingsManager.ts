@@ -204,7 +204,10 @@ const SETTINGS_SCHEMA = {
   audioDeviceId: { type: ['string', 'null'] },
   analysisProvider: {
     type: 'string',
-    enum: [...ANALYSIS_PROVIDERS, 'anthropic', 'codex'],
+    anyOf: [
+      { enum: [...ANALYSIS_PROVIDERS, 'anthropic', 'codex'] },
+      { pattern: '^report:[a-z0-9][a-z0-9._-]{0,63}$' },
+    ],
   },
   analysisModelsByProvider: {
     type: 'object',

@@ -3,6 +3,7 @@ import {
   PROVIDER_OPTIONS,
   getModelControlMode,
   getModelDefaultLabel,
+  getProviderOptions,
   getSelectedModelLabel,
   normalizeSavedModel,
 } from '../../src/renderer/components/settings/analysisProviderOptions';
@@ -75,5 +76,30 @@ describe('analysis provider options', () => {
       models: [{ id: 'qwen2.5:7b', name: 'Qwen 2.5 7B', source: 'discovered' }],
     };
     expect(getSelectedModelLabel('ollama', status, 'qwen2.5:7b')).toBe('Qwen 2.5 7B');
+  });
+
+  it('lists configured report providers after the built-ins and before local rules', () => {
+    const options = getProviderOptions([{
+      id: 'report:openrouter',
+      name: 'OpenRouter',
+      installed: true,
+      authenticated: true,
+      ready: true,
+      connection: 'cloud',
+      endpoint: 'https://openrouter.ai/api/v1',
+      models: [{ id: 'anthropic/claude-sonnet-5', source: 'preset' }],
+    }]);
+    const ids = options.map(({ id }) => id);
+    expect(ids.slice(-2)).toEqual(['report:openrouter', 'rules']);
+    expect(ids.slice(0, -2)).toEqual(PROVIDER_OPTIONS.map(({ id }) => id).filter((id) => id !== 'rules'));
+    expect(options.find(({ id }) => id === 'report:openrouter')).toMatchObject({
+      title: 'OpenRouter',
+      description: 'Provider file: model sent to openrouter.ai.',
+    });
+  });
+
+  it('hides the model picker for a configured report provider', () => {
+    expect(getModelControlMode('report:openrouter')).toBe('none');
+    expect(getModelDefaultLabel('report:openrouter')).toBe('Model from the provider file');
   });
 });
