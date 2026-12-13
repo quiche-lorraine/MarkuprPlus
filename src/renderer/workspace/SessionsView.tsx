@@ -17,6 +17,7 @@ import {
 import { localPathToFileUrl } from './fileUrl';
 import { SessionEditor } from './SessionEditor';
 import { RetranscribeSection } from './RetranscribeSection';
+import { RegenerateReportSection } from './RegenerateReportSection';
 import {
   countSessionsByStatus,
   filterSessions,
@@ -385,6 +386,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
             {reportState === 'ready' && report && (
               <div className="ws-main__body" tabIndex={0} role="region" aria-label="Session report">
                 <RetranscribeSection sessionId={selected.id} report={report} onDone={handleSaved} />
+                <RegenerateReportSection sessionId={selected.id} report={report} onDone={handleSaved} />
                 {report.screenshots.length > 0 && (
                   <section className="ws-section" aria-label="Screenshots">
                     <h3 className="ws-section__title">Screenshots</h3>

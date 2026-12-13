@@ -7,7 +7,7 @@ import type { AnalysisModelOption, AnalysisProviderStatus } from '../../../share
 import type { Session } from '../../SessionController';
 import {
   ANALYSIS_JSON_SCHEMA,
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
   toRelativeTimestamp,
@@ -324,7 +324,7 @@ function buildPrompt(session: Session, supportsImages: boolean): string {
       `Screenshot ${index} was captured at ${toRelativeTimestamp(screenshot.timestamp, session.startTime)}.`
     )).join('\n');
 
-  return `${ANALYSIS_SYSTEM_PROMPT}
+  return `${analysisSystemPrompt(session)}
 
 Return only JSON matching this schema, with no markdown fence:
 ${JSON.stringify(ANALYSIS_JSON_SCHEMA)}

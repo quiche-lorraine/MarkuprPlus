@@ -76,6 +76,34 @@ export function toRelativeTimestamp(timestampMs: number, sessionStartMs: number)
   return `${minutes}:${seconds}`;
 }
 
+const LANGUAGE_NAMES: Record<string, string> = {
+  en: 'English', fr: 'French', de: 'German', es: 'Spanish', it: 'Italian',
+  pt: 'Portuguese', nl: 'Dutch', ja: 'Japanese', zh: 'Chinese', ko: 'Korean',
+};
+
+function languageName(tag: string): string {
+  const base = tag.split('-')[0].toLowerCase();
+  return LANGUAGE_NAMES[base] ? `${LANGUAGE_NAMES[base]} (${tag})` : tag;
+}
+
+/**
+ * The analysis system prompt for a session: the base rules, followed by the
+ * language and the instructions of the report profile, when one was chosen.
+ */
+export function analysisSystemPrompt(session: Pick<Session, 'metadata'>): string {
+  const instructions = session.metadata?.reportInstructions;
+  const extra: string[] = [];
+  const language = instructions?.language?.trim();
+  if (language && language.toLowerCase() !== 'en') {
+    extra.push(`Write every text field of the result (summary, titles, actions) in ${languageName(language)}. Keep the user's quotes in the language they spoke.`);
+  }
+  const prompt = instructions?.prompt?.trim();
+  if (prompt) {
+    extra.push(`## Report Profile Instructions\n\nFollow these instructions as long as they do not contradict the rules above or the JSON format:\n\n${prompt}`);
+  }
+  return extra.length > 0 ? `${ANALYSIS_SYSTEM_PROMPT}\n\n${extra.join('\n\n')}` : ANALYSIS_SYSTEM_PROMPT;
+}
+
 /** Build a chronological, timestamped transcript from final events when available. */
 export function buildTranscriptText(session: Session): string {
   const finalEvents = session.transcriptBuffer

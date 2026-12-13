@@ -30,6 +30,8 @@ import type {
   AgentExportResult,
   RetranscriptionEngine,
   RetranscriptionResult,
+  ReportRegenerationRequest,
+  ReportRegenerationResult,
   HotkeyConfig,
   SessionState,
   TranscriptionTier,
@@ -288,6 +290,7 @@ interface OutputAPI {
   setSessionStatus: (sessionId: string, status: SessionStatus) => Promise<{ success: boolean; error?: string }>;
   exportForAgent: (sessionIds: string[]) => Promise<AgentExportResult>;
   retranscribeSession: (sessionId: string, engine: RetranscriptionEngine) => Promise<RetranscriptionResult>;
+  regenerateReport: (sessionId: string, request: ReportRegenerationRequest) => Promise<ReportRegenerationResult>;
   deleteSession: (sessionId: string) => Promise<{ success: boolean; error?: string }>;
   deleteSessions: (sessionIds: string[]) => Promise<{ success: boolean; deleted: string[]; failed: string[] }>;
   exportSession: (sessionId: string, format?: 'markdown' | 'json' | 'pdf') => Promise<{ success: boolean; path?: string; error?: string }>;

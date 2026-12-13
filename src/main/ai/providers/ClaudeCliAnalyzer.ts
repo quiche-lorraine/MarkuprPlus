@@ -5,7 +5,7 @@ import type { Session } from '../../SessionController';
 import type { AIAnalysisResult } from '../types';
 import {
   ANALYSIS_JSON_SCHEMA,
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
 } from '../analysisContract';
@@ -43,7 +43,7 @@ export interface ClaudeCliAnalyzerDependencies {
 
 function buildPrompt(session: Session): string {
   const sourceName = session.metadata?.sourceName || 'Application';
-  return `${ANALYSIS_SYSTEM_PROMPT}
+  return `${analysisSystemPrompt(session)}
 
 ## Session
 

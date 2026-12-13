@@ -546,6 +546,7 @@ export const IPC_CHANNELS = {
   OUTPUT_EXPORT_SESSIONS: 'markuprx:output:export-sessions',
   OUTPUT_EXPORT_FOR_AGENT: 'markuprx:output:export-for-agent',
   OUTPUT_RETRANSCRIBE_SESSION: 'markuprx:output:retranscribe-session',
+  OUTPUT_REGENERATE_REPORT: 'markuprx:output:regenerate-report',
 
   // ---------------------------------------------------------------------------
   // Output Channels (Main -> Renderer)
@@ -980,6 +981,8 @@ export interface SessionReportContent {
   hasAudio: boolean;
   /** The last retranscription of the session, or null if it never had one. */
   retranscription: RetranscriptionRecord | null;
+  /** The last time the report was written again from the workspace. */
+  reportRun: ReportRunRecord | null;
 }
 
 /** Engine chosen to transcribe a saved session again. */
@@ -999,6 +1002,31 @@ export interface RetranscriptionResult {
   success: boolean;
   /** Number of feedback items in the rebuilt report. */
   itemCount?: number;
+  error?: string;
+}
+
+/** Provider, model and report profile chosen to write a report again. */
+export interface ReportRegenerationRequest {
+  provider: AnalysisProvider;
+  /** Model of the provider; the provider's default when omitted. */
+  model?: string | null;
+  /** A profile id from providers.json. */
+  profileId?: string | null;
+}
+
+export interface ReportRunRecord {
+  /** Name of the provider that wrote the report, such as "Claude Code". */
+  provider: string;
+  model: string | null;
+  /** Name of the report profile, when one was used. */
+  profile: string | null;
+  /** ISO date of the run. */
+  at: string;
+}
+
+export interface ReportRegenerationResult {
+  success: boolean;
+  record?: ReportRunRecord;
   error?: string;
 }
 
@@ -1346,6 +1374,16 @@ export interface SessionMetadata {
   transcriptionSource?: TranscriptionSource;
   /** The selected provider failed; local Whisper may have taken over. */
   transcriptionProviderFailure?: TranscriptionProviderFailure;
+  /** Extra instructions of a report profile, added to the analysis prompt. */
+  reportInstructions?: ReportInstructions;
+}
+
+/** What a report profile adds to the analysis prompt. */
+export interface ReportInstructions {
+  /** Free-form instructions written in the profile. */
+  prompt?: string;
+  /** BCP 47 tag of the language the report is written in, such as "fr". */
+  language?: string;
 }
 
 export type TranscriptionFailureCode =

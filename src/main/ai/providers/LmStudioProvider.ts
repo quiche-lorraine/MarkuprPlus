@@ -2,7 +2,7 @@ import type { AnalysisModelOption, AnalysisProviderStatus } from '../../../share
 import type { Session } from '../../SessionController';
 import {
   ANALYSIS_JSON_SCHEMA,
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
 } from '../analysisContract';
@@ -33,7 +33,7 @@ export interface LmStudioProviderDependencies {
 }
 
 function buildPrompt(session: Session): string {
-  return `${ANALYSIS_SYSTEM_PROMPT}
+  return `${analysisSystemPrompt(session)}
 
 ## Session
 

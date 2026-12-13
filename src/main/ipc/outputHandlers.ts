@@ -26,6 +26,8 @@ import { updateSavedReviewSession } from '../output/SavedReviewUpdater';
 import { isInsideDirectory, readSessionReport } from '../output/SessionReportReader';
 import { writeAgentExport, type AgentExportSession } from '../output/AgentExport';
 import { retranscribeSession } from '../output/SessionRetranscriber';
+import { regenerateSessionReport } from '../output/SessionReportRegenerator';
+import { getProviderConfigStore } from '../providers';
 import { isRetranscriptionEngine, transcribeSessionAudio } from '../transcription/SessionAudioTranscriber';
 import { writeSessionStatus } from '../output/SessionStatusStore';
 import { isSessionStatus, normalizeSessionStatus, SESSION_STATUS_LABELS, type SessionStatus } from '../../shared/sessionStatus';
@@ -34,6 +36,9 @@ import { processSession as aiProcessSession } from '../ai';
 import {
   IPC_CHANNELS,
   type AgentExportResult,
+  type AnalysisProvider,
+  isAnalysisProvider,
+  type ReportRegenerationResult,
   type RetranscriptionResult,
   type ReviewSession,
   type ReviewExportResult,
@@ -594,9 +599,108 @@ export function registerOutputHandlers(ctx: IpcContext): void {
     },
   );
 
+  ipcMain.handle(
+    IPC_CHANNELS.OUTPUT_REGENERATE_REPORT,
+    async (_, sessionId: unknown, request: unknown): Promise<ReportRegenerationResult> => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) {
+        return { success: false, error: 'Invalid session ID' };
+      }
+      const choice = parseReportRegenerationRequest(request);
+      if ('error' in choice) {
+        return { success: false, error: choice.error };
+      }
+      const settingsManager = getSettingsManager();
+      if (!settingsManager) {
+        return { success: false, error: 'Settings are not ready yet.' };
+      }
+      if (!['idle', 'complete', 'error'].includes(sessionController.getState())) {
+        return { success: false, error: 'Finish the current recording before writing a report again.' };
+      }
+      if (retranscribing.has(sessionId)) {
+        return { success: false, error: 'This session is already being processed again.' };
+      }
+      retranscribing.add(sessionId);
+      try {
+        const session = await getSessionHistoryItem(sessionId);
+        if (!session) {
+          return { success: false, error: 'Session not found' };
+        }
+        const result = await regenerateSessionReport(session.folder, choice, {
+          outputRoot: fileManager.getOutputDirectory(),
+          analyze: (rebuilt) => aiProcessSession(rebuilt, {
+            settingsManager,
+            projectName: rebuilt.metadata?.sourceName || 'Feedback Session',
+            screenshotDir: './screenshots',
+            selection: { provider: choice.provider, modelId: choice.model },
+          }),
+        });
+        if (result.success) {
+          ctx.getWorkspaceWindow?.()?.webContents.send(
+            IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED,
+            { sessionId },
+          );
+        }
+        return result;
+      } catch (error) {
+        console.error('[Main] Failed to write the report again:', error);
+        return { success: false, error: 'Failed to write the report again.' };
+      } finally {
+        retranscribing.delete(sessionId);
+      }
+    },
+  );
+
   // Legacy clipboard handler
   ipcMain.handle(IPC_CHANNELS.COPY_TO_CLIPBOARD, async (_, text: string) => {
     const success = await clipboardService.copyWithNotification(text);
     return { success };
   });
 }
+
+const MAX_MODEL_LENGTH = 200;
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/;
+
+/** Validate the workspace's choice and resolve its profile from providers.json. */
+export function parseReportRegenerationRequest(request: unknown):
+  | { error: string }
+  | {
+      provider: AnalysisProvider;
+      model: string | null;
+      profile: string | null;
+      instructions?: { prompt?: string; language?: string };
+    } {
+  if (!request || typeof request !== 'object') {
+    return { error: 'Choose a provider for the report.' };
+  }
+  const { provider, model, profileId } = request as Record<string, unknown>;
+  if (!isAnalysisProvider(provider)) {
+    return { error: 'Choose a provider for the report.' };
+  }
+  if (model !== undefined && model !== null
+    && (typeof model !== 'string' || model.length > MAX_MODEL_LENGTH || CONTROL_CHARACTERS.test(model))) {
+    return { error: 'The model name is not valid.' };
+  }
+  const trimmedModel = typeof model === 'string' && model.trim() ? model.trim() : null;
+  if (profileId === undefined || profileId === null || profileId === '') {
+    return { provider, model: trimmedModel, profile: null };
+  }
+  if (typeof profileId !== 'string') {
+    return { error: 'The report profile is not valid.' };
+  }
+  const profile = getProviderConfigStore().getState().config.profiles
+    .find((candidate) => candidate.id === profileId);
+  if (!profile) {
+    return { error: 'This report profile no longer exists in providers.json.' };
+  }
+  return {
+    provider,
+    model: trimmedModel,
+    profile: profile.name,
+    instructions: {
+      ...(profile.prompt ? { prompt: profile.prompt } : {}),
+      ...(profile.language ? { language: profile.language } : {}),
+    },
+  };
+}
+

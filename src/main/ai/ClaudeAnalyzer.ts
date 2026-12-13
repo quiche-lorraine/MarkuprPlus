@@ -21,7 +21,7 @@ import {
 import { optimizeForAPI } from './ImageOptimizer';
 import type { ImageOptimizeOptions } from './types';
 import {
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
   toRelativeTimestamp,
@@ -143,7 +143,7 @@ export class ClaudeAnalyzer {
           model: this.options.model,
           max_tokens: this.options.maxTokens,
           temperature: this.options.temperature,
-          system: ANALYSIS_SYSTEM_PROMPT,
+          system: analysisSystemPrompt(session),
           messages: [{ role: 'user', content: userContent }],
         }),
         timeoutPromise,

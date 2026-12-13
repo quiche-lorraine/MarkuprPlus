@@ -26,6 +26,11 @@ export interface PipelineProcessOptions {
   screenshotDir?: string;
   hasRecording?: boolean;
   recordingFilename?: string;
+  /**
+   * Provider and model chosen for this run, instead of the ones in the
+   * settings (used to write the report of a saved session again).
+   */
+  selection?: { provider: AnalysisProvider; modelId?: string | null };
   dependencies?: Partial<PipelineDependencies>;
 }
 
@@ -140,7 +145,9 @@ export async function processSession(
   const startedAt = Date.now();
   const projectName = options.projectName || session.metadata?.sourceName || 'Feedback Session';
   const screenshotDir = options.screenshotDir || './screenshots';
-  const provider = options.settingsManager.get('analysisProvider') || 'anthropic-api';
+  const provider = options.selection?.provider
+    || options.settingsManager.get('analysisProvider')
+    || 'anthropic-api';
 
   console.log('[AIPipelineManager] Generating rule-based output as safety net...');
   const freeDocument = generateFreeTierDocument(session, projectName, screenshotDir);
@@ -151,7 +158,9 @@ export async function processSession(
   }
 
   const models = options.settingsManager.get('analysisModelsByProvider') || {};
-  let modelId = models[provider]?.trim() || null;
+  let modelId = options.selection
+    ? options.selection.modelId?.trim() || models[provider]?.trim() || null
+    : models[provider]?.trim() || null;
   const dependencies = { ...DEFAULT_DEPENDENCIES, ...options.dependencies };
   let adapter: ReturnType<AnalysisProviderRegistry['get']> | null = null;
 

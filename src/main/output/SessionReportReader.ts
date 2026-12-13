@@ -4,7 +4,7 @@
 
 import * as fs from 'fs/promises';
 import { join, resolve, sep } from 'path';
-import type { RetranscriptionRecord, SessionReportContent } from '../../shared/types';
+import type { ReportRunRecord, RetranscriptionRecord, SessionReportContent } from '../../shared/types';
 import { readSavedReviewSession } from './SavedReviewStore';
 import { findSessionAudio } from './SessionRetranscriber';
 
@@ -34,6 +34,7 @@ async function listScreenshots(sessionFolder: string): Promise<string[]> {
 interface ReportMetadata {
   reviewedAt: string | null;
   retranscription: RetranscriptionRecord | null;
+  reportRun: ReportRunRecord | null;
 }
 
 async function readReportMetadata(sessionFolder: string): Promise<ReportMetadata> {
@@ -41,16 +42,26 @@ async function readReportMetadata(sessionFolder: string): Promise<ReportMetadata
     const metadata = JSON.parse(await fs.readFile(join(sessionFolder, 'metadata.json'), 'utf-8')) as {
       reviewedAt?: unknown;
       retranscription?: { engine?: unknown; at?: unknown };
+      reportRun?: { provider?: unknown; model?: unknown; profile?: unknown; at?: unknown };
     };
+    const run = metadata.reportRun;
     const record = metadata.retranscription;
     return {
       reviewedAt: typeof metadata.reviewedAt === 'string' ? metadata.reviewedAt : null,
       retranscription: record && typeof record.engine === 'string' && typeof record.at === 'string'
         ? { engine: record.engine, at: record.at }
         : null,
+      reportRun: run && typeof run.provider === 'string' && typeof run.at === 'string'
+        ? {
+            provider: run.provider,
+            model: typeof run.model === 'string' ? run.model : null,
+            profile: typeof run.profile === 'string' ? run.profile : null,
+            at: run.at,
+          }
+        : null,
     };
   } catch {
-    return { reviewedAt: null, retranscription: null };
+    return { reviewedAt: null, retranscription: null, reportRun: null };
   }
 }
 
@@ -91,5 +102,6 @@ export async function readSessionReport(
     reviewedAt: metadata.reviewedAt,
     hasAudio: audio !== null,
     retranscription: metadata.retranscription,
+    reportRun: metadata.reportRun,
   };
 }

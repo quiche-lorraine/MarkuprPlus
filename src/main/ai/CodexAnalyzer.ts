@@ -5,7 +5,7 @@ import type { Session } from '../SessionController';
 import type { AIAnalysisResult } from './types';
 import {
   ANALYSIS_JSON_SCHEMA,
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
   toRelativeTimestamp,
@@ -55,7 +55,7 @@ function buildPrompt(session: Session): string {
         })
         .join('\n');
 
-  return `${ANALYSIS_SYSTEM_PROMPT}
+  return `${analysisSystemPrompt(session)}
 
 ## Session
 
