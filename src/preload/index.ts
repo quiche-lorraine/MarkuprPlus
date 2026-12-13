@@ -54,6 +54,7 @@ import {
   type MarkedIssueCandidatePayload,
   type ReviewSession,
   type SessionReportContent,
+  type AgentExportResult,
   type ReviewExportOptions,
   type ReviewExportResult,
 } from '../shared/types';
@@ -803,6 +804,13 @@ const markuprxApi = {
      */
     readSessionReport: (sessionId: string): Promise<SessionReportContent | null> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_READ_SESSION_REPORT, sessionId);
+    },
+
+    /**
+     * Gather sessions into one Markdown file for an AI agent; its path is copied to the clipboard
+     */
+    exportForAgent: (sessionIds: string[]): Promise<AgentExportResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT, sessionIds);
     },
 
     /**

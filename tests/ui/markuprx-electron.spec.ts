@@ -1902,6 +1902,66 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(searchItem()).toHaveCount(0);
   });
 
+  test('exports selected sessions into one Markdown file for an agent and copies its path', async () => {
+    const levelDir = await seedPortraitSession(harness.outputRoot, {
+      id: 'agent-export-level',
+      sourceName: 'Level Two',
+    });
+    await mkdir(join(levelDir, 'screenshots'), { recursive: true });
+    await sharp({ create: { width: 8, height: 8, channels: 3, background: '#3366cc' } })
+      .png()
+      .toFile(join(levelDir, 'screenshots', 'fb-001.png'));
+    await writeFile(
+      join(levelDir, 'feedback-report.md'),
+      '# Level Two\n\n## Item 1\n\n![Jump](./screenshots/fb-001.png)\n',
+      'utf8',
+    );
+    await seedPortraitSession(harness.outputRoot, {
+      id: 'agent-export-menu',
+      sourceName: 'Main Menu',
+    });
+    await seedPortraitSession(harness.outputRoot, {
+      id: 'agent-export-skipped',
+      sourceName: 'Skipped Session',
+    });
+
+    const launched = await launchApplication(harness);
+    application = launched.application;
+    const workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    const sidebar = workspace.locator('aside[aria-label="Sessions"]');
+
+    await sidebar.getByRole('checkbox', { name: 'Select Level Two for export' }).check();
+    await sidebar.getByRole('checkbox', { name: 'Select Main Menu for export' }).check();
+    const selection = workspace.locator('footer[aria-label="Export selection"]');
+    await expect(selection).toContainText('2 selected');
+    expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
+    await selection.getByRole('button', { name: 'Export for Agent' }).click();
+    await expect(workspace.getByRole('status')).toContainText('2 sessions exported for an agent');
+
+    const exportPath = await application.evaluate(({ clipboard }) => clipboard.readText());
+    expect(exportPath).toMatch(/[\\/]exports[\\/]agent-export-[^\\/]+\.md$/);
+    const markdown = await readFile(exportPath, 'utf8');
+    expect(markdown).toContain('## Session 1: Level Two');
+    expect(markdown).toContain('## Session 2: Main Menu');
+    expect(markdown).not.toContain('Skipped Session');
+    // The screenshot link is an absolute path that exists on disk.
+    const screenshot = /!\[Jump\]\(([^)]+)\)/.exec(markdown)?.[1] ?? '';
+    expect(resolve(screenshot)).toBe(screenshot);
+    expect(await realpath(screenshot)).toBe(await realpath(join(levelDir, 'screenshots', 'fb-001.png')));
+
+    // One session from the header button.
+    await sidebar.getByRole('button', { name: /Skipped Session/ }).click();
+    await workspace.locator('.ws-main__header').getByRole('button', { name: 'Export for Agent' }).click();
+    await expect(workspace.getByRole('status')).toContainText('1 session exported for an agent');
+    const singlePath = await application.evaluate(({ clipboard }) => clipboard.readText());
+    expect(singlePath).not.toBe(exportPath);
+    const single = await readFile(singlePath, 'utf8');
+    expect(single).toContain('## Session 1: Skipped Session');
+    expect(single).not.toContain('Level Two');
+  });
+
   test('keeps sessions saved before review items were kept read-only', async () => {
     await seedPortraitSession(harness.outputRoot, {
       id: 'workspace-legacy-session',

@@ -50,6 +50,8 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [reportRevision, setReportRevision] = useState(0);
+  const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [exporting, setExporting] = useState(false);
 
   const refreshSessions = useCallback(async () => {
     try {
@@ -80,6 +82,24 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     [sessions, query, statusFilter],
   );
   const statusCounts = useMemo(() => countSessionsByStatus(sessions), [sessions]);
+
+  // Sessions deleted elsewhere drop out of the export selection.
+  useEffect(() => {
+    setCheckedIds((current) => {
+      const existing = new Set(sessions.map((session) => session.id));
+      const kept = [...current].filter((id) => existing.has(id));
+      return kept.length === current.size ? current : new Set(kept);
+    });
+  }, [sessions]);
+
+  const toggleChecked = useCallback((sessionId: string) => {
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      if (next.has(sessionId)) next.delete(sessionId);
+      else next.add(sessionId);
+      return next;
+    });
+  }, []);
 
   // A requested session may not be listed yet (it may have just finished), so
   // it waits here until a refresh brings it in.
@@ -148,6 +168,25 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     await window.markuprx.copyToClipboard(report.reportPath);
     showNotice('Report path copied');
   }, [report, showNotice]);
+
+  const exportForAgent = useCallback(async (sessionIds: string[]) => {
+    if (!sessionIds.length || exporting) return;
+    setExporting(true);
+    try {
+      const result = await window.markuprx.output.exportForAgent(sessionIds);
+      if (result.success) {
+        const count = result.sessionCount ?? sessionIds.length;
+        showNotice(`${count} session${count === 1 ? '' : 's'} exported for an agent · path copied`);
+      } else {
+        showNotice(result.error ?? 'Unable to export for an agent.');
+      }
+    } catch (error) {
+      console.error('[Workspace] Agent export failed:', error);
+      showNotice('Unable to export for an agent.');
+    } finally {
+      setExporting(false);
+    }
+  }, [exporting, showNotice]);
 
   const changeStatus = useCallback(async (status: SessionStatus) => {
     if (!selected) return;
@@ -220,28 +259,52 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
             </p>
           )}
           {visibleSessions.map((session) => (
-            <button
-              key={session.id}
-              type="button"
-              className={`ws-list__item${session.id === selectedId ? ' is-selected' : ''}`}
-              aria-current={session.id === selectedId ? 'true' : undefined}
-              onClick={() => setSelectedId(session.id)}
-            >
-              <span className="ws-list__row">
-                <span className="ws-list__name">{session.sourceName}</span>
-                <span className={`ws-status ws-status--${normalizeSessionStatus(session.status)}`}>
-                  {SESSION_STATUS_LABELS[normalizeSessionStatus(session.status)]}
+            <div key={session.id} className="ws-list__entry">
+              <input
+                type="checkbox"
+                className="ws-list__check"
+                aria-label={`Select ${session.sourceName} for export`}
+                checked={checkedIds.has(session.id)}
+                onChange={() => toggleChecked(session.id)}
+              />
+              <button
+                type="button"
+                className={`ws-list__item${session.id === selectedId ? ' is-selected' : ''}`}
+                aria-current={session.id === selectedId ? 'true' : undefined}
+                onClick={() => setSelectedId(session.id)}
+              >
+                <span className="ws-list__row">
+                  <span className="ws-list__name">{session.sourceName}</span>
+                  <span className={`ws-status ws-status--${normalizeSessionStatus(session.status)}`}>
+                    {SESSION_STATUS_LABELS[normalizeSessionStatus(session.status)]}
+                  </span>
                 </span>
-              </span>
-              <span className="ws-list__meta">
-                {new Date(session.startTime).toLocaleString()} · {formatSessionDuration(session.startTime, session.endTime)}
-              </span>
-              <span className="ws-list__meta">
-                {session.itemCount} items · {session.screenshotCount} screenshots
-              </span>
-            </button>
+                <span className="ws-list__meta">
+                  {new Date(session.startTime).toLocaleString()} · {formatSessionDuration(session.startTime, session.endTime)}
+                </span>
+                <span className="ws-list__meta">
+                  {session.itemCount} items · {session.screenshotCount} screenshots
+                </span>
+              </button>
+            </div>
           ))}
         </nav>
+        {checkedIds.size > 0 && (
+          <footer className="ws-selection" aria-label="Export selection">
+            <span className="ws-selection__count">{checkedIds.size} selected</span>
+            <button
+              type="button"
+              className="ws-btn ws-btn--primary"
+              disabled={exporting}
+              onClick={() => { void exportForAgent([...checkedIds]); }}
+            >
+              Export for Agent
+            </button>
+            <button type="button" className="ws-btn ws-btn--quiet" onClick={() => setCheckedIds(new Set())}>
+              Clear
+            </button>
+          </footer>
+        )}
       </aside>
 
       <main className="ws-main">
@@ -299,6 +362,15 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                 </button>
                 <button type="button" className="ws-btn" onClick={() => { void copyReportPath(); }} disabled={!report}>
                   Copy Report Path
+                </button>
+                <button
+                  type="button"
+                  className="ws-btn"
+                  disabled={exporting}
+                  onClick={() => { void exportForAgent([selected.id]); }}
+                  title="Write this session in one Markdown file for an AI agent and copy its path"
+                >
+                  Export for Agent
                 </button>
                 <button type="button" className="ws-btn" onClick={() => { void openFolder(); }}>
                   Open Folder
