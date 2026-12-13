@@ -1,0 +1,106 @@
+/**
+ * IPC for the provider configuration file: read it, save it from the app,
+ * show it in the file manager, and store the keys it refers to.
+ */
+
+import { BrowserWindow, ipcMain, shell } from 'electron';
+import {
+  isValidProviderSecretName,
+  providerSecretService,
+  type ProviderConfigSaveResult,
+  type ProviderConfigState,
+} from '../../shared/providerConfig';
+import { IPC_CHANNELS } from '../../shared/types';
+import type { ProviderConfigStore } from '../providers/ProviderConfigStore';
+import { getProviderConfigStore } from '../providers';
+import type { ProviderSecretStorage } from '../providers/providerSecrets';
+import type { IpcContext } from './types';
+
+export interface ProviderConfigHandlerDeps {
+  store?: ProviderConfigStore;
+  getSecretStorage?: () => ProviderSecretStorage | null;
+  getWindows?: () => BrowserWindow[];
+}
+
+export function registerProviderConfigHandlers(
+  ctx: IpcContext,
+  deps: ProviderConfigHandlerDeps = {},
+): void {
+  const store = deps.store ?? getProviderConfigStore();
+  const getSecretStorage = deps.getSecretStorage ?? (() => ctx.getSettingsManager());
+  const getWindows = deps.getWindows ?? (() => BrowserWindow.getAllWindows());
+
+  try {
+    store.load();
+  } catch (error) {
+    console.error('[ProviderConfig] Failed to load the provider file:', error);
+  }
+  store.watch();
+  store.onChange((state) => {
+    for (const window of getWindows()) {
+      if (!window.isDestroyed()) {
+        window.webContents.send(IPC_CHANNELS.PROVIDERS_CONFIG_CHANGED, state);
+      }
+    }
+  });
+
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_CONFIG_GET, (): ProviderConfigState => store.getState());
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROVIDERS_CONFIG_SAVE,
+    (_event, config: unknown): ProviderConfigSaveResult => {
+      try {
+        return store.save(config);
+      } catch (error) {
+        console.error('[ProviderConfig] Failed to save the provider file:', error);
+        return {
+          success: false,
+          issues: [{
+            location: '(file)',
+            message: `The file could not be written: ${error instanceof Error ? error.message : String(error)}`,
+          }],
+        };
+      }
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_CONFIG_REVEAL, (): boolean => {
+    shell.showItemInFolder(store.filePath);
+    return true;
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROVIDERS_SECRET_SET,
+    async (_event, name: unknown, value: unknown): Promise<boolean> => {
+      const storage = getSecretStorage();
+      if (!storage || !isValidProviderSecretName(name)) return false;
+      if (typeof value !== 'string' || value.trim().length === 0) return false;
+      try {
+        await storage.setApiKey(providerSecretService(name), value.trim());
+        return true;
+      } catch (error) {
+        console.error(`[ProviderConfig] Failed to store the key "${name}":`, error);
+        return false;
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROVIDERS_SECRET_HAS,
+    async (_event, name: unknown): Promise<boolean> => {
+      const storage = getSecretStorage();
+      if (!storage || !isValidProviderSecretName(name)) return false;
+      return storage.hasApiKey(providerSecretService(name));
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROVIDERS_SECRET_DELETE,
+    async (_event, name: unknown): Promise<boolean> => {
+      const storage = getSecretStorage();
+      if (!storage || !isValidProviderSecretName(name)) return false;
+      await storage.deleteApiKey(providerSecretService(name));
+      return true;
+    },
+  );
+}

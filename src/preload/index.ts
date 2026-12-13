@@ -15,6 +15,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { UiLanguage } from '../shared/uiLanguage';
 import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
 import type { SessionStatus } from '../shared/sessionStatus';
+import type { ProviderConfigSaveResult, ProviderConfigState } from '../shared/providerConfig';
 import {
   IPC_CHANNELS,
   type AppSettings,
@@ -1036,6 +1037,28 @@ const markuprxApi = {
   // ===========================================================================
   // Whisper Model API
   // ===========================================================================
+  /**
+   * Provider configuration file (providers.json): generic providers and
+   * report profiles. Keys are stored separately, by name.
+   */
+  providers: {
+    getConfig: (): Promise<ProviderConfigState> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_CONFIG_GET),
+    saveConfig: (config: unknown): Promise<ProviderConfigSaveResult> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_CONFIG_SAVE, config),
+    revealConfigFile: (): Promise<boolean> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_CONFIG_REVEAL),
+    onConfigChanged: createEventSubscriber<ProviderConfigState>(
+      IPC_CHANNELS.PROVIDERS_CONFIG_CHANGED
+    ),
+    setSecret: (name: string, value: string): Promise<boolean> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_SET, name, value),
+    hasSecret: (name: string): Promise<boolean> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_HAS, name),
+    deleteSecret: (name: string): Promise<boolean> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_DELETE, name),
+  },
+
   whisper: {
     /**
      * Check if any Whisper model is downloaded and get recommended model

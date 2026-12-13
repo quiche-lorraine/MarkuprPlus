@@ -93,6 +93,7 @@ import {
   getFinalizedScreenRecordings,
   getMarkedIssueArtifactStore,
 } from './ipc';
+import { disposeProviderConfigStore } from './providers';
 import { probeCaptureContext } from './capture/CaptureContextProbe';
 import { captureOverlayManager } from './capture/CaptureOverlayManager';
 import {
@@ -2158,6 +2159,7 @@ app.on('before-quit', () => {
 // Handle app quit
 app.on('will-quit', async () => {
   console.log('[Main] App quitting, cleaning up...');
+  disposeProviderConfigStore();
 
   // Stop any active session
   if (sessionController.getState() === 'recording') {
