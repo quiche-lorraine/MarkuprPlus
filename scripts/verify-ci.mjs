@@ -70,7 +70,7 @@ requireCommand('validate', 'npm run typecheck');
 requireCommand('validate', 'npm audit --omit=dev --audit-level=high');
 requireCommand('test', 'npm run test:ci');
 requireCommand('electron-ui', 'npm run build:desktop');
-requireCommand('electron-ui', 'npm run test:ui-electron');
+requireCommand('electron-ui', 'xvfb-run --auto-servernum npm run test:ui-electron');
 requireCommand('build', 'npm run build');
 requireCommand('build', 'npm run verify:package');
 requireCommand('build', 'npm run test:package-smoke');
@@ -98,6 +98,22 @@ for (const operatingSystem of ['windows-latest', 'ubuntu-latest']) {
   if (!Array.isArray(buildOperatingSystems) || !buildOperatingSystems.includes(operatingSystem)) {
     violations.push(`build: missing ${operatingSystem} matrix entry`);
   }
+}
+
+// MarkuprPlus is distributed for Windows and Linux only (ADR 3).
+for (const [jobName, job] of Object.entries(workflow.jobs || {})) {
+  const runners = [job?.['runs-on'], ...(job?.strategy?.matrix?.os || [])].map(String);
+  if (runners.some((runner) => runner.startsWith('macos'))) {
+    violations.push(`${jobName}: macOS runners are not used`);
+  }
+}
+
+// Linux UI snapshots and README screenshots are captured in the Playwright
+// image matching the installed @playwright/test version.
+const playwrightVersion = JSON.parse(readFileSync('node_modules/@playwright/test/package.json', 'utf8')).version;
+const electronUiImage = workflow.jobs?.['electron-ui']?.container?.image;
+if (electronUiImage !== `mcr.microsoft.com/playwright:v${playwrightVersion}-noble`) {
+  violations.push(`electron-ui: container image must be mcr.microsoft.com/playwright:v${playwrightVersion}-noble`);
 }
 
 const summaryDependencies = workflow.jobs?.['ci-success']?.needs;

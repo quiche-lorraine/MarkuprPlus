@@ -127,10 +127,19 @@ jobs:
   # Real Electron UI & Media Pipeline
   # ===========================================================================
   electron-ui:
-    name: Electron UI (macOS)
-    runs-on: macos-latest
+    name: Electron UI (Linux)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: validate
+    # Pinned Playwright image (keep it on the @playwright/test version): the
+    # README screenshots and the Linux snapshots are captured in this same
+    # image, so fonts and rendering match. pwuser shares the runner's uid 1001
+    # so Electron keeps its sandbox and can write the checkout.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host --user 1001
+    env:
+      HOME: /tmp/electron-ui-home
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -150,7 +159,7 @@ jobs:
         run: npm run build:desktop
 
       - name: Run real Electron UI tests
-        run: npm run test:ui-electron
+        run: xvfb-run --auto-servernum npm run test:ui-electron
 
       - name: Upload Electron UI diagnostics
         if: failure()
