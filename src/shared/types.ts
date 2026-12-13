@@ -511,6 +511,7 @@ export const IPC_CHANNELS = {
   OUTPUT_DELETE_SESSIONS: 'markuprx:output:delete-sessions',
   OUTPUT_EXPORT_SESSION: 'markuprx:output:export-session',
   OUTPUT_EXPORT_SESSIONS: 'markuprx:output:export-sessions',
+  OUTPUT_EXPORT_FOR_AGENT: 'markuprx:output:export-for-agent',
 
   // ---------------------------------------------------------------------------
   // Output Channels (Main -> Renderer)
@@ -912,6 +913,17 @@ export interface SessionReportContent {
   screenshots: string[];
   /** Editable review items, or null for sessions saved before they were kept. */
   review: ReviewSession | null;
+}
+
+/** Result of gathering sessions into one Markdown file for an AI agent. */
+export interface AgentExportResult {
+  success: boolean;
+  /** Absolute path of the Markdown file, also copied to the clipboard. */
+  path?: string;
+  sessionCount?: number;
+  /** Requested sessions that no longer exist. */
+  skipped?: number;
+  error?: string;
 }
 
 export interface SaveResult {

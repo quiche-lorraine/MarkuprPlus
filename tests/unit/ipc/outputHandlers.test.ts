@@ -9,6 +9,7 @@ vi.mock('electron', () => ({
     }),
   },
   shell: { openPath: vi.fn(async () => '') },
+  clipboard: { writeText: vi.fn() },
 }));
 
 vi.mock('../../../src/main/SessionController', () => ({
@@ -64,6 +65,27 @@ vi.mock('../../../src/main/output/SessionStatusStore', () => ({
   writeSessionStatus: vi.fn(async () => undefined),
 }));
 
+vi.mock('../../../src/main/output/AgentExport', () => ({
+  writeAgentExport: vi.fn(async () => '/tmp/test-output/exports/agent-export.md'),
+}));
+
+vi.mock('../../../src/main/output/SessionReportReader', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/main/output/SessionReportReader')>(
+    '../../../src/main/output/SessionReportReader',
+  );
+  return {
+    ...actual,
+    readSessionReport: vi.fn(async (id: string, folder: string) => ({
+      id,
+      folder,
+      reportPath: `${folder}/feedback-report.md`,
+      markdown: `# Report ${id}`,
+      screenshots: [`${folder}/screenshots/fb-001.png`],
+      review: null,
+    })),
+  };
+});
+
 vi.mock('../../../src/main/e2e/ElectronTestHarness', () => ({
   getElectronTestReviewSaveDelay: vi.fn(() => 0),
 }));
@@ -96,7 +118,8 @@ import {
   runReviewExportInPrivateDirectory,
   sanitizeReviewExportOptions,
 } from '../../../src/main/output/ReviewExportRequest';
-import { shell } from 'electron';
+import { clipboard, shell } from 'electron';
+import { writeAgentExport } from '../../../src/main/output/AgentExport';
 import * as fs from 'fs/promises';
 import type { IpcContext } from '../../../src/main/ipc/types';
 
@@ -129,6 +152,7 @@ describe('registerOutputHandlers', () => {
     expect(handlers.has(IPC_CHANNELS.OUTPUT_DELETE_SESSIONS)).toBe(true);
     expect(handlers.has(IPC_CHANNELS.OUTPUT_EXPORT_SESSION)).toBe(true);
     expect(handlers.has(IPC_CHANNELS.OUTPUT_EXPORT_SESSIONS)).toBe(true);
+    expect(handlers.has(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT)).toBe(true);
     expect(handlers.has(IPC_CHANNELS.COPY_TO_CLIPBOARD)).toBe(true);
   });
 
@@ -289,6 +313,59 @@ describe('registerOutputHandlers', () => {
       vi.mocked(writeSessionStatus).mockRejectedValueOnce(new Error('disk full'));
       const result = await handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!({}, 's', 'done');
       expect(result).toEqual({ success: false, error: 'Failed to save the session status' });
+    });
+  });
+
+  describe('OUTPUT_EXPORT_FOR_AGENT', () => {
+    const listed = [
+      { dir: '/tmp/test-output/session-late', metadata: { sessionId: 'late', startTime: 20, itemCount: 1, screenshotCount: 1, source: { name: 'Late' } } },
+      { dir: '/tmp/test-output/session-early', metadata: { sessionId: 'early', startTime: 10, itemCount: 1, screenshotCount: 1, source: { name: 'Early' }, status: 'done' } },
+      { dir: '/elsewhere/session-out', metadata: { sessionId: 'out', startTime: 5, itemCount: 0, screenshotCount: 0 } },
+    ];
+
+    it('rejects invalid session IDs', async () => {
+      const handler = handlers.get(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT)!;
+      for (const ids of [undefined, [], [''], [1], 'a']) {
+        expect(await handler({}, ids)).toEqual({ success: false, error: 'Invalid session IDs' });
+      }
+      expect(writeAgentExport).not.toHaveBeenCalled();
+    });
+
+    it('returns an error when no selected session exists', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT)!({}, ['gone', 'out']);
+      expect(result).toEqual({ success: false, error: 'None of the selected sessions exist anymore.' });
+      expect(clipboard.writeText).not.toHaveBeenCalled();
+    });
+
+    it('writes the sessions in time order and copies the file path', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT)!({}, ['late', 'early', 'gone']);
+      expect(result).toEqual({
+        success: true,
+        path: '/tmp/test-output/exports/agent-export.md',
+        sessionCount: 2,
+        skipped: 1,
+      });
+      const [outputDir, sessions] = vi.mocked(writeAgentExport).mock.calls[0];
+      expect(outputDir).toBe('/tmp/test-output');
+      expect(sessions.map((session) => session.id)).toEqual(['early', 'late']);
+      expect(sessions[0]).toMatchObject({
+        sourceName: 'Early',
+        status: 'Done',
+        folder: '/tmp/test-output/session-early',
+        markdown: '# Report early',
+        screenshots: ['/tmp/test-output/session-early/screenshots/fb-001.png'],
+      });
+      expect(clipboard.writeText).toHaveBeenCalledWith('/tmp/test-output/exports/agent-export.md');
+    });
+
+    it('reports a failed write', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      vi.mocked(writeAgentExport).mockRejectedValueOnce(new Error('disk full'));
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT)!({}, ['early']);
+      expect(result).toEqual({ success: false, error: 'Failed to export the sessions for an agent' });
+      expect(clipboard.writeText).not.toHaveBeenCalled();
     });
   });
 

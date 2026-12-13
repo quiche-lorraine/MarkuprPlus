@@ -5,7 +5,7 @@
  * save, clipboard, session history, export, and deletion.
  */
 
-import { app, ipcMain, shell } from 'electron';
+import { app, clipboard, ipcMain, shell } from 'electron';
 import * as fs from 'fs/promises';
 import { join, basename, resolve } from 'path';
 import { sessionController } from '../SessionController';
@@ -23,13 +23,15 @@ import {
   trustedReviewExportSession,
 } from '../output/ReviewExportRequest';
 import { updateSavedReviewSession } from '../output/SavedReviewUpdater';
-import { readSessionReport } from '../output/SessionReportReader';
+import { isInsideDirectory, readSessionReport } from '../output/SessionReportReader';
+import { writeAgentExport, type AgentExportSession } from '../output/AgentExport';
 import { writeSessionStatus } from '../output/SessionStatusStore';
-import { isSessionStatus, normalizeSessionStatus, type SessionStatus } from '../../shared/sessionStatus';
+import { isSessionStatus, normalizeSessionStatus, SESSION_STATUS_LABELS, type SessionStatus } from '../../shared/sessionStatus';
 import { getElectronTestReviewSaveDelay } from '../e2e/ElectronTestHarness';
 import { processSession as aiProcessSession } from '../ai';
 import {
   IPC_CHANNELS,
+  type AgentExportResult,
   type ReviewSession,
   type ReviewExportResult,
   type SaveResult,
@@ -179,6 +181,48 @@ async function exportSessionFolders(sessionIds: string[]): Promise<string> {
   }
 
   return bundleDir;
+}
+
+const MAX_AGENT_EXPORT_SESSIONS = 200;
+
+async function exportSessionsForAgent(sessionIds: unknown): Promise<AgentExportResult> {
+  if (
+    !Array.isArray(sessionIds)
+    || sessionIds.length === 0
+    || sessionIds.length > MAX_AGENT_EXPORT_SESSIONS
+    || sessionIds.some((id) => typeof id !== 'string' || id.length === 0)
+  ) {
+    return { success: false, error: 'Invalid session IDs' };
+  }
+  const requested = new Set(sessionIds as string[]);
+  const outputDirectory = fileManager.getOutputDirectory();
+  const selected = (await listSessionHistoryItems())
+    .filter((session) => requested.has(session.id))
+    .filter((session) => isInsideDirectory(session.folder, outputDirectory))
+    .sort((a, b) => a.startTime - b.startTime);
+  if (!selected.length) {
+    return { success: false, error: 'None of the selected sessions exist anymore.' };
+  }
+
+  const sessions: AgentExportSession[] = [];
+  for (const session of selected) {
+    const report = await readSessionReport(session.id, session.folder, outputDirectory);
+    sessions.push({
+      id: session.id,
+      sourceName: session.sourceName,
+      startTime: session.startTime,
+      endTime: session.endTime,
+      status: SESSION_STATUS_LABELS[session.status],
+      folder: session.folder,
+      reportPath: report.reportPath,
+      markdown: report.markdown,
+      screenshots: report.screenshots,
+    });
+  }
+
+  const path = await writeAgentExport(outputDirectory, sessions);
+  clipboard.writeText(path);
+  return { success: true, path, sessionCount: sessions.length, skipped: requested.size - sessions.length };
 }
 
 // =============================================================================
@@ -495,6 +539,15 @@ export function registerOutputHandlers(ctx: IpcContext): void {
       }
     }
   );
+
+  ipcMain.handle(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT, async (_, sessionIds: unknown): Promise<AgentExportResult> => {
+    try {
+      return await exportSessionsForAgent(sessionIds);
+    } catch (error) {
+      console.error('[Main] Failed to export sessions for an agent:', error);
+      return { success: false, error: 'Failed to export the sessions for an agent' };
+    }
+  });
 
   // Legacy clipboard handler
   ipcMain.handle(IPC_CHANNELS.COPY_TO_CLIPBOARD, async (_, text: string) => {
