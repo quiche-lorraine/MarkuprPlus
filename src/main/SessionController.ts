@@ -999,8 +999,17 @@ export class SessionController {
     });
     const recoveredEvents = recovery.events;
 
+    if (recovery.providerFailure) {
+      this.session.metadata.transcriptionProviderFailure = recovery.providerFailure;
+    } else {
+      delete this.session.metadata.transcriptionProviderFailure;
+    }
+
     if (recoveredEvents.length > 0) {
       delete this.session.metadata.transcriptionFailure;
+      if (recovery.source) {
+        this.session.metadata.transcriptionSource = recovery.source;
+      }
       this.session.transcriptBuffer.push(...recoveredEvents);
       this.session.transcriptBuffer.sort((a, b) => a.timestamp - b.timestamp);
       if (this.session.transcriptBuffer.length > this.MAX_TRANSCRIPT_BUFFER_EVENTS) {

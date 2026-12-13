@@ -6,6 +6,8 @@
  */
 
 import { ipcMain, dialog, app } from 'electron';
+import { adoptOpenAiKey, LEGACY_OPENAI_SECRET } from '../providers/legacyOpenAi';
+import { getProviderConfigStore } from '../providers';
 import * as fs from 'fs/promises';
 import { join } from 'path';
 import { sessionController } from '../SessionController';
@@ -344,6 +346,12 @@ export function registerSettingsHandlers(ctx: IpcContext, actions: SessionAction
 
       try {
         await settingsManager.setApiKey(service, key);
+        if (service === LEGACY_OPENAI_SECRET && key.trim().length > 0) {
+          // The OpenAI key now backs the "openai" transcription provider.
+          await adoptOpenAiKey(getProviderConfigStore(), settingsManager, settingsManager, key).catch((error) => {
+            console.warn('[Main] Could not set up the OpenAI transcription provider:', error);
+          });
+        }
 
         for (let attempt = 0; attempt < 3; attempt++) {
           const persisted = await settingsManager.getApiKey(service);

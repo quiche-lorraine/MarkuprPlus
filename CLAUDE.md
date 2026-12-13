@@ -18,7 +18,7 @@ MarkuprPlus also ships as:
 
 - **Framework:** Electron + React + TypeScript
 - **Build:** electron-vite + Vite (desktop), esbuild (CLI/MCP)
-- **Transcription:** Local Whisper (default), OpenAI Whisper-1 API (optional cloud)
+- **Transcription:** Local Whisper (default), or a provider from `providers.json` (OpenAI-compatible or Eden AI)
 - **AI Analysis:** Anthropic Claude API (BYOK or premium tier)
 - **Testing:** Vitest (unit, integration, e2e)
 - **Package:** electron-builder (DMG, NSIS, AppImage)
@@ -183,9 +183,9 @@ The recording session is governed by a 7-state FSM: `idle -> starting -> recordi
 ### Post-Processing Pipeline
 When recording stops, the pipeline runs: audio transcription (Whisper) -> transcript analysis (key-moment detection) -> video frame extraction (ffmpeg) -> markdown generation. Each step degrades gracefully if a dependency is missing.
 
-### Three-Tier Transcription
-1. **OpenAI Whisper-1 API** (optional, best quality) -- cloud-based, requires API key
-2. **Local Whisper** (default) -- runs on device, no API key needed
+### Transcription Providers
+1. **Selected provider** (optional) -- the `transcriptionProvider` setting names a provider from `providers.json` (`openai-compatible` or `eden-ai`, see `src/main/transcription/cloudTranscription.ts`). A saved OpenAI key becomes the `openai` provider.
+2. **Local Whisper** (default) -- runs on device, no API key needed; also the fallback when the provider fails, and the failure is recorded in the session metadata.
 3. **Timer-only** (fallback) -- captures screenshots on a timer when no transcription is available
 
 ### Crash Recovery

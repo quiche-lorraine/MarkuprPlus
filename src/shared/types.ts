@@ -269,6 +269,11 @@ export interface AppSettings {
 
   // Transcription
   transcriptionService: 'openai';
+  /**
+   * Provider that transcribes recorded narration: 'local-whisper', or the id
+   * of a transcription provider in providers.json.
+   */
+  transcriptionProvider: string;
   language: string;
   /** Local Whisper vocabulary/style hint. Empty disables the hint. */
   localWhisperPrompt: string;
@@ -343,6 +348,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 
   // Transcription
   transcriptionService: 'openai',
+  transcriptionProvider: 'local-whisper',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
   localWhisperModel: 'auto',
@@ -1284,17 +1290,36 @@ export interface SessionMetadata {
   markedIssues?: MarkedIssuePayload[];
   /** Actionable reason recorded narration did not produce a transcript. */
   transcriptionFailure?: TranscriptionFailure;
+  /** Who transcribed the narration, when it was transcribed after recording. */
+  transcriptionSource?: TranscriptionSource;
+  /** The selected provider failed; local Whisper may have taken over. */
+  transcriptionProviderFailure?: TranscriptionProviderFailure;
 }
 
 export type TranscriptionFailureCode =
   | 'audio-unavailable'
   | 'not-configured'
-  | 'openai-failed'
+  | 'provider-failed'
   | 'whisper-failed'
   | 'no-speech';
 
 export interface TranscriptionFailure {
   code: TranscriptionFailureCode;
+  message: string;
+}
+
+/** The transcriptionProvider setting value that selects local Whisper. */
+export const LOCAL_WHISPER_PROVIDER_ID = 'local-whisper';
+
+/** Who transcribed a session's narration. */
+export type TranscriptionSource =
+  | { kind: 'local-whisper' }
+  | { kind: 'provider'; providerId: string; providerName: string };
+
+/** The selected transcription provider failed, whether or not Whisper took over. */
+export interface TranscriptionProviderFailure {
+  providerId: string;
+  providerName: string;
   message: string;
 }
 

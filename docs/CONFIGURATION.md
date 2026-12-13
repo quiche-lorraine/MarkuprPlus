@@ -316,7 +316,7 @@ without a restart. Changes made in the app are written back to the same file.
       "id": "eden",
       "name": "Eden AI",
       "type": "eden-ai",
-      "baseUrl": "https://api.edenai.run/v2",
+      "baseUrl": "https://api.edenai.run",
       "model": "openai/gpt-4o",
       "apiKey": { "env": "EDENAI_API_KEY" }
     }
@@ -330,6 +330,9 @@ without a restart. Changes made in the app are written back to the same file.
 
 - `type` is `openai-compatible` (OpenRouter, OpenAI, LM Studio, any server with the
   OpenAI API) or `eden-ai`.
+- For Eden AI, `baseUrl` is `https://api.edenai.run`; a trailing `/v2` or `/v3` is ignored.
+  A transcription `model` is either the Eden AI provider (`openai`, `deepgram`) or the full
+  name (`audio/speech_to_text_async/openai`).
 - `baseUrl` must use `https://`; `http://` is accepted only for `localhost`.
 - `id` uses lowercase letters, digits, `.`, `_` or `-`, and is unique in its list.
 - A profile's `reportProvider` is either an `id` from `reportProviders` or a built-in
@@ -346,6 +349,20 @@ A key written in clear (`"apiKey": "sk-..."`) is refused. If the file is not val
 JSON or does not match this format, the app keeps the last valid configuration and
 reports each problem with its location (`line 3, column 5`, or
 `reportProviders[0].apiKey`).
+
+### Choosing the Transcription Provider
+
+**Settings > Advanced > Transcription Provider** lists Local Whisper and every entry of
+`transcriptionProviders` (setting `transcriptionProvider`, default `local-whisper`).
+With a provider selected, the narration audio is sent to it when the recording stops.
+If the provider fails (refused key, network error, timeout), the session is not lost:
+local Whisper transcribes it when a model is downloaded, and the app shows which
+provider failed and why. Error bodies returned by a provider are never shown or
+logged, since they can repeat the key.
+
+Saving an OpenAI key in the app adds an `openai` provider (`https://api.openai.com/v1`,
+model `whisper-1`, key in the keychain under `provider:openai`) and selects it, unless
+another provider is already selected.
 
 ## Reset to Defaults
 

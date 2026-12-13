@@ -142,6 +142,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 
   // Transcription
   transcriptionService: 'openai',
+  transcriptionProvider: 'local-whisper',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
   localWhisperModel: 'auto',
@@ -185,6 +186,7 @@ const SETTINGS_SCHEMA = {
   imageQuality: { type: 'number', minimum: 1, maximum: 100 },
   maxImageWidth: { type: 'number', minimum: 800, maximum: 2400 },
   transcriptionService: { type: 'string', enum: ['openai'] },
+  transcriptionProvider: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,63}$' },
   language: { type: 'string' },
   localWhisperPrompt: { type: 'string', maxLength: 2000 },
   localWhisperModel: { type: 'string', enum: ['auto', ...LOCAL_WHISPER_MODELS] },
@@ -369,6 +371,9 @@ export class SettingsManager implements ISettingsManager {
 
       case 'transcriptionService':
         return (value as unknown as string) === 'openai';
+
+      case 'transcriptionProvider':
+        return typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(value);
 
       case 'localWhisperModel':
         return value === 'auto' || isLocalWhisperModel(value);

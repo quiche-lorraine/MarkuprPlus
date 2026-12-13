@@ -3,6 +3,7 @@ import {
   recoverTranscript,
   type RecoveryAudioData,
   type RecoveryAttempt,
+  type SelectedTranscriptionProvider,
   type TranscriptionRecoveryDependencies,
 } from '../../src/main/transcription/TranscriptionRecoveryService';
 import type { TranscriptEvent } from '../../src/main/transcription/types';
@@ -30,6 +31,20 @@ function transcriptEvent(text: string): TranscriptEvent {
   };
 }
 
+const selectedProvider: SelectedTranscriptionProvider = {
+  provider: {
+    id: 'groq',
+    name: 'Groq',
+    type: 'openai-compatible',
+    baseUrl: 'https://api.groq.example/openai/v1',
+    model: 'whisper-large-v3',
+    apiKey: { env: 'GROQ_API_KEY' },
+  },
+  apiKey: 'configured',
+};
+
+const withProvider = { resolveProvider: async () => ({ selected: selectedProvider }) };
+
 function success(events: TranscriptEvent[]): RecoveryAttempt {
   return { events, outcome: 'success' };
 }
@@ -38,8 +53,8 @@ function dependencies(
   overrides: Partial<TranscriptionRecoveryDependencies> = {}
 ): TranscriptionRecoveryDependencies {
   return {
-    getOpenAIApiKey: async () => null,
-    recoverWithOpenAI: async () => ({ events: [], outcome: 'provider-error' }),
+    resolveProvider: async () => null,
+    recoverWithProvider: async () => ({ events: [], outcome: 'provider-error' }),
     recoverWithWhisper: async () => ({ events: [], outcome: 'provider-error' }),
     isLocalModelAvailable: () => false,
     ...overrides,
@@ -47,12 +62,12 @@ function dependencies(
 }
 
 describe('recoverTranscript outcomes', () => {
-  it('reports missing configuration when audio exists without a key or local model', async () => {
+  it('reports missing configuration when audio exists without a provider or local model', async () => {
     const result = await recoverTranscript(sessionStartSec, encodedAudio(), dependencies());
 
     expect(result.events).toEqual([]);
     expect(result.failure?.code).toBe('not-configured');
-    expect(result.failure?.message).toContain('OpenAI transcription key');
+    expect(result.failure?.message).toContain('transcription provider');
     expect(result.failure?.message).toContain('local Whisper model');
   });
 
@@ -72,8 +87,8 @@ describe('recoverTranscript outcomes', () => {
       sessionStartSec,
       encodedAudio(false),
       dependencies({
-        getOpenAIApiKey: async () => 'configured',
-        recoverWithOpenAI: async () => ({ events: [], outcome: 'no-speech' }),
+        ...withProvider,
+        recoverWithProvider: async () => ({ events: [], outcome: 'no-speech' }),
       })
     );
 
@@ -81,28 +96,33 @@ describe('recoverTranscript outcomes', () => {
     expect(result.failure?.code).toBe('no-speech');
   });
 
-  it('reports an OpenAI runtime failure when no local fallback is usable', async () => {
+  it('reports a provider failure when no local fallback is usable', async () => {
     const result = await recoverTranscript(
       sessionStartSec,
       encodedAudio(false),
       dependencies({
-        getOpenAIApiKey: async () => 'configured',
-        recoverWithOpenAI: async () => ({
+        ...withProvider,
+        recoverWithProvider: async () => ({
           events: [],
           outcome: 'provider-error',
-          error: 'request timed out',
+          error: 'no answer within 60 s',
         }),
       })
     );
 
     expect(result.events).toEqual([]);
     expect(result.failure).toEqual({
-      code: 'openai-failed',
-      message: 'OpenAI transcription failed: request timed out',
+      code: 'provider-failed',
+      message: 'Groq transcription failed: no answer within 60 s. No local Whisper model is downloaded to fall back on',
+    });
+    expect(result.providerFailure).toEqual({
+      providerId: 'groq',
+      providerName: 'Groq',
+      message: 'no answer within 60 s',
     });
   });
 
-  it('does not read or log an OpenAI error response body', async () => {
+  it('does not log or report a provider error response body', async () => {
     const responseBody = vi.fn(async () => 'sensitive provider response');
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
@@ -116,17 +136,20 @@ describe('recoverTranscript outcomes', () => {
         sessionStartSec,
         encodedAudio(false),
         {
-          getOpenAIApiKey: async () => 'configured',
+          ...withProvider,
           isLocalModelAvailable: () => false,
         },
       );
 
       expect(result.failure).toEqual({
-        code: 'openai-failed',
-        message: 'OpenAI transcription failed: request failed after retries',
+        code: 'provider-failed',
+        message: 'Groq transcription failed: the API key was refused (HTTP 401). No local Whisper model is downloaded to fall back on',
       });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toBe('https://api.groq.example/openai/v1/audio/transcriptions');
       expect(responseBody).not.toHaveBeenCalled();
       expect(warnMock.mock.calls.flat().join(' ')).not.toContain('sensitive provider response');
+      expect(JSON.stringify(result)).not.toContain('sensitive provider response');
     } finally {
       fetchMock.mockRestore();
       warnMock.mockRestore();
@@ -154,24 +177,66 @@ describe('recoverTranscript outcomes', () => {
     });
   });
 
-  it('uses local Whisper successfully after OpenAI fails', async () => {
+  it('uses local Whisper after the provider fails, and keeps the provider failure', async () => {
     const event = transcriptEvent('The save button overlaps the footer.');
     const result = await recoverTranscript(
       sessionStartSec,
       encodedAudio(),
       dependencies({
-        getOpenAIApiKey: async () => 'configured',
-        recoverWithOpenAI: async () => ({
+        ...withProvider,
+        recoverWithProvider: async () => ({
           events: [],
           outcome: 'provider-error',
-          error: 'service unavailable',
+          error: 'request refused (HTTP 503)',
         }),
         isLocalModelAvailable: () => true,
         recoverWithWhisper: async () => success([event]),
       })
     );
 
-    expect(result).toEqual({ events: [event] });
+    expect(result).toEqual({
+      events: [event],
+      source: { kind: 'local-whisper' },
+      providerFailure: { providerId: 'groq', providerName: 'Groq', message: 'request refused (HTTP 503)' },
+    });
+  });
+
+  it('falls back to local Whisper when the selected provider cannot be resolved', async () => {
+    const event = transcriptEvent('The map is too dark.');
+    const recoverWithProvider = vi.fn();
+    const result = await recoverTranscript(
+      sessionStartSec,
+      encodedAudio(),
+      dependencies({
+        resolveProvider: async () => ({
+          error: { providerId: 'eden', providerName: 'Eden AI', message: 'no API key: the environment variable EDEN_KEY is empty' },
+        }),
+        recoverWithProvider,
+        isLocalModelAvailable: () => true,
+        recoverWithWhisper: async () => success([event]),
+      })
+    );
+
+    expect(recoverWithProvider).not.toHaveBeenCalled();
+    expect(result.events).toEqual([event]);
+    expect(result.providerFailure?.message).toContain('EDEN_KEY');
+  });
+
+  it('uses local Whisper only, without any provider, when local Whisper is selected', async () => {
+    const event = transcriptEvent('Default path.');
+    const recoverWithProvider = vi.fn();
+    const result = await recoverTranscript(
+      sessionStartSec,
+      encodedAudio(),
+      dependencies({
+        recoverWithProvider,
+        isLocalModelAvailable: () => true,
+        recoverWithWhisper: async () => success([event]),
+      })
+    );
+
+    expect(recoverWithProvider).not.toHaveBeenCalled();
+    expect(result).toEqual({ events: [event], source: { kind: 'local-whisper' } });
   });
 
   it('uses local Whisper for recovery sessions longer than eight minutes', async () => {
@@ -196,20 +261,27 @@ describe('recoverTranscript outcomes', () => {
     );
 
     expect(receivedSamples).toBe(16_000 * durationSeconds);
-    expect(result).toEqual({ events: [event] });
+    expect(result).toEqual({ events: [event], source: { kind: 'local-whisper' } });
   });
 
-  it('returns OpenAI events without a failure', async () => {
+  it('returns provider events without a failure, and names the provider', async () => {
     const event = transcriptEvent('The navigation label is unclear.');
+    const recoverWithWhisper = vi.fn();
     const result = await recoverTranscript(
       sessionStartSec,
       encodedAudio(),
       dependencies({
-        getOpenAIApiKey: async () => 'configured',
-        recoverWithOpenAI: async () => success([event]),
+        ...withProvider,
+        recoverWithProvider: async () => success([event]),
+        isLocalModelAvailable: () => true,
+        recoverWithWhisper,
       })
     );
 
-    expect(result).toEqual({ events: [event] });
+    expect(recoverWithWhisper).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      events: [event],
+      source: { kind: 'provider', providerId: 'groq', providerName: 'Groq' },
+    });
   });
 });
