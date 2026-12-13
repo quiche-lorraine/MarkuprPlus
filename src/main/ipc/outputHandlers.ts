@@ -25,6 +25,8 @@ import {
 import { updateSavedReviewSession } from '../output/SavedReviewUpdater';
 import { isInsideDirectory, readSessionReport } from '../output/SessionReportReader';
 import { writeAgentExport, type AgentExportSession } from '../output/AgentExport';
+import { retranscribeSession } from '../output/SessionRetranscriber';
+import { isRetranscriptionEngine, transcribeSessionAudio } from '../transcription/SessionAudioTranscriber';
 import { writeSessionStatus } from '../output/SessionStatusStore';
 import { isSessionStatus, normalizeSessionStatus, SESSION_STATUS_LABELS, type SessionStatus } from '../../shared/sessionStatus';
 import { getElectronTestReviewSaveDelay } from '../e2e/ElectronTestHarness';
@@ -32,6 +34,7 @@ import { processSession as aiProcessSession } from '../ai';
 import {
   IPC_CHANNELS,
   type AgentExportResult,
+  type RetranscriptionResult,
   type ReviewSession,
   type ReviewExportResult,
   type SaveResult,
@@ -548,6 +551,48 @@ export function registerOutputHandlers(ctx: IpcContext): void {
       return { success: false, error: 'Failed to export the sessions for an agent' };
     }
   });
+
+  const retranscribing = new Set<string>();
+  ipcMain.handle(
+    IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION,
+    async (_, sessionId: unknown, engine: unknown): Promise<RetranscriptionResult> => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) {
+        return { success: false, error: 'Invalid session ID' };
+      }
+      if (!isRetranscriptionEngine(engine)) {
+        return { success: false, error: 'Choose a Whisper model or a provider.' };
+      }
+      if (!['idle', 'complete', 'error'].includes(sessionController.getState())) {
+        return { success: false, error: 'Finish the current recording before transcribing a session again.' };
+      }
+      if (retranscribing.has(sessionId)) {
+        return { success: false, error: 'This session is already being transcribed again.' };
+      }
+      retranscribing.add(sessionId);
+      try {
+        const session = await getSessionHistoryItem(sessionId);
+        if (!session) {
+          return { success: false, error: 'Session not found' };
+        }
+        const result = await retranscribeSession(session.folder, {
+          outputRoot: fileManager.getOutputDirectory(),
+          transcribe: (audio) => transcribeSessionAudio(engine, audio),
+        });
+        if (result.success) {
+          ctx.getWorkspaceWindow?.()?.webContents.send(
+            IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED,
+            { sessionId },
+          );
+        }
+        return result;
+      } catch (error) {
+        console.error('[Main] Failed to transcribe the session again:', error);
+        return { success: false, error: 'Failed to transcribe the session again.' };
+      } finally {
+        retranscribing.delete(sessionId);
+      }
+    },
+  );
 
   // Legacy clipboard handler
   ipcMain.handle(IPC_CHANNELS.COPY_TO_CLIPBOARD, async (_, text: string) => {

@@ -61,6 +61,8 @@ import {
   type ReviewSession,
   type SessionReportContent,
   type AgentExportResult,
+  type RetranscriptionEngine,
+  type RetranscriptionResult,
   type ReviewExportOptions,
   type ReviewExportResult,
 } from '../shared/types';
@@ -817,6 +819,14 @@ const markuprxApi = {
      */
     exportForAgent: (sessionIds: string[]): Promise<AgentExportResult> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_EXPORT_FOR_AGENT, sessionIds);
+    },
+
+    /**
+     * Transcribe a saved session again from its audio, then rebuild its
+     * feedback items and report. Replaces edits made in the editor.
+     */
+    retranscribeSession: (sessionId: string, engine: RetranscriptionEngine): Promise<RetranscriptionResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION, sessionId, engine);
     },
 
     /**

@@ -545,6 +545,7 @@ export const IPC_CHANNELS = {
   OUTPUT_EXPORT_SESSION: 'markuprx:output:export-session',
   OUTPUT_EXPORT_SESSIONS: 'markuprx:output:export-sessions',
   OUTPUT_EXPORT_FOR_AGENT: 'markuprx:output:export-for-agent',
+  OUTPUT_RETRANSCRIBE_SESSION: 'markuprx:output:retranscribe-session',
 
   // ---------------------------------------------------------------------------
   // Output Channels (Main -> Renderer)
@@ -973,6 +974,32 @@ export interface SessionReportContent {
   screenshots: string[];
   /** Editable review items, or null for sessions saved before they were kept. */
   review: ReviewSession | null;
+  /** When the feedback items were last saved from the editor, or null if never. */
+  reviewedAt: string | null;
+  /** True when the session folder holds its recorded audio (session-audio.*). */
+  hasAudio: boolean;
+  /** The last retranscription of the session, or null if it never had one. */
+  retranscription: RetranscriptionRecord | null;
+}
+
+/** Engine chosen to transcribe a saved session again. */
+export type RetranscriptionEngine =
+  | { kind: 'whisper'; model: LocalWhisperModel }
+  | { kind: 'provider'; providerId: string };
+
+/** Kept in metadata.json after a session is transcribed again. */
+export interface RetranscriptionRecord {
+  /** Readable name of the engine, e.g. "Local Whisper (small)". */
+  engine: string;
+  /** ISO date of the retranscription. */
+  at: string;
+}
+
+export interface RetranscriptionResult {
+  success: boolean;
+  /** Number of feedback items in the rebuilt report. */
+  itemCount?: number;
+  error?: string;
 }
 
 /** Result of gathering sessions into one Markdown file for an AI agent. */

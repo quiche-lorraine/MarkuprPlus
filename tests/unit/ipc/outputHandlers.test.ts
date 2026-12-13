@@ -15,8 +15,20 @@ vi.mock('electron', () => ({
 vi.mock('../../../src/main/SessionController', () => ({
   sessionController: {
     getSession: vi.fn(() => null),
+    getState: vi.fn(() => 'idle'),
   },
 }));
+
+vi.mock('../../../src/main/output/SessionRetranscriber', () => ({
+  retranscribeSession: vi.fn(async () => ({ success: true, itemCount: 3 })),
+}));
+
+vi.mock('../../../src/main/transcription/SessionAudioTranscriber', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/main/transcription/SessionAudioTranscriber')>(
+    '../../../src/main/transcription/SessionAudioTranscriber',
+  );
+  return { ...actual, transcribeSessionAudio: vi.fn() };
+});
 
 vi.mock('../../../src/main/output', () => ({
   adaptSessionForReview: vi.fn((s: unknown) => s),
@@ -122,6 +134,7 @@ import { clipboard, shell } from 'electron';
 import { writeAgentExport } from '../../../src/main/output/AgentExport';
 import * as fs from 'fs/promises';
 import type { IpcContext } from '../../../src/main/ipc/types';
+import { retranscribeSession } from '../../../src/main/output/SessionRetranscriber';
 
 function makeCtx(): IpcContext {
   return {
@@ -523,6 +536,55 @@ describe('registerOutputHandlers', () => {
       vi.mocked(fs.readdir).mockResolvedValueOnce(['screenshot-001.png', 'screenshot-002.png'] as never);
       const result = (await handlers.get(IPC_CHANNELS.OUTPUT_LIST_SESSIONS)!({}) as Array<{ firstThumbnail: string }>);
       expect(result[0].firstThumbnail).toContain('screenshot-001.png');
+    });
+  });
+
+  describe('OUTPUT_RETRANSCRIBE_SESSION', () => {
+    const engine = { kind: 'whisper', model: 'base' };
+    const listed = [
+      { dir: '/tmp/test-output/session-one', metadata: { sessionId: 'one', startTime: 10, itemCount: 1, screenshotCount: 0 } },
+    ];
+
+    it('rejects an invalid session ID or engine', async () => {
+      const handler = handlers.get(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION)!;
+      expect(await handler({}, '', engine)).toEqual({ success: false, error: 'Invalid session ID' });
+      for (const bad of [undefined, { kind: 'whisper', model: 'nope' }, { kind: 'provider', providerId: '' }]) {
+        expect(await handler({}, 'one', bad)).toEqual({ success: false, error: 'Choose a Whisper model or a provider.' });
+      }
+      expect(retranscribeSession).not.toHaveBeenCalled();
+    });
+
+    it('refuses while a recording is in progress', async () => {
+      vi.mocked(sessionController.getState).mockReturnValueOnce('recording' as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION)!({}, 'one', engine);
+      expect(result).toEqual({
+        success: false,
+        error: 'Finish the current recording before transcribing a session again.',
+      });
+      expect(retranscribeSession).not.toHaveBeenCalled();
+    });
+
+    it('returns an error when the session does not exist', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce([] as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION)!({}, 'gone', engine);
+      expect(result).toEqual({ success: false, error: 'Session not found' });
+    });
+
+    it('transcribes the session folder and notifies the workspace', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      const send = vi.fn();
+      handlers.clear();
+      registerOutputHandlers({
+        ...makeCtx(),
+        getWorkspaceWindow: () => ({ webContents: { send } }) as never,
+      });
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION)!({}, 'one', engine);
+      expect(result).toEqual({ success: true, itemCount: 3 });
+      expect(retranscribeSession).toHaveBeenCalledWith(
+        '/tmp/test-output/session-one',
+        expect.objectContaining({ outputRoot: '/tmp/test-output' }),
+      );
+      expect(send).toHaveBeenCalledWith(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: 'one' });
     });
   });
 });
