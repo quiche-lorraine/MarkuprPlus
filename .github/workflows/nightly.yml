@@ -22,7 +22,7 @@ on:
         type: boolean
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
 
 jobs:
   # ===========================================================================
@@ -31,6 +31,7 @@ jobs:
   check-changes:
     name: Check for Changes
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       should-build: ${{ steps.check.outputs.should-build }}
       nightly-version: ${{ steps.version.outputs.nightly-version }}
@@ -67,11 +68,12 @@ jobs:
           echo "Nightly version: $NIGHTLY_VERSION"
 
   # ===========================================================================
-  # Build macOS Nightly
+  # Build Linux Nightly
   # ===========================================================================
-  build-macos:
-    name: Build macOS Nightly
-    runs-on: macos-latest
+  build-linux:
+    name: Build Linux Nightly
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: check-changes
     if: needs.check-changes.outputs.should-build == 'true'
     steps:
@@ -94,30 +96,28 @@ jobs:
       - name: Build application
         run: npm run build
 
-      # Build unsigned for nightly (no code signing)
-      - name: Package macOS (unsigned)
-        run: CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --publish never --config electron-builder.yml
+      - name: Package Linux
+        run: npx electron-builder --linux --publish never --config electron-builder.yml
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
           USE_HARD_LINKS: 'false'
 
       - name: Rename artifacts with nightly suffix
         run: |
           cd release
-          for f in *.dmg *.zip; do
+          for f in *.AppImage *.deb; do
             if [ -f "$f" ]; then
               mv "$f" "${f%.*}-nightly.${f##*.}"
             fi
           done
           ls -la
 
-      - name: Upload macOS nightly artifacts
+      - name: Upload Linux nightly artifacts
         uses: actions/upload-artifact@v6
         with:
-          name: nightly-macos
+          name: nightly-linux
           path: |
-            release/*-nightly.dmg
-            release/*-nightly.zip
+            release/*-nightly.AppImage
+            release/*-nightly.deb
           if-no-files-found: error
           retention-days: 7
 
@@ -127,6 +127,7 @@ jobs:
   build-windows:
     name: Build Windows Nightly
     runs-on: windows-latest
+    timeout-minutes: 45
     needs: check-changes
     if: needs.check-changes.outputs.should-build == 'true'
     steps:
@@ -179,7 +180,8 @@ jobs:
   publish-nightly:
     name: Publish Nightly Release
     runs-on: ubuntu-latest
-    needs: [check-changes, build-macos, build-windows]
+    timeout-minutes: 15
+    needs: [check-changes, build-linux, build-windows]
     if: needs.check-changes.outputs.should-build == 'true'
     permissions:
       contents: write
@@ -218,15 +220,15 @@ jobs:
 
           | Platform | Download |
           |----------|----------|
-          | macOS | See assets below |
           | Windows | See assets below |
+          | Linux | See assets below |
 
           ### Checksums
 
           ```
           EOF
 
-          find artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.zip" \) -exec sha256sum {} \; >> NIGHTLY_NOTES.md
+          find artifacts -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.exe" -o -name "*.zip" \) -exec sha256sum {} \; >> NIGHTLY_NOTES.md
 
           echo '```' >> NIGHTLY_NOTES.md
 
@@ -250,7 +252,7 @@ jobs:
           draft: false
           prerelease: true
           files: |
-            artifacts/nightly-macos/*
+            artifacts/nightly-linux/*
             artifacts/nightly-windows/*
           fail_on_unmatched_files: false
         env:
@@ -264,7 +266,7 @@ jobs:
           echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Artifacts Published" >> $GITHUB_STEP_SUMMARY
-          find artifacts -type f \( -name "*.dmg" -o -name "*.exe" -o -name "*.zip" \) | while read f; do
+          find artifacts -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.exe" -o -name "*.zip" \) | while read f; do
             echo "- $(basename $f)" >> $GITHUB_STEP_SUMMARY
           done
 
@@ -274,7 +276,8 @@ jobs:
   notify-failure:
     name: Notify on Failure
     runs-on: ubuntu-latest
-    needs: [build-macos, build-windows, publish-nightly]
+    timeout-minutes: 5
+    needs: [build-linux, build-windows, publish-nightly]
     if: failure()
     steps:
       - name: Create failure summary

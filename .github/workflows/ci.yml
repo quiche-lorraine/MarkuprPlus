@@ -164,7 +164,7 @@ jobs:
           retention-days: 7
 
   # ===========================================================================
-  # Build Matrix (macOS & Windows)
+  # Build Matrix (Windows & Linux)
   # ===========================================================================
   build:
     name: Build (${{ matrix.os }})
@@ -174,11 +174,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
         include:
-          - os: macos-latest
-            artifact-name: markuprx-macos
-            build-path: release/*.dmg
           - os: windows-latest
             artifact-name: markuprx-windows
             build-path: release/*.exe
@@ -208,7 +205,6 @@ jobs:
         uses: actions/cache@v5
         with:
           path: |
-            ~/Library/Caches/electron
             ~/AppData/Local/electron/Cache
             ~/.cache/electron
           key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
@@ -222,9 +218,7 @@ jobs:
       - name: Package application (unsigned)
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
-            CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --publish never --config electron-builder.yml
-          elif [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
             npx electron-builder --linux --publish never --config electron-builder.yml
           else
             npx electron-builder --win --publish never --config electron-builder.yml
@@ -233,7 +227,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           # electron-builder otherwise hard-links app files on CI. The next
           # architecture rebuild can then overwrite native modules already
-          # copied into the first macOS package.
+          # copied into the first package.
           USE_HARD_LINKS: 'false'
 
       - name: Verify packaged native runtime
@@ -253,8 +247,6 @@ jobs:
         with:
           name: ${{ matrix.artifact-name }}
           path: |
-            release/*.dmg
-            release/*.zip
             release/*.exe
             release/*.msi
             release/*.AppImage
