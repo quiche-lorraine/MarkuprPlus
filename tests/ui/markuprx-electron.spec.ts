@@ -2699,7 +2699,7 @@ test.describe('MarkuprPlus desktop application', () => {
       await window.getByLabel('Theme Mode').selectOption(theme);
       await expect(window.locator('html')).toHaveAttribute('data-theme', theme);
 
-      for (const tabName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Advanced']) {
+      for (const tabName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced']) {
         const tab = window.getByRole('tab', { name: tabName, exact: true });
         await tab.click();
         await expect(tab).toHaveAttribute('aria-selected', 'true');
@@ -2863,6 +2863,10 @@ test.describe('MarkuprPlus desktop application', () => {
       exact: true,
     });
     await moreSections.press('Enter');
+    const providersFromAffordance = rail.getByRole('tab', { name: 'Providers', exact: true });
+    await expect(providersFromAffordance).toBeFocused();
+    await expectSettingsTabUnobscured(settings, 'Providers', 'forward');
+    await moreSections.press('Enter');
     const advancedFromAffordance = rail.getByRole('tab', {
       name: 'Advanced',
       exact: true,
@@ -2902,6 +2906,7 @@ test.describe('MarkuprPlus desktop application', () => {
       { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'General' },
       { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Recording' },
       { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Hotkeys' },
+      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Providers' },
       { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Advanced' },
     ]);
     await expect(window.getByLabel('Theme Mode')).toHaveValue('light');

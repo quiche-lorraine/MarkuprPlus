@@ -8,6 +8,7 @@ import {
   isValidProviderSecretName,
   providerSecretService,
   type ProviderConfigSaveResult,
+  type ProviderConnectionTestResult,
   type ProviderConfigState,
 } from '../../shared/providerConfig';
 import { IPC_CHANNELS } from '../../shared/types';
@@ -19,6 +20,7 @@ import {
   type TranscriptionSelection,
 } from '../providers/legacyOpenAi';
 import type { IpcContext } from './types';
+import { testProviderConnection } from '../providers/providerConnectionTest';
 
 export interface ProviderConfigHandlerDeps {
   store?: ProviderConfigStore;
@@ -95,6 +97,15 @@ export function registerProviderConfigHandlers(
         console.error(`[ProviderConfig] Failed to store the key "${name}":`, error);
         return false;
       }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROVIDERS_TEST,
+    async (_event, kind: unknown, provider: unknown): Promise<ProviderConnectionTestResult> => {
+      const storage = getSecretStorage();
+      if (!storage) return { ok: false, message: 'Secure key storage is not available.' };
+      return testProviderConnection(kind, provider, { secrets: storage });
     },
   );
 

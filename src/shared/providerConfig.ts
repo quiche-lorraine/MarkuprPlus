@@ -147,6 +147,16 @@ export type ReportProviderConfig = z.infer<typeof reportProviderSchema>;
 export type ReportProfileConfig = z.infer<typeof reportProfileSchema>;
 export type ProviderConfig = z.infer<typeof providerConfigSchema>;
 
+/** The two lists of the provider file that hold providers. */
+export type ProviderKind = 'transcription' | 'report';
+
+/** The result of the "Test connection" button. */
+export interface ProviderConnectionTestResult {
+  ok: boolean;
+  /** What happened, without anything the provider sent back. */
+  message: string;
+}
+
 export function createDefaultProviderConfig(): ProviderConfig {
   return {
     version: PROVIDER_CONFIG_VERSION,

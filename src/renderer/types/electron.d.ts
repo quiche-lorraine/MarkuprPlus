@@ -6,7 +6,12 @@
  */
 
 import type { SessionStatus } from '../../shared/sessionStatus';
-import type { ProviderConfigSaveResult, ProviderConfigState } from '../../shared/providerConfig';
+import type {
+  ProviderConfigSaveResult,
+  ProviderConfigState,
+  ProviderConnectionTestResult,
+  ProviderKind,
+} from '../../shared/providerConfig';
 import type {
   AppSettings,
   CaptureSource,
@@ -437,6 +442,11 @@ interface ProvidersAPI {
   setSecret(name: string, value: string): Promise<boolean>;
   hasSecret(name: string): Promise<boolean>;
   deleteSecret(name: string): Promise<boolean>;
+  /**
+   * Sends the smallest real request to a provider as written in a form,
+   * saved or not; the key must already be stored or in the environment.
+   */
+  testConnection(kind: ProviderKind, provider: unknown): Promise<ProviderConnectionTestResult>;
 }
 
 interface WhisperAPI {

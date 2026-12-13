@@ -350,6 +350,27 @@ JSON or does not match this format, the app keeps the last valid configuration a
 reports each problem with its location (`line 3, column 5`, or
 `reportProviders[0].apiKey`).
 
+### Managing Providers in the App
+
+**Settings > Providers**, in the workspace window, lists the transcription and
+report providers of `providers.json`. From there you can:
+
+- **Add** a provider: give a name, a type (OpenAI-compatible or Eden AI), the API
+  address, the model and where the key comes from. A key pasted in the form is
+  saved in the system keychain under the provider id; the file only names it.
+  The id is derived from the name and can't be changed afterwards.
+- **Edit** a provider. Leave the key field empty to keep the saved key.
+- **Remove** a provider. Its saved key is deleted unless another provider uses
+  the same keychain name. A report provider used by a profile can't be removed
+  until the profile no longer names it.
+- **Test** a provider. The test sends one real, minimal request: a one-second
+  silent clip to a transcription provider, a five-token chat to a report
+  provider. It may cost a fraction of a cent on a paid API. The test of an open
+  form uses what is typed, before it is saved.
+
+The tab also shows the path of `providers.json`, with a button that opens its
+folder, and reports any problem found in the file.
+
 ### Choosing the Transcription Provider
 
 **Settings > Advanced > Transcription Provider** lists Local Whisper and every entry of

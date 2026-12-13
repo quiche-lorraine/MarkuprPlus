@@ -14,6 +14,7 @@ export const WORKSPACE_SETTINGS_TABS = [
   'recording',
   'appearance',
   'hotkeys',
+  'providers',
   'advanced',
 ] as const;
 

@@ -15,7 +15,12 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { UiLanguage } from '../shared/uiLanguage';
 import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
 import type { SessionStatus } from '../shared/sessionStatus';
-import type { ProviderConfigSaveResult, ProviderConfigState } from '../shared/providerConfig';
+import type {
+  ProviderConfigSaveResult,
+  ProviderConfigState,
+  ProviderConnectionTestResult,
+  ProviderKind,
+} from '../shared/providerConfig';
 import {
   IPC_CHANNELS,
   type AppSettings,
@@ -1057,6 +1062,8 @@ const markuprxApi = {
       ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_HAS, name),
     deleteSecret: (name: string): Promise<boolean> =>
       ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_DELETE, name),
+    testConnection: (kind: ProviderKind, provider: unknown): Promise<ProviderConnectionTestResult> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_TEST, kind, provider),
   },
 
   whisper: {

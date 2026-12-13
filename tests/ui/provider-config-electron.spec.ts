@@ -1,4 +1,6 @@
-import { _electron as electron, expect, test } from '@playwright/test';
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { resolve } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createElectronHarnessEnvironment } from '../fixtures/electronHarness';
@@ -68,5 +70,94 @@ test('keeps the provider file and the app in step, without keys in the file', as
   } finally {
     await application.close();
     await harness.cleanup();
+  }
+});
+
+function isWorkspacePage(page: Page): boolean {
+  return page.url().includes('window=workspace');
+}
+
+async function showProvidersTab(application: ElectronApplication): Promise<Page> {
+  const popover = await application.firstWindow();
+  await popover.waitForLoadState('domcontentloaded');
+  const opened = application.waitForEvent('window', { predicate: isWorkspacePage, timeout: 15_000 });
+  await application.evaluate(({ BrowserWindow }, url) => {
+    BrowserWindow.getAllWindows().find((window) => window.webContents.getURL() === url)?.show();
+  }, popover.url());
+  await popover.getByRole('button', { name: 'Open Workspace' }).click();
+  const workspace = await opened;
+  await workspace.waitForLoadState('domcontentloaded');
+  await workspace.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Settings', exact: true }).click();
+  await workspace.locator('#markuprx-settings-tab-providers').click();
+  return workspace;
+}
+
+test('adds, tests, edits and removes a report provider from the Providers tab', async () => {
+  // A local server standing in for an OpenAI-compatible API.
+  const requests: Array<{ url: string; authorization: string; body: string }> = [];
+  const server = createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      requests.push({ url: request.url ?? '', authorization: request.headers.authorization ?? '', body });
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'OK' } }] }));
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  const port = (server.address() as AddressInfo).port;
+
+  const harness = await createElectronHarnessEnvironment();
+  const application = await electron.launch({ args: [root], env: harness.env });
+  try {
+    const page = await showProvidersTab(application);
+    const filePath = resolve(harness.userDataDir, 'providers.json');
+    await expect(page.getByText(filePath)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Add report provider' }).click();
+    const form = page.getByRole('form', { name: 'New report provider' });
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByRole('alert')).toHaveText('Give the provider a name.');
+
+    await form.getByLabel('Name').fill('Local Router');
+    await form.getByLabel('API address').fill(`http://127.0.0.1:${port}/v1`);
+    await form.getByLabel('Model').fill('test-model');
+    await form.getByLabel('Key', { exact: true }).fill('sk-local-secret');
+    await form.getByRole('button', { name: 'Test connection' }).click();
+    await expect(form.getByRole('status')).toContainText(`Local Router answered with test-model on 127.0.0.1:${port}`);
+    expect(requests.at(-1)).toMatchObject({ url: '/v1/chat/completions', authorization: 'Bearer sk-local-secret' });
+
+    await form.getByRole('button', { name: 'Save' }).click();
+    const row = page.getByRole('group', { name: 'Local Router report provider' });
+    await expect(row).toContainText(`127.0.0.1:${port} · test-model`);
+    await expect(row).toContainText('Key saved in the system keychain');
+    const written = await readFile(filePath, 'utf8');
+    expect(JSON.parse(written).reportProviders).toEqual([{
+      id: 'local-router', name: 'Local Router', type: 'openai-compatible',
+      baseUrl: `http://127.0.0.1:${port}/v1`, model: 'test-model', apiKey: { keychain: 'local-router' },
+    }]);
+    expect(written).not.toContain('sk-local-secret');
+
+    await row.getByRole('button', { name: 'Test', exact: true }).click();
+    await expect(row.getByRole('status')).toContainText('Local Router answered with test-model');
+
+    await row.getByRole('button', { name: 'Edit' }).click();
+    const edit = page.getByRole('form', { name: 'Edit report provider' });
+    await edit.getByLabel('Model').fill('other-model');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('group', { name: 'Local Router report provider' })).toContainText('other-model');
+    expect(JSON.parse(await readFile(filePath, 'utf8')).reportProviders[0]).toMatchObject({
+      id: 'local-router', model: 'other-model', apiKey: { keychain: 'local-router' },
+    });
+
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Remove Local Router' }).click();
+    await expect(page.getByRole('group', { name: 'Local Router report provider' })).toHaveCount(0);
+    expect(JSON.parse(await readFile(filePath, 'utf8')).reportProviders).toEqual([]);
+    expect(await page.evaluate(() => window.markuprx.providers.hasSecret('local-router'))).toBe(false);
+  } finally {
+    await application.close();
+    await harness.cleanup();
+    await new Promise<void>((done) => server.close(() => done()));
   }
 });

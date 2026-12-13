@@ -8,7 +8,7 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import { PortraitSurface } from './PortraitSurface';
-import { GeneralTab, RecordingTab, AppearanceTab, HotkeysTab, AdvancedTab, TABS } from './settings';
+import { GeneralTab, RecordingTab, AppearanceTab, HotkeysTab, ProvidersTab, AdvancedTab, TABS } from './settings';
 import type { SettingsTab } from './settings';
 import { styles } from './settings/settingsStyles';
 import { useSettingsPanel } from './settings/useSettingsPanel';
@@ -161,6 +161,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         return <AppearanceTab settings={s.settings} onSettingChange={s.handleSettingChange} onResetSection={s.resetAppearanceSection} />;
       case 'hotkeys':
         return <HotkeysTab settings={s.settings} onHotkeyChange={s.handleHotkeyChange} onResetSection={s.resetHotkeysSection} />;
+      case 'providers':
+        return <ProvidersTab />;
       case 'advanced':
         return (
           <AdvancedTab
