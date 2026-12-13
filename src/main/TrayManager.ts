@@ -29,6 +29,7 @@ export interface ITrayManager {
   onClick(callback: () => void): void;
   onRecordingClick(callback: () => void): void;
   onSettingsClick(callback: () => void): void;
+  onWorkspaceClick(callback: () => void): void;
   getTray(): Tray | null;
 }
 
@@ -57,6 +58,7 @@ class TrayManagerImpl implements ITrayManager {
   private clickCallbacks: Array<() => void> = [];
   private recordingCallbacks: Array<() => void> = [];
   private settingsCallbacks: Array<() => void> = [];
+  private workspaceCallbacks: Array<() => void> = [];
   private animationInterval: NodeJS.Timeout | null = null;
   private animationFrame: number = 0;
   private iconCache: Map<string, NativeImage> = new Map();
@@ -268,6 +270,9 @@ class TrayManagerImpl implements ITrayManager {
         actions: {
           toggleRecording: () => {
             this.recordingCallbacks.forEach((callback) => callback());
+          },
+          openWorkspace: () => {
+            this.workspaceCallbacks.forEach((callback) => callback());
           },
           openSettings: () => {
             this.settingsCallbacks.forEach((callback) => callback());
@@ -510,6 +515,13 @@ class TrayManagerImpl implements ITrayManager {
   }
 
   /**
+   * Register a workspace click callback
+   */
+  onWorkspaceClick(callback: () => void): void {
+    this.workspaceCallbacks.push(callback);
+  }
+
+  /**
    * Get the Tray instance (for positioning popover)
    */
   getTray(): Tray | null {
@@ -537,6 +549,7 @@ class TrayManagerImpl implements ITrayManager {
     this.clickCallbacks = [];
     this.recordingCallbacks = [];
     this.settingsCallbacks = [];
+    this.workspaceCallbacks = [];
 
     console.log('[TrayManager] Destroyed');
   }

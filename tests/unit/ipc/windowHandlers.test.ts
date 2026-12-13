@@ -108,6 +108,29 @@ describe('registerWindowHandlers', () => {
     registerWindowHandlers(ctx);
   });
 
+  describe('workspace window', () => {
+    it('opens the workspace through the context', () => {
+      const openWorkspace = vi.fn();
+      handlers.clear();
+      registerWindowHandlers({
+        getMainWindow: () => mockWindow as never,
+        getPopover: () => mockPopover as never,
+        getWindowsTaskbar: () => mockTaskbar as never,
+        openWorkspace,
+      });
+
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!();
+
+      expect(openWorkspace).toHaveBeenCalledTimes(1);
+      expect(result).toEqual({ success: true });
+    });
+
+    it('reports failure when no workspace opener is registered', () => {
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!();
+      expect(result).toEqual({ success: false });
+    });
+  });
+
   describe('app version', () => {
     it('returns app version', () => {
       const result = handlers.get(IPC_CHANNELS.APP_VERSION)!();

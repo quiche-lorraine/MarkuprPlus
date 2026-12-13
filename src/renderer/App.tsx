@@ -423,6 +423,19 @@ const App: React.FC = () => {
             </button>
             <button
               className="ff-shell__quiet-btn"
+              onClick={() => { void window.markuprx.window.openWorkspace(); }}
+              type="button"
+              aria-label="Open Workspace"
+              title="Workspace"
+              style={{ fontSize: 16 }}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                <path d="M5.5 2.5v11" />
+              </svg>
+            </button>
+            <button
+              className="ff-shell__quiet-btn"
               onClick={() => window.markuprx.window.hide()}
               type="button"
             >

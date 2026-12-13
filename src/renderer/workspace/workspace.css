@@ -1,0 +1,243 @@
+/* Workspace window: a regular, opaque, resizable window. */
+
+:root {
+  --ws-bg: #0c1018;
+  --ws-sidebar-bg: #101521;
+  --ws-surface: #161c27;
+  --ws-border: rgba(150, 162, 183, 0.22);
+  --ws-text: #eef3ff;
+  --ws-text-secondary: #c6d0e3;
+  --ws-text-muted: #8f9db5;
+  --ws-accent: #0a84ff;
+  --ws-accent-soft: rgba(10, 132, 255, 0.2);
+  --ws-error: #ff6b61;
+}
+
+html[data-theme='light'] {
+  --ws-bg: #f4f6fa;
+  --ws-sidebar-bg: #eceff5;
+  --ws-surface: #ffffff;
+  --ws-border: rgba(15, 23, 42, 0.14);
+  --ws-text: #111827;
+  --ws-text-secondary: #374151;
+  --ws-text-muted: #626b78;
+  --ws-accent: #2563eb;
+  --ws-accent-soft: rgba(37, 99, 235, 0.14);
+  --ws-error: #dc2626;
+}
+
+.ws-app {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  width: 100%;
+  height: 100%;
+  background: var(--ws-bg);
+  color: var(--ws-text);
+  font-size: 14px;
+}
+
+.ws-sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--ws-sidebar-bg);
+  border-right: 1px solid var(--ws-border);
+}
+
+.ws-sidebar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px 16px 8px;
+}
+
+.ws-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ws-text-muted);
+}
+
+.ws-sidebar__title {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ws-search {
+  margin: 0 16px 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--ws-border);
+  background: var(--ws-surface);
+  color: var(--ws-text);
+  font: inherit;
+}
+
+.ws-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px 12px;
+}
+
+.ws-list__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 10px;
+  margin-bottom: 2px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-list__item:hover {
+  background: var(--ws-surface);
+}
+
+.ws-list__item.is-selected {
+  background: var(--ws-accent-soft);
+  border-color: var(--ws-accent);
+}
+
+.ws-list__name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-list__meta {
+  font-size: 12px;
+  color: var(--ws-text-muted);
+}
+
+.ws-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ws-main__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--ws-border);
+}
+
+.ws-main__title {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.ws-main__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 32px;
+}
+
+.ws-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ws-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--ws-border);
+  background: var(--ws-surface);
+  color: var(--ws-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ws-btn:hover:not(:disabled) {
+  border-color: var(--ws-accent);
+}
+
+.ws-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ws-btn--quiet {
+  background: transparent;
+}
+
+.ws-section + .ws-section {
+  margin-top: 24px;
+}
+
+.ws-section__title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ws-text-muted);
+}
+
+.ws-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.ws-shots__img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--ws-border);
+  background: var(--ws-surface);
+}
+
+.ws-report {
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ws-border);
+  background: var(--ws-surface);
+  color: var(--ws-text-secondary);
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ws-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.ws-muted {
+  color: var(--ws-text-muted);
+}
+
+.ws-error {
+  color: var(--ws-error);
+}
+
+.ws-pad {
+  padding: 12px 16px;
+}
+
+.ws-notice {
+  font-size: 12px;
+  color: var(--ws-text-muted);
+}

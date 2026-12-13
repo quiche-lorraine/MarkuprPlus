@@ -5,9 +5,9 @@ import {
 } from '../../src/main/trayActionWiring';
 
 describe('main-process tray action wiring', () => {
-  it('registers distinct popover, recording, and settings handlers', () => {
+  it('registers distinct popover, recording, settings, and workspace handlers', () => {
     const registered: Partial<
-      Record<'tray' | 'recording' | 'settings', () => void>
+      Record<'tray' | 'recording' | 'settings' | 'workspace', () => void>
     > = {};
     const registrar: TrayActionRegistrar = {
       onClick: (callback) => {
@@ -18,6 +18,9 @@ describe('main-process tray action wiring', () => {
       },
       onSettingsClick: (callback) => {
         registered.settings = callback;
+      },
+      onWorkspaceClick: (callback) => {
+        registered.workspace = callback;
       },
     };
     const events: string[] = [];
@@ -32,6 +35,9 @@ describe('main-process tray action wiring', () => {
       openSettings: () => {
         events.push('settings');
       },
+      openWorkspace: () => {
+        events.push('workspace');
+      },
     });
 
     registered.tray?.();
@@ -42,5 +48,8 @@ describe('main-process tray action wiring', () => {
 
     registered.settings?.();
     expect(events).toEqual(['popover', 'recording', 'settings']);
+
+    registered.workspace?.();
+    expect(events).toEqual(['popover', 'recording', 'settings', 'workspace']);
   });
 });
