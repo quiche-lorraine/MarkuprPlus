@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import type { SessionReportContent } from '../../shared/types';
 import { localPathToFileUrl } from './fileUrl';
+import { SessionEditor } from './SessionEditor';
 import {
   filterSessions,
   formatSessionDuration,
@@ -37,6 +38,8 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [report, setReport] = useState<SessionReportContent | null>(null);
   const [reportState, setReportState] = useState<LoadState>('ready');
   const [notice, setNotice] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [reportRevision, setReportRevision] = useState(0);
 
   const refreshSessions = useCallback(async () => {
     try {
@@ -86,12 +89,17 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   }, [visibleSessions]);
 
   useEffect(() => {
+    setEditing(false);
+    setReportRevision(0);
+  }, [selectedId]);
+
+  useEffect(() => {
     if (!selectedId) {
       setReport(null);
       return;
     }
     let cancelled = false;
-    setReportState('loading');
+    if (reportRevision === 0) setReportState('loading');
     window.markuprx.output.readSessionReport(selectedId)
       .then((content) => {
         if (cancelled) return;
@@ -105,7 +113,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
         setReportState('error');
       });
     return () => { cancelled = true; };
-  }, [selectedId]);
+  }, [selectedId, reportRevision]);
 
   const selected = sessions.find((session) => session.id === selectedId) ?? null;
 
@@ -125,6 +133,13 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     await window.markuprx.copyToClipboard(report.reportPath);
     showNotice('Report path copied');
   }, [report, showNotice]);
+
+  const handleSaved = useCallback(() => {
+    setReportRevision((revision) => revision + 1);
+    void refreshSessions();
+  }, [refreshSessions]);
+
+  const editableReport = report?.review ? { ...report, review: report.review } : null;
 
   return (
     <div className="ws-sessions">
@@ -186,7 +201,17 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
           </div>
         )}
 
-        {selected && (
+        {selected && editing && editableReport && (
+          <SessionEditor
+            report={editableReport}
+            onSaved={handleSaved}
+            onCopyReportPath={() => { void copyReportPath(); }}
+            onOpenFolder={() => { void openFolder(); }}
+            onClose={() => setEditing(false)}
+          />
+        )}
+
+        {selected && !(editing && editableReport) && (
           <>
             <header className="ws-main__header">
               <div>
@@ -198,6 +223,17 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
               </div>
               <div className="ws-actions">
                 {notice && <span className="ws-notice" role="status">{notice}</span>}
+                <button
+                  type="button"
+                  className="ws-btn ws-btn--primary"
+                  onClick={() => setEditing(true)}
+                  disabled={!editableReport}
+                  title={report && !report.review
+                    ? 'This session was saved before editing was available.'
+                    : 'Edit the feedback items of this session'}
+                >
+                  Edit
+                </button>
                 <button type="button" className="ws-btn" onClick={() => { void copyReportPath(); }} disabled={!report}>
                   Copy Report Path
                 </button>

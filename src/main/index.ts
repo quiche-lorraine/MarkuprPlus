@@ -65,6 +65,7 @@ import { wireTrayActionCallbacks } from './trayActionWiring';
 import { audioCapture } from './audio/AudioCapture';
 import { getSettingsManager, type SettingsManager } from './settings';
 import { fileManager, clipboardService, generateDocumentForFileManager, adaptSessionForReview } from './output';
+import { persistReviewItems, savedScreenshotFiles } from './output/SavedReviewStore';
 import { processSession as aiProcessSession } from './ai';
 import { modelDownloadManager } from './transcription/ModelDownloadManager';
 import { whisperService } from './transcription/WhisperService';
@@ -1552,6 +1553,13 @@ async function stopSession(): Promise<{
 
     // Build the review session for the SessionReview component
     const reviewSession = adaptSessionForReview(session);
+    await persistReviewItems(
+      saveResult.sessionDir,
+      reviewSession,
+      savedScreenshotFiles(saveResult.sessionDir, session.feedbackItems),
+    ).catch((error) => {
+      console.warn('[Main] Failed to keep review items with the session:', error);
+    });
 
     await writeProcessingTrace(saveResult.sessionDir, {
       reportPath: saveResult.markdownPath,

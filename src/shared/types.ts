@@ -909,6 +909,8 @@ export interface SessionReportContent {
   markdown: string | null;
   /** Absolute paths of the session screenshots, sorted by file name. */
   screenshots: string[];
+  /** Editable review items, or null for sessions saved before they were kept. */
+  review: ReviewSession | null;
 }
 
 export interface SaveResult {

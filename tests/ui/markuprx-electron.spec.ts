@@ -1776,6 +1776,85 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(session).toHaveCount(0);
   });
 
+  test('edits a saved session in the workspace and writes the changes to disk', async () => {
+    const sessionId = 'workspace-edit-session';
+    const sessionDir = join(harness.outputRoot, sessionId);
+    const screenshotPath = join(sessionDir, 'screenshots', 'fb-001.png');
+    const originalText = 'The save button stays grey after the form is valid.';
+    await mkdir(join(sessionDir, 'screenshots'), { recursive: true });
+    await writeFile(screenshotPath, Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    ));
+    await writeFile(join(sessionDir, 'metadata.json'), JSON.stringify({
+      sessionId,
+      startTime: 1_700_000_000_000,
+      endTime: 1_700_000_030_000,
+      itemCount: 1,
+      screenshotCount: 1,
+      source: { id: 'window:workspace-edit', name: 'Checkout Form' },
+      environment: { os: 'test', version: '1' },
+      reviewFeedbackItems: [{
+        id: 'item-1',
+        transcription: originalText,
+        timestamp: 4_000,
+        category: 'Bug',
+        severity: 'High',
+        reviewItemKind: 'feedback',
+        screenshots: [{ id: 'shot-1', timestamp: 4_000, imagePath: screenshotPath, width: 1, height: 1 }],
+      }],
+    }), 'utf8');
+    await writeFile(join(sessionDir, 'feedback-report.md'), `# Checkout Form\n\n${originalText}\n`, 'utf8');
+
+    const launched = await launchApplication(harness);
+    application = launched.application;
+    const workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    await workspace.getByRole('button', { name: /Checkout Form/ }).click();
+    await workspace.getByRole('button', { name: 'Edit', exact: true }).click();
+
+    const thumbnail = workspace.locator('button[title="Click to view full size"] img').first();
+    await expect.poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
+
+    await workspace.locator('p').filter({ hasText: originalText }).first().dblclick();
+    const editedText = 'Edited in the workspace: the save button never enables.';
+    const editor = workspace.getByPlaceholder('Enter feedback text...');
+    await editor.fill(editedText);
+    await editor.press('Enter');
+    await expect(workspace.getByText('Unsaved changes', { exact: true })).toBeVisible();
+    const save = workspace.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await expect.poll(async () => (await readFile(join(sessionDir, 'feedback-report.md'), 'utf8'))
+      .includes(editedText)).toBe(true);
+    await expect(save).toBeDisabled();
+
+    const metadata = JSON.parse(await readFile(join(sessionDir, 'metadata.json'), 'utf8')) as {
+      reviewFeedbackItems: Array<{ transcription: string; screenshots: Array<{ imagePath: string }> }>;
+    };
+    expect(metadata.reviewFeedbackItems[0].transcription).toBe(editedText);
+    expect(metadata.reviewFeedbackItems[0].screenshots[0].imagePath).toBe(screenshotPath);
+
+    await workspace.getByRole('button', { name: 'Back to the report' }).click();
+    await expect(workspace.locator('.ws-report')).toContainText(editedText);
+    expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
+  });
+
+  test('keeps sessions saved before review items were kept read-only', async () => {
+    await seedPortraitSession(harness.outputRoot, {
+      id: 'workspace-legacy-session',
+      sourceName: 'Legacy Session',
+    });
+    const launched = await launchApplication(harness);
+    application = launched.application;
+    const workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    await workspace.getByRole('button', { name: /Legacy Session/ }).click();
+    await expect(workspace.locator('.ws-report')).toContainText('Legacy Session');
+    await expect(workspace.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
+  });
+
   test('opens Export in the popover without touching the workspace History selection', async () => {
     await seedPortraitSession(harness.outputRoot, {
       id: 'history-shortcut-first',
@@ -3749,7 +3828,18 @@ test.describe('MarkuprPlus desktop application', () => {
         screenshotPath?: string;
         transcriptSegmentIds: string[];
       }>;
+      reviewFeedbackItems?: Array<{ id: string; screenshots: Array<{ imagePath: string; base64?: string }> }>;
     };
+    // The workspace reopens past sessions from these items.
+    expect(metadata.reviewFeedbackItems?.map((item) => item.id)).toEqual(
+      expect.arrayContaining(['marked-issue-001', 'marked-issue-002', 'marked-issue-003']),
+    );
+    for (const item of metadata.reviewFeedbackItems ?? []) {
+      for (const screenshot of item.screenshots) {
+        expect(screenshot.base64).toBeUndefined();
+        expect((await stat(screenshot.imagePath)).isFile()).toBe(true);
+      }
+    }
     expect(metadata.markedIssues.map((issue) => issue.id)).toEqual([
       'marked-issue-001',
       'marked-issue-002',
