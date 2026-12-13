@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type SettingsTab = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'advanced';
+export type SettingsTab = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'providers' | 'advanced';
 
 export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
   {
@@ -62,6 +62,18 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
         />
         <path d="M5 8h2M8 8h2M11 8h2M14 8h1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <path d="M6 11h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+  },
+  {
+    id: 'providers',
+    label: 'Providers',
+    icon: (
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <rect x="3" y="3" width="14" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+        <rect x="3" y="12" width="14" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
+        <circle cx="6.5" cy="5.5" r="1" fill="currentColor" />
+        <circle cx="6.5" cy="14.5" r="1" fill="currentColor" />
       </svg>
     ),
   },

@@ -184,6 +184,24 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
     }
   }
 
+  /** The smallest real request: checks the address, the key and the model. */
+  async ping(): Promise<void> {
+    const apiKey = await this.apiKey();
+    if (this.config.apiKey && !apiKey) {
+      throw new ConfiguredReportProviderError(`No API key: ${await this.missingKeyReason()}.`);
+    }
+    const response = await this.post({
+      model: this.config.model,
+      stream: false,
+      max_tokens: 5,
+      messages: [{ role: 'user', content: 'Reply with the word OK.' }],
+    }, apiKey);
+    const payload = await this.readJson(response);
+    if (!Array.isArray((payload as { choices?: unknown })?.choices)) {
+      throw new ConfiguredReportProviderError(`${this.name} did not answer like a chat completions API.`);
+    }
+  }
+
   private async apiKey(): Promise<string | null> {
     if (!this.config.apiKey) return null;
     try {

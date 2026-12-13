@@ -633,6 +633,7 @@ export const IPC_CHANNELS = {
   PROVIDERS_SECRET_SET: 'markuprx:providers:secret-set',
   PROVIDERS_SECRET_HAS: 'markuprx:providers:secret-has',
   PROVIDERS_SECRET_DELETE: 'markuprx:providers:secret-delete',
+  PROVIDERS_TEST: 'markuprx:providers:test',
 
   // ---------------------------------------------------------------------------
   // Whisper Model Channels (Main -> Renderer)

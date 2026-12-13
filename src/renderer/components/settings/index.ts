@@ -2,6 +2,7 @@ export { GeneralTab } from './GeneralTab';
 export { RecordingTab } from './RecordingTab';
 export { AppearanceTab } from './AppearanceTab';
 export { HotkeysTab } from './HotkeysTab';
+export { ProvidersTab } from './ProvidersTab';
 export { AdvancedTab } from './AdvancedTab';
 export { TABS } from './tabConfig';
 export type { SettingsTab } from './tabConfig';
