@@ -16,6 +16,7 @@ function createActions(
 ): TrayMenuActions {
   return {
     toggleRecording: vi.fn(),
+    openWorkspace: vi.fn(),
     openSettings: vi.fn(),
     openExternal: vi.fn().mockResolvedValue(undefined),
     quit: vi.fn(),
@@ -54,6 +55,7 @@ describe('tray context menu', () => {
     expect(menuOrder(template)).toEqual([
       'Start Recording',
       '---',
+      'Open Workspace',
       'Settings...',
       '---',
       'Help',
@@ -64,6 +66,20 @@ describe('tray context menu', () => {
       'Quit MarkuprPlus',
     ]);
     expect(menuOrder(template).join(' ')).not.toContain('MarkuprX');
+  });
+
+  it('opens the workspace window from the tray menu', () => {
+    const actions = createActions();
+    const template = buildTrayContextMenuTemplate({
+      platform: 'linux',
+      state: 'recording',
+      actions,
+    });
+
+    clickItem(template, 'Open Workspace');
+
+    expect(actions.openWorkspace).toHaveBeenCalledTimes(1);
+    expect(actions.openSettings).not.toHaveBeenCalled();
   });
 
   it.each([

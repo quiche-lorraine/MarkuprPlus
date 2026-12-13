@@ -21,3 +21,10 @@ export {
   type SessionInfo,
   type RecordingState
 } from './TaskbarIntegration';
+
+export {
+  WorkspaceWindowManager,
+  WORKSPACE_WINDOW_KIND,
+  WORKSPACE_WINDOW_SIZE,
+  type WorkspaceWindowConfig
+} from './WorkspaceWindowManager';

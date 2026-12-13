@@ -18,8 +18,10 @@ import {
 } from '../../shared/types';
 import type { IpcContext } from './types';
 
-export function registerWindowHandlers(ctx: Pick<IpcContext, 'getMainWindow' | 'getPopover' | 'getWindowsTaskbar'>): void {
-  const { getMainWindow, getPopover, getWindowsTaskbar } = ctx;
+export function registerWindowHandlers(
+  ctx: Pick<IpcContext, 'getMainWindow' | 'getPopover' | 'getWindowsTaskbar' | 'openWorkspace'>,
+): void {
+  const { getMainWindow, getPopover, getWindowsTaskbar, openWorkspace } = ctx;
 
   const sendDownloadEvent = (channel: string, payload: unknown): void => {
     const window = getMainWindow();
@@ -66,6 +68,14 @@ export function registerWindowHandlers(ctx: Pick<IpcContext, 'getMainWindow' | '
 
   ipcMain.handle(IPC_CHANNELS.WINDOW_CLOSE, () => {
     getMainWindow()?.close();
+    return { success: true };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE, () => {
+    if (!openWorkspace) {
+      return { success: false };
+    }
+    openWorkspace();
     return { success: true };
   });
 

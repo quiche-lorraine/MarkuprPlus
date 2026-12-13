@@ -23,6 +23,7 @@ import {
   trustedReviewExportSession,
 } from '../output/ReviewExportRequest';
 import { updateSavedReviewSession } from '../output/SavedReviewUpdater';
+import { readSessionReport } from '../output/SessionReportReader';
 import { getElectronTestReviewSaveDelay } from '../e2e/ElectronTestHarness';
 import { processSession as aiProcessSession } from '../ai';
 import {
@@ -30,6 +31,7 @@ import {
   type ReviewSession,
   type ReviewExportResult,
   type SaveResult,
+  type SessionReportContent,
 } from '../../shared/types';
 import type { IpcContext } from './types';
 
@@ -340,6 +342,25 @@ export function registerOutputHandlers(ctx: IpcContext): void {
       return null;
     }
   });
+
+  ipcMain.handle(
+    IPC_CHANNELS.OUTPUT_READ_SESSION_REPORT,
+    async (_, sessionId: unknown): Promise<SessionReportContent | null> => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) {
+        return null;
+      }
+      try {
+        const session = await getSessionHistoryItem(sessionId);
+        if (!session) {
+          return null;
+        }
+        return await readSessionReport(session.id, session.folder, fileManager.getOutputDirectory());
+      } catch (error) {
+        console.error('[Main] Failed to read session report:', error);
+        return null;
+      }
+    },
+  );
 
   ipcMain.handle(IPC_CHANNELS.OUTPUT_DELETE_SESSION, async (_, sessionId: string) => {
     try {

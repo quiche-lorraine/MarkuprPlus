@@ -9,6 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './components/ThemeProvider';
 import { initAudioCapture, destroyAudioCapture } from './audio/AudioCaptureRenderer';
 import CaptureOverlayApp from './overlays/CaptureOverlayApp';
+import WorkspaceApp from './workspace/WorkspaceApp';
 import { createUiLocalizer } from './i18n/UiLocalizer';
 import { connectUiLanguage } from './i18n/connectUiLanguage';
 
@@ -22,11 +23,13 @@ if (!container) {
   throw new Error('Root element not found');
 }
 
-const isCaptureOverlay = new URLSearchParams(window.location.search).has('overlay');
+const searchParams = new URLSearchParams(window.location.search);
+const isCaptureOverlay = searchParams.has('overlay');
+const isWorkspace = searchParams.get('window') === 'workspace';
 
-// Overlay windows share this renderer bundle but must not initialize microphone
-// capture or the primary app contexts.
-if (!isCaptureOverlay) {
+// Overlay and workspace windows share this renderer bundle but must not
+// initialize microphone capture or the primary app contexts.
+if (!isCaptureOverlay && !isWorkspace) {
   initAudioCapture();
   window.addEventListener('beforeunload', () => {
     destroyAudioCapture();
@@ -53,6 +56,12 @@ root.render(
       <ErrorBoundary>
         <CaptureOverlayApp />
       </ErrorBoundary>
+    ) : isWorkspace ? (
+      <ThemeProvider defaultMode="system" defaultAccentColor="#3b82f6">
+        <ErrorBoundary>
+          <WorkspaceApp />
+        </ErrorBoundary>
+      </ThemeProvider>
     ) : (
       <ThemeProvider defaultMode="system" defaultAccentColor="#3b82f6">
         <ErrorBoundary

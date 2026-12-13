@@ -504,6 +504,7 @@ export const IPC_CHANNELS = {
 
   // Session History Browser
   OUTPUT_LIST_SESSIONS: 'markuprx:output:list-sessions',
+  OUTPUT_READ_SESSION_REPORT: 'markuprx:output:read-session-report',
   OUTPUT_GET_SESSION_METADATA: 'markuprx:output:get-session-metadata',
   OUTPUT_DELETE_SESSION: 'markuprx:output:delete-session',
   OUTPUT_DELETE_SESSIONS: 'markuprx:output:delete-sessions',
@@ -534,6 +535,8 @@ export const IPC_CHANNELS = {
   WINDOW_MINIMIZE: 'markuprx:window:minimize',
   WINDOW_CLOSE: 'markuprx:window:close',
   WINDOW_HIDE: 'markuprx:window:hide',
+  WINDOW_OPEN_WORKSPACE: 'markuprx:window:open-workspace',
+  WORKSPACE_SESSIONS_CHANGED: 'markuprx:workspace:sessions-changed',
 
   // ---------------------------------------------------------------------------
   // Update Channels (Renderer -> Main)
@@ -891,6 +894,19 @@ export interface PermissionStatus {
 /**
  * Save result
  */
+/**
+ * Saved report of a past session, as the workspace window shows it.
+ */
+export interface SessionReportContent {
+  id: string;
+  folder: string;
+  reportPath: string;
+  /** Markdown of feedback-report.md, or null when the file is missing. */
+  markdown: string | null;
+  /** Absolute paths of the session screenshots, sorted by file name. */
+  screenshots: string[];
+}
+
 export interface SaveResult {
   success: boolean;
   path?: string;

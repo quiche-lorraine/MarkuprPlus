@@ -13,6 +13,7 @@ type ExternalDestination = 'help' | 'contact';
 
 export interface TrayMenuActions {
   toggleRecording: () => void;
+  openWorkspace: () => void;
   openSettings: () => void;
   openExternal: (url: string) => Promise<void>;
   quit: () => void;
@@ -61,6 +62,10 @@ export function buildTrayContextMenuTemplate({
       click: actions.toggleRecording,
     },
     { type: 'separator' },
+    {
+      label: 'Open Workspace',
+      click: actions.openWorkspace,
+    },
     {
       label: 'Settings...',
       accelerator: 'CmdOrCtrl+,',

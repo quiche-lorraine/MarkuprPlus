@@ -19,6 +19,7 @@ import type {
   ScreenshotCapturedPayload,
   OutputReadyPayload,
   SaveResult,
+  SessionReportContent,
   HotkeyConfig,
   SessionState,
   TranscriptionTier,
@@ -269,6 +270,7 @@ interface OutputAPI {
   // Session History Browser API
   listSessions: () => Promise<SessionHistoryItem[]>;
   getSessionMetadata: (sessionId: string) => Promise<SessionHistoryItem | null>;
+  readSessionReport: (sessionId: string) => Promise<SessionReportContent | null>;
   deleteSession: (sessionId: string) => Promise<{ success: boolean; error?: string }>;
   deleteSessions: (sessionIds: string[]) => Promise<{ success: boolean; deleted: string[]; failed: string[] }>;
   exportSession: (sessionId: string, format?: 'markdown' | 'json' | 'pdf') => Promise<{ success: boolean; path?: string; error?: string }>;
@@ -297,6 +299,11 @@ interface WindowAPI {
   minimize: () => Promise<{ success: boolean }>;
   hide: () => Promise<{ success: boolean }>;
   close: () => Promise<{ success: boolean }>;
+  openWorkspace: () => Promise<{ success: boolean }>;
+}
+
+interface WorkspaceAPI {
+  onSessionsChanged: (callback: (data: { sessionId: string }) => void) => Unsubscribe;
 }
 
 /**
@@ -439,6 +446,7 @@ export interface MarkuprXAPI {
   output: OutputAPI;
   navigation: NavigationAPI;
   window: WindowAPI;
+  workspace: WorkspaceAPI;
   popover: PopoverAPI;
   crashRecovery: CrashRecoveryAPI;
   updates: UpdatesAPI;

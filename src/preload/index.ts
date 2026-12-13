@@ -51,6 +51,7 @@ import {
   type CaptureTarget,
   type MarkedIssueCandidatePayload,
   type ReviewSession,
+  type SessionReportContent,
   type ReviewExportOptions,
   type ReviewExportResult,
 } from '../shared/types';
@@ -787,6 +788,13 @@ const markuprxApi = {
     },
 
     /**
+     * Read the saved report and screenshot list of a session
+     */
+    readSessionReport: (sessionId: string): Promise<SessionReportContent | null> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_READ_SESSION_REPORT, sessionId);
+    },
+
+    /**
      * Delete a single session
      */
     deleteSession: (sessionId: string): Promise<{ success: boolean; error?: string }> => {
@@ -1104,6 +1112,16 @@ const markuprxApi = {
     close: (): Promise<{ success: boolean }> => {
       return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE);
     },
+    openWorkspace: (): Promise<{ success: boolean }> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE);
+    },
+  },
+
+  // Workspace window events
+  workspace: {
+    onSessionsChanged: createEventSubscriber<{ sessionId: string }>(
+      IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED
+    ),
   },
 
   // Popover controls

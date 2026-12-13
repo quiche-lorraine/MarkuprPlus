@@ -29,6 +29,8 @@ export interface IpcContext {
   getWindowsTaskbar: () => WindowsTaskbar | null;
   getHasCompletedOnboarding: () => boolean;
   setHasCompletedOnboarding: (value: boolean) => void;
+  /** Opens the workspace window, or focuses it when already open. */
+  openWorkspace?: () => void;
 }
 
 /**

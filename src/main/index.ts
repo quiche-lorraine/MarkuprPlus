@@ -78,7 +78,7 @@ import {
 } from './pipeline';
 import { menuManager } from './MenuManager';
 import { WindowsTaskbar, createWindowsTaskbar, configureLinuxScreenCapture } from './platform';
-import { PopoverManager, POPOVER_SIZES } from './windows';
+import { PopoverManager, POPOVER_SIZES, WorkspaceWindowManager, WORKSPACE_WINDOW_KIND } from './windows';
 import { permissionManager, type RequestPermissionOptions } from './PermissionManager';
 import {
   registerAllHandlers,
@@ -179,6 +179,7 @@ console.error = wrapConsoleMethod(console.error.bind(console));
 
 let mainWindow: BrowserWindow | null = null;
 let popover: PopoverManager | null = null;
+let workspaceWindow: WorkspaceWindowManager | null = null;
 let settingsManager: SettingsManager | null = null;
 let isQuitting = false;
 let hasCompletedOnboarding = false;
@@ -291,16 +292,23 @@ function wireAudioTelemetry(): void {
   );
 }
 
-async function loadRendererIntoWindow(window: BrowserWindow, label: string): Promise<void> {
+async function loadRendererIntoWindow(
+  window: BrowserWindow,
+  label: string,
+  query?: Record<string, string>,
+): Promise<void> {
   if (process.env.NODE_ENV !== 'development') {
-    await window.loadFile(join(__dirname, '../renderer/index.html'));
+    await window.loadFile(join(__dirname, '../renderer/index.html'), query ? { query } : undefined);
     return;
   }
 
+  const rendererUrl = query
+    ? `${DEV_RENDERER_URL}?${new URLSearchParams(query).toString()}`
+    : DEV_RENDERER_URL;
   let lastError: unknown = null;
   for (let attempt = 1; attempt <= DEV_RENDERER_LOAD_RETRIES; attempt++) {
     try {
-      await window.loadURL(DEV_RENDERER_URL);
+      await window.loadURL(rendererUrl);
       window.webContents.openDevTools({ mode: 'detach' });
       return;
     } catch (error) {
@@ -331,6 +339,25 @@ async function loadRendererIntoWindow(window: BrowserWindow, label: string): Pro
 // =============================================================================
 // Window Management
 // =============================================================================
+
+/**
+ * Open the workspace window (a regular, resizable window), or focus it.
+ */
+function openWorkspace(): void {
+  if (!workspaceWindow) {
+    workspaceWindow = new WorkspaceWindowManager({
+      preloadPath: join(app.getAppPath(), 'dist', 'preload', 'index.cjs'),
+      title: `${PUBLIC_BRAND_NAME} Workspace`,
+      load: (window) => loadRendererIntoWindow(window, 'Workspace', { window: WORKSPACE_WINDOW_KIND }),
+      onCreated: (window) => attachRendererDiagnostics(window, 'Workspace'),
+    });
+    const state = sessionController.getState();
+    workspaceWindow.setContentProtection(
+      state === 'starting' || state === 'recording' || state === 'stopping',
+    );
+  }
+  workspaceWindow.open();
+}
 
 function createWindow(): void {
   // Resolve preload path - works in both dev and production
@@ -448,9 +475,9 @@ function handleSessionStateChange(state: SessionState, session: Session | null):
     captureOverlayManager.endAnnotation();
   }
   try {
-    mainWindow?.setContentProtection(
-      state === 'starting' || state === 'recording' || state === 'stopping',
-    );
+    const protectFromCapture = state === 'starting' || state === 'recording' || state === 'stopping';
+    mainWindow?.setContentProtection(protectFromCapture);
+    workspaceWindow?.setContentProtection(protectFromCapture);
   } catch (error) {
     console.warn('[Main] Failed to update recording HUD content protection:', error);
   }
@@ -1560,6 +1587,7 @@ async function stopSession(): Promise<{
 
     // Notify renderer only after final post-processing/trace bookkeeping is finished.
     safeSendToRenderer(IPC_CHANNELS.SESSION_COMPLETE, serializeSession(session));
+    workspaceWindow?.send(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: session.id });
     safeSendToRenderer(IPC_CHANNELS.OUTPUT_READY, {
       markdown: markdownForPayload,
       sessionId: session.id,
@@ -1661,6 +1689,7 @@ function setupIPC(): void {
       getWindowsTaskbar: () => windowsTaskbar,
       getHasCompletedOnboarding: () => hasCompletedOnboarding,
       setHasCompletedOnboarding: (value: boolean) => { hasCompletedOnboarding = value; },
+      openWorkspace,
     },
     {
       startSession,
@@ -1997,6 +2026,7 @@ app.whenReady().then(async () => {
       void handleToggleRecording();
     },
     openSettings: handleSettingsClick,
+    openWorkspace,
   });
 
   // 8b. Initialize menu manager (native macOS menu bar)
@@ -2139,6 +2169,7 @@ app.on('will-quit', async () => {
   teardownAudioTelemetry = [];
   hotkeyManager.unregisterAll();
   captureOverlayManager.destroy();
+  workspaceWindow?.destroy();
   popover?.destroy();
   trayManager.destroy();
   menuManager.destroy();
