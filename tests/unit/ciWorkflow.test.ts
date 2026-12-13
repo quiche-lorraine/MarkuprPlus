@@ -41,9 +41,6 @@ describe('continuous integration workflow', () => {
       (step) => step.name === 'Package application (unsigned)',
     );
     const installStep = buildSteps.find((step) => step.name === 'Install dependencies');
-    const macSpecificTests = buildSteps.find(
-      (step) => step.name === 'Run macOS-specific tests',
-    );
     const windowsSpecificTests = buildSteps.find(
       (step) => step.name === 'Run Windows-specific tests',
     );
@@ -60,10 +57,6 @@ describe('continuous integration workflow', () => {
     expect(packageStep?.env).toMatchObject({ USE_HARD_LINKS: 'false' });
     expect(installStep?.if).toBeUndefined();
     expect(nodeModulesCache).toBeUndefined();
-    expect(macSpecificTests).toMatchObject({
-      if: "runner.os == 'macOS'",
-      run: 'npx vitest run tests/unit/masIconGeneration.test.ts',
-    });
     expect(windowsSpecificTests).toMatchObject({
       if: "runner.os == 'Windows'",
       run: 'npx vitest run tests/unit/ai/cliProcessRunner.test.ts',

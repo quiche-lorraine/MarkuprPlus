@@ -21,13 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="marketing-video/markuprplus-explainer-v10b-four-step-tour-natural-agent.mp4">
-    <img src="docs/images/markuprplus/product-tour-v10-poster.png" alt="Watch the 33-second MarkuprPlus product tour" width="900">
-  </a>
-</p>
-
-<p align="center">
-  <a href="marketing-video/markuprplus-explainer-v10b-four-step-tour-natural-agent.mp4"><strong>▶ Watch the 33-second product tour</strong></a>
+  <img src="docs/images/markuprplus/product-tour-v10-poster.png" alt="MarkuprPlus product tour" width="900">
 </p>
 
 <p align="center">
@@ -38,7 +32,6 @@
 <p align="center">
   <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/nightly.yml"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/nightly.yml/badge.svg" alt="Nightly"></a>
-  <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/deploy-landing.yml?query=branch%3Amain"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/deploy-landing.yml/badge.svg?branch=main" alt="Deploy"></a>
   <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/test-action.yml"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/test-action.yml/badge.svg" alt="Action"></a>
   <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hashfunction/MarkuprPlus/badges/coverage.json" alt="Coverage"></a>
 </p>
@@ -167,37 +160,6 @@ npx markuprplus analyze ./recording.mov
 > **Compatibility:** the public package and commands are `markuprplus` and
 > `markuprplus-mcp`. Existing `.markuprx` project files, storage paths, and app
 > identifiers remain unchanged so upgrades keep their settings and sessions.
-
-### Optional companion for Mac App Store CLI integrations
-
-The sandboxed Mac App Store app can use AI command-line tools already installed and signed in on your Mac through the optional MarkuprPlus CLI Bridge. Local Rules, Ollama, LM Studio, and Anthropic API do not require this companion.
-
-Install and pair it from a Terminal:
-
-```bash
-npm install -g markuprplus
-markuprplus bridge install     # installs and starts a per-user LaunchAgent
-markuprplus bridge token       # paste this value in Settings → Advanced
-markuprplus bridge status
-```
-
-The public npm package contains the same versioned CLI and MCP entry points used
-by the source release.
-
-The service listens only on `127.0.0.1:49647`, requires its random pairing token for every provider request, and accepts a fixed structured-report protocol rather than shell text. The App Store app does not run shell commands or launch external tools; the separately installed companion invokes only the provider selected in Settings.
-
-Lifecycle and recovery commands:
-
-```bash
-markuprplus bridge start
-markuprplus bridge stop
-markuprplus bridge status
-markuprplus bridge token
-markuprplus bridge rotate-token
-markuprplus bridge uninstall
-```
-
-Rotating the token requires pairing again. Uninstall removes the exact LaunchAgent and bridge configuration owned by MarkuprPlus; it does not uninstall your AI CLIs.
 
 ## What Lands in Your Folder
 
@@ -336,8 +298,6 @@ missing translations; mark user-content regions with `translate="no"`.
 
 Pick the model that turns a capture into a structured report. MarkuprPlus checks each one **before** you record and shows you what it actually found.
 
-In the Mac App Store app, CLI providers use the optional local companion described above. Direct desktop builds invoke the same adapters inside the app. Both paths preserve Local Rules as the failure-safe report.
-
 | Provider | Kind | What it uses |
 |---|---|---|
 | **Codex CLI** | CLI | Your installed CLI or the Codex Mac app's bundled CLI and existing ChatGPT login, in a read-only ephemeral session |
@@ -363,8 +323,7 @@ To use **GitHub Copilot CLI**, install or update `copilot`, run `copilot login`
 in Terminal, then select **GitHub Copilot CLI** in Report Settings and refresh
 providers. Leave the model blank to use your Copilot default, or enter a Copilot
 model ID. Discovery verifies the installed version; authentication is verified
-when a report runs. The optional CLI Bridge provides the same integration for
-the Mac App Store app.
+when a report runs.
 
 Copilot receives the transcript over stdin and screenshots as attachments.
 Each report uses a temporary Copilot configuration that reuses only your login

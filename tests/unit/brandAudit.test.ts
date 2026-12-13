@@ -33,9 +33,6 @@ const compatiblePackageJson = {
 const requiredFiles = {
   'markuprx-action/action.yml': 'name: MarkuprX action',
   'scripts/setup-markuprx.sh': '#!/bin/sh',
-  'site/index.html': '<html></html>',
-  'site/launch.html': '<html></html>',
-  'site/whats-new-v2.5.0.html': '<html></html>',
 };
 
 async function scan(
@@ -137,20 +134,6 @@ describe('repository brand audit', () => {
 
     expect(await scan({ 'src/main/index.ts': legacyWordmark }))
       .toContain('src/main/index.ts:1');
-  });
-
-  it('fails closed when canonical site pages are missing', async () => {
-    const violations = await scan({}, [
-      'site/index.html',
-      'site/launch.html',
-      'site/whats-new-v2.5.0.html',
-    ]);
-
-    expect(violations).toEqual([
-      'site/index.html: missing canonical file',
-      'site/launch.html: missing canonical file',
-      'site/whats-new-v2.5.0.html: missing canonical file',
-    ]);
   });
 
   it('keeps missing tracked files in the audit input so reads fail closed', async () => {

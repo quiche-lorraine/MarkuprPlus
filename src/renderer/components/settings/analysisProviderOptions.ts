@@ -4,10 +4,6 @@ import type {
   ModelAnalysisProvider,
 } from '../../../shared/types';
 import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
-import {
-  currentDistribution,
-  type DistributionKind,
-} from '../../../shared/distribution';
 
 export type ModelControlMode = 'none' | 'default-or-custom' | 'discovered-only';
 
@@ -19,7 +15,7 @@ export interface AnalysisProviderOption {
   recommended?: boolean;
 }
 
-const ALL_PROVIDER_OPTIONS: AnalysisProviderOption[] = [
+export const PROVIDER_OPTIONS: AnalysisProviderOption[] = [
   {
     id: 'codex-cli',
     title: 'Codex CLI',
@@ -106,20 +102,6 @@ const ALL_PROVIDER_OPTIONS: AnalysisProviderOption[] = [
     connectionBadge: 'Local',
   },
 ];
-
-export function providerOptionsForDistribution(
-  distribution: DistributionKind,
-): AnalysisProviderOption[] {
-  if (distribution === 'direct') return ALL_PROVIDER_OPTIONS;
-  return ALL_PROVIDER_OPTIONS.map((option) => option.connectionBadge === 'CLI'
-    ? {
-        ...option,
-        description: `${option.description} Runs through the companion CLI Bridge.`,
-      }
-    : option);
-}
-
-export const PROVIDER_OPTIONS = providerOptionsForDistribution(currentDistribution());
 
 export function getModelControlMode(provider: AnalysisProvider): ModelControlMode {
   if (provider === 'rules' || provider === 'amp-cli' || provider === 'kiro-cli') return 'none';
