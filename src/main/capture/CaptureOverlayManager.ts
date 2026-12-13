@@ -613,7 +613,11 @@ export class CaptureOverlayManager {
     window.setIgnoreMouseEvents(true, { forward: true });
     this.annotation = { window, state };
     this.overlays.set(senderId, this.annotation);
-    window.on('closed', () => this.endAnnotation());
+    // 'closed' can arrive after this overlay was replaced by the next
+    // session's one: only end the annotation this window still belongs to.
+    window.on('closed', () => {
+      if (this.annotation?.window === window) this.endAnnotation();
+    });
     try {
       await this.dependencies.inputMonitor?.start((sample) => this.handleInputSample(sample));
       this.updateInputHealth();

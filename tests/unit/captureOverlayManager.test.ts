@@ -84,6 +84,10 @@ class FakeOverlayWindow implements CaptureOverlayWindow {
     this.handlers.set(event, handlers);
   }
 
+  emitClosed(): void {
+    this.handlers.get('closed')?.forEach((callback) => callback());
+  }
+
   emitWebContents(event: string): void {
     this.webContentsHandlers.get(event)?.forEach((callback) => callback());
   }
@@ -590,6 +594,24 @@ describe('CaptureOverlayManager annotation lifecycle', () => {
     expect(() => manager.destroy()).not.toThrow();
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it('keeps the next session overlay when the previous one reports closed late', async () => {
+    const { manager, windows } = createHarness();
+    await manager.beginAnnotation('session-1', windowTarget);
+    const first = windows[0];
+    // Electron can deliver 'closed' after the window is destroyed and the
+    // next recording has already opened its own overlay.
+    first.destroy.mockImplementation(() => { first.destroyed = true; });
+    manager.endAnnotation();
+    await manager.beginAnnotation('session-2', windowTarget);
+    const second = windows[1];
+
+    first.emitClosed();
+
+    expect(second.destroy).not.toHaveBeenCalled();
+    expect(second.isDestroyed()).toBe(false);
+    expect(manager.setAnnotationMode('draw')).toEqual({ success: true });
   });
 
   it('fails closed when gallery fallback has no trustworthy annotation geometry', async () => {
