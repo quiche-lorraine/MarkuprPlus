@@ -35,7 +35,7 @@ This guide walks you through setting up MarkuprPlus for the first time.
 
 ### macOS
 
-1. Obtain the current `.dmg` using the distribution information at [markuprplus.com](https://markuprplus.com)
+1. Obtain the current `.dmg` from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest)
 2. Open the downloaded DMG file
 3. Drag the MarkuprPlus icon to your Applications folder
 4. Eject the DMG
@@ -45,7 +45,7 @@ This guide walks you through setting up MarkuprPlus for the first time.
 
 ### Windows
 
-1. Obtain the current `.exe` using the distribution information at [markuprplus.com](https://markuprplus.com)
+1. Obtain the current `.exe` from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest)
 2. Run the installer
 3. Follow the installation wizard
 4. Launch MarkuprPlus from the Start menu or desktop shortcut

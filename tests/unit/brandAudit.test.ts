@@ -14,15 +14,15 @@ const compatiblePackageJson = {
   name: 'markuprplus',
   productName: 'MarkuprPlus',
   version: '3.2.0',
-  homepage: 'https://markuprplus.com',
+  homepage: 'https://github.com/quiche-lorraine/MarkuprPlus',
   repository: {
     type: 'git',
-    url: 'git+https://github.com/hashfunction/MarkuprPlus.git',
+    url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
   },
   bugs: {
-    url: 'https://github.com/hashfunction/MarkuprPlus/issues',
+    url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
   },
-  mcpName: 'io.github.hashfunction/markuprplus',
+  private: true,
   bin: {
     markuprplus: 'dist/cli/index.mjs',
     'markuprplus-mcp': 'dist/mcp/index.mjs',
@@ -82,9 +82,9 @@ describe('repository brand audit', () => {
       bugs: { url: `${legacyRepository}/issues` },
     })).toEqual(expect.arrayContaining([
       'package.json: expected productName="MarkuprPlus"',
-      'package.json: expected homepage="https://markuprplus.com"',
-      'package.json: expected repository={"type":"git","url":"git+https://github.com/hashfunction/MarkuprPlus.git"}',
-      'package.json: expected bugs={"url":"https://github.com/hashfunction/MarkuprPlus/issues"}',
+      'package.json: expected homepage="https://github.com/quiche-lorraine/MarkuprPlus"',
+      'package.json: expected repository={"type":"git","url":"git+https://github.com/quiche-lorraine/MarkuprPlus.git"}',
+      'package.json: expected bugs={"url":"https://github.com/quiche-lorraine/MarkuprPlus/issues"}',
     ]));
 
     expect(verifier.findBrandViolations!(

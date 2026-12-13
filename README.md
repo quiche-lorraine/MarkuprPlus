@@ -14,11 +14,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hashfunction/MarkuprPlus/releases/latest"><strong>Download for Windows or macOS</strong></a> &middot;
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus/releases/latest"><strong>Download for Windows or macOS</strong></a> &middot;
   <a href="#cli">Use the CLI</a> &middot;
   <a href="#mcp-server">Connect an MCP client</a> &middot;
   <a href="markuprx-action/README.md">GitHub Action</a>
 </p>
+
+> **Internal fork.** This repository is the Quiche Lorraine Games fork of
+> [hashfunction/MarkuprPlus](https://github.com/hashfunction/MarkuprPlus), adapted for
+> internal use on Windows and Linux. It is not published to npm.
 
 <p align="center">
   <img src="docs/images/markuprplus/product-tour-v10-poster.png" alt="MarkuprPlus product tour" width="900">
@@ -30,10 +34,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/nightly.yml"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/nightly.yml/badge.svg" alt="Nightly"></a>
-  <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/test-action.yml"><img src="https://github.com/hashfunction/MarkuprPlus/actions/workflows/test-action.yml/badge.svg" alt="Action"></a>
-  <a href="https://github.com/hashfunction/MarkuprPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/hashfunction/MarkuprPlus/badges/coverage.json" alt="Coverage"></a>
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/nightly.yml"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/nightly.yml/badge.svg" alt="Nightly"></a>
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/test-action.yml"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/test-action.yml/badge.svg" alt="Action"></a>
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/quiche-lorraine/MarkuprPlus/badges/coverage.json" alt="Coverage"></a>
 </p>
 
 <p align="center">
@@ -77,8 +81,8 @@ MarkuprPlus is a **Windows and macOS desktop app**, with a **CLI**, **MCP server
 
 | Use MarkuprPlus as | What you can do | Get started |
 |---|---|---|
-| **Windows desktop app** | Record your screen and voice, draw live annotations, and review reports from the system tray. | [Download for Windows](https://github.com/hashfunction/MarkuprPlus/releases/latest) |
-| **macOS desktop app** | Capture and annotate from the menu bar on Apple Silicon or Intel Macs. | [Download for macOS](https://github.com/hashfunction/MarkuprPlus/releases/latest) |
+| **Windows desktop app** | Record your screen and voice, draw live annotations, and review reports from the system tray. | [Download for Windows](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest) |
+| **macOS desktop app** | Capture and annotate from the menu bar on Apple Silicon or Intel Macs. | [Download for macOS](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest) |
 | **CLI** | Analyze existing recordings, watch folders, and generate reports in scripts. | [CLI commands](#cli) |
 | **MCP server** | Let an AI coding agent capture screenshots, record sessions, and receive structured reports. | [Connect your agent](#mcp-server) |
 | **GitHub Action** | Process recordings in your GitHub Actions workflows. | [Action setup](markuprx-action/README.md) |
@@ -136,25 +140,29 @@ Everything for the session goes in one folder: the report, the screenshots, the 
 
 ### Windows and macOS desktop app (recommended)
 
-Download from [markuprplus.com](https://www.markuprplus.com) or the [releases page](https://github.com/hashfunction/MarkuprPlus/releases/latest). Choose the **Windows installer (`.exe`)** or the **macOS disk image (`.dmg`)** for Apple Silicon or Intel.
+Download from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest). Choose the **Windows installer (`.exe`)** or the **macOS disk image (`.dmg`)** for Apple Silicon or Intel.
 
-> **macOS install note:** Direct downloads from GitHub Releases are signed, notarized, and stapled. If Gatekeeper rejects an artifact, use [MarkuprPlus support](https://markuprplus.com/support) so the release can be investigated.
+> **macOS install note:** Direct downloads from GitHub Releases are signed, notarized, and stapled. If Gatekeeper rejects an artifact, open an [issue](https://github.com/quiche-lorraine/MarkuprPlus/issues) so the release can be investigated.
 
 1. Press `Cmd+Shift+F` (macOS) or `Ctrl+Shift+F` (Windows) and click the window you want.
 2. Narrate what you see. Hold `Cmd` / `Ctrl` and drag to mark the live screen.
 3. Release the key, then click normally — that saves the mark and clears the canvas. Repeat for every finding.
 4. Press the hotkey again to stop. The report path is on your clipboard.
 
-### MCP server (for AI coding agents)
+### CLI and MCP server (from a checkout)
+
+This fork is not published to npm. Build the CLI and MCP server from the
+repository and link them onto your `PATH`:
 
 ```bash
-npx --yes --package markuprplus markuprplus-mcp
+npm install
+npm run build:cli && npm run build:mcp
+npm link                     # exposes markuprplus and markuprplus-mcp
 ```
 
-### CLI (for recordings you already have)
-
 ```bash
-npx markuprplus analyze ./recording.mov
+markuprplus analyze ./recording.mov   # CLI, for recordings you already have
+markuprplus-mcp                       # MCP server, for AI coding agents
 ```
 
 > **Compatibility:** the public package and commands are `markuprplus` and
@@ -361,10 +369,9 @@ credential fallbacks are not copied into the temporary configuration.
 
 Give your agent eyes and ears. It can capture screenshots, record your screen with voice, and receive structured reports mid-conversation.
 
-Connect GitHub Copilot CLI, the Claude Mac app, or Codex with the setup command:
+Once the CLI is linked (see [Quick Start](#cli-and-mcp-server-from-a-checkout)), connect GitHub Copilot CLI, the Claude Mac app, or Codex with the setup command:
 
 ```bash
-npm install -g markuprplus
 markuprplus integrate copilot
 markuprplus integrate claude-desktop
 markuprplus integrate codex
@@ -378,8 +385,8 @@ For manual setup, **Claude Code** (`~/.claude.json` or project `.mcp.json`), Cur
 {
   "mcpServers": {
     "MarkuprPlus": {
-      "command": "npx",
-      "args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]
+      "command": "markuprplus-mcp",
+      "args": []
     }
   }
 }
@@ -412,7 +419,7 @@ Full MCP documentation: [README-MCP.md](README-MCP.md).
 ## CLI
 
 ```bash
-npx markuprplus analyze ./recording.mov
+markuprplus analyze ./recording.mov
 ```
 
 | Command | What it does |
@@ -528,5 +535,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <a href="https://www.markuprplus.com">www.markuprplus.com</a>
+  <a href="https://github.com/quiche-lorraine/MarkuprPlus">github.com/quiche-lorraine/MarkuprPlus</a>
 </p>

@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "markuprplus": {
-      "command": "npx",
-      "args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]
+      "command": "markuprplus-mcp",
+      "args": []
     }
   }
 }

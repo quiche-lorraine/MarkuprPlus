@@ -8,27 +8,28 @@ const parseYaml = (source: string): unknown =>
   (nodeRequire('js-yaml') as { load: (input: string) => unknown }).load(source);
 
 describe('public packaging identity', () => {
-  it('ships the MarkuprPlus npm package while retaining runtime compatibility', () => {
+  it('keeps the MarkuprPlus package internal while retaining runtime compatibility', () => {
     const packageJson = JSON.parse(read('package.json'));
     const builder = read('electron-builder.yml');
     const builderConfig = parseYaml(builder);
 
     expect(packageJson.name).toBe('markuprplus');
     expect(packageJson.productName).toBe('MarkuprPlus');
-    expect(packageJson.homepage).toBe('https://markuprplus.com');
+    expect(packageJson.homepage).toBe('https://github.com/quiche-lorraine/MarkuprPlus');
     expect(packageJson.repository).toEqual({
       type: 'git',
-      url: 'git+https://github.com/hashfunction/MarkuprPlus.git',
+      url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
     });
     expect(packageJson.bugs).toEqual({
-      url: 'https://github.com/hashfunction/MarkuprPlus/issues',
+      url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
     });
     expect(packageJson.bin).toEqual({
       markuprplus: 'dist/cli/index.mjs',
       'markuprplus-mcp': 'dist/mcp/index.mjs',
     });
-    expect(packageJson.mcpName).toBe('io.github.hashfunction/markuprplus');
-    expect(packageJson.publishConfig).toEqual({ access: 'public' });
+    expect(packageJson.private).toBe(true);
+    expect(packageJson.mcpName).toBeUndefined();
+    expect(packageJson.publishConfig).toBeUndefined();
     expect(packageJson.scripts['generate:icons']).toContain(
       'node scripts/generate-tray-icons.mjs',
     );

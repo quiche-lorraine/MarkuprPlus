@@ -300,7 +300,7 @@ describe('formatIssueBody', () => {
   it('includes canonical MarkuprPlus attribution', () => {
     const item = makeFeedbackItem();
     const body = formatIssueBody(item);
-    expect(body).toContain('[MarkuprPlus](https://markuprplus.com)');
+    expect(body).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/MarkuprPlus)');
     expect(body).not.toContain('MarkuprX');
     expect(body).not.toContain('markuprx.com');
   });

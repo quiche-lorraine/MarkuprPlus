@@ -23,18 +23,14 @@ Give your AI coding agent eyes and ears. The MarkuprPlus MCP server lets GitHub 
 
 ## Installation
 
-### Zero-install (recommended)
+### From a checkout
 
-Use `npx` -- no global install needed. Your IDE configuration handles the rest:
-
-```bash
-npx --yes --package markuprplus markuprplus-mcp
-```
-
-### Global install
+This fork is not published to npm. Build the CLI and MCP server and link them onto your `PATH`:
 
 ```bash
-npm install -g markuprplus
+npm install
+npm run build:cli && npm run build:mcp
+npm link
 ```
 
 This installs both the `markuprplus` CLI and the `markuprplus-mcp` server binary.
@@ -45,16 +41,15 @@ This installs both the `markuprplus` CLI and the `markuprplus-mcp` server binary
 
 ## Client Configuration
 
-Install a persistent copy of the CLI and MCP server, then configure the clients you use:
+With the CLI and MCP server linked (see above), configure the clients you use:
 
 ```bash
-npm install -g markuprplus
 markuprplus integrate copilot
 markuprplus integrate claude-desktop
 markuprplus integrate codex
 ```
 
-The setup command uses absolute paths to Node.js and the installed MCP server so Mac apps launched from Finder can start it. It also supplies a PATH for dependencies such as ffmpeg. Prefer a global installation to running setup through a temporary npm cache. Re-run setup with `--force` if you move the installation or Node.js runtime.
+The setup command uses absolute paths to Node.js and the installed MCP server so Mac apps launched from Finder can start it. It also supplies a PATH for dependencies such as ffmpeg. Re-run setup with `--force` if you move the installation or Node.js runtime.
 
 | Client | Configuration updated | Available workflow |
 |---|---|---|
@@ -96,8 +91,8 @@ For manual setup, merge into `~/.claude.json` (user scope) or `.mcp.json` in you
 {
   "mcpServers": {
     "MarkuprPlus": {
-      "command": "npx",
-      "args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]
+      "command": "markuprplus-mcp",
+      "args": []
     }
   }
 }
@@ -111,8 +106,8 @@ Add to `.cursor/mcp.json` in your project root (or `~/.cursor/mcp.json` globally
 {
   "mcpServers": {
     "MarkuprPlus": {
-      "command": "npx",
-      "args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]
+      "command": "markuprplus-mcp",
+      "args": []
     }
   }
 }
@@ -126,8 +121,8 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 {
   "mcpServers": {
     "MarkuprPlus": {
-      "command": "npx",
-      "args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]
+      "command": "markuprplus-mcp",
+      "args": []
     }
   }
 }
@@ -412,8 +407,8 @@ Fix:
 
 If your IDE can't connect to the MCP server:
 
-1. **Verify the config** -- check that `"command": "npx"` and `"args": ["--yes", "--package", "markuprplus", "markuprplus-mcp"]` are correct
-2. **Test manually** -- run `npx --yes --package markuprplus markuprplus-mcp` in a terminal. It should start silently (output goes to stderr)
+1. **Verify the config** -- check that `"command"` points to `markuprplus-mcp` (or to Node.js with the absolute path of `dist/mcp/index.mjs`)
+2. **Test manually** -- run `markuprplus-mcp` in a terminal. It should start silently (output goes to stderr)
 3. **Check Node.js version** -- `node --version` should be 20.9+
 4. **Restart your IDE** after adding or changing MCP configuration
 

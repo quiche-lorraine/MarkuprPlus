@@ -231,11 +231,11 @@ describe('TrayManager native integration', () => {
     expect(openSettings).toHaveBeenCalledOnce();
     expect(shell.openExternal).toHaveBeenNthCalledWith(
       1,
-      'https://markuprplus.com',
+      'https://github.com/quiche-lorraine/MarkuprPlus',
     );
     expect(shell.openExternal).toHaveBeenNthCalledWith(
       2,
-      'https://github.com/hashfunction/MarkuprPlus/issues/new',
+      'https://github.com/quiche-lorraine/MarkuprPlus/issues/new',
     );
     expect(app.quit).toHaveBeenCalledOnce();
   });
