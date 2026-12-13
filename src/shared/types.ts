@@ -593,6 +593,18 @@ export const IPC_CHANNELS = {
   WHISPER_HAS_TRANSCRIPTION_CAPABILITY: 'markuprx:whisper:has-transcription-capability',
 
   // ---------------------------------------------------------------------------
+  // Provider Configuration File Channels
+  // ---------------------------------------------------------------------------
+  PROVIDERS_CONFIG_GET: 'markuprx:providers:config-get',
+  PROVIDERS_CONFIG_SAVE: 'markuprx:providers:config-save',
+  PROVIDERS_CONFIG_REVEAL: 'markuprx:providers:config-reveal',
+  /** Main -> renderer: the file changed, in the app or by hand. */
+  PROVIDERS_CONFIG_CHANGED: 'markuprx:providers:config-changed',
+  PROVIDERS_SECRET_SET: 'markuprx:providers:secret-set',
+  PROVIDERS_SECRET_HAS: 'markuprx:providers:secret-has',
+  PROVIDERS_SECRET_DELETE: 'markuprx:providers:secret-delete',
+
+  // ---------------------------------------------------------------------------
   // Whisper Model Channels (Main -> Renderer)
   // ---------------------------------------------------------------------------
   WHISPER_DOWNLOAD_PROGRESS: 'markuprx:whisper:download-progress',

@@ -12,6 +12,7 @@ This guide covers all markuprx settings and how to customize them for your workf
 - [Hotkey Settings](#hotkey-settings)
 - [Advanced Settings](#advanced-settings)
 - [Configuration File](#configuration-file)
+- [Provider File](#provider-file)
 - [Reset to Defaults](#reset-to-defaults)
 
 ## Accessing Settings
@@ -289,6 +290,62 @@ markuprx stores settings in a JSON file:
 ```
 
 **Note**: Editing the config file directly is not recommended. Use the Settings UI instead.
+
+## Provider File
+
+Generic transcription and report providers, and report profiles, are described in
+`providers.json`, in the same user data directory as the settings file. The app
+creates it on first launch. You can edit it by hand: the app picks up the change
+without a restart. Changes made in the app are written back to the same file.
+
+```json
+{
+  "version": 1,
+  "transcriptionProviders": [
+    {
+      "id": "openrouter-stt",
+      "name": "OpenRouter",
+      "type": "openai-compatible",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "model": "openai/whisper-1",
+      "apiKey": { "keychain": "openrouter" }
+    }
+  ],
+  "reportProviders": [
+    {
+      "id": "eden",
+      "name": "Eden AI",
+      "type": "eden-ai",
+      "baseUrl": "https://api.edenai.run/v2",
+      "model": "openai/gpt-4o",
+      "apiKey": { "env": "EDENAI_API_KEY" }
+    }
+  ],
+  "profiles": [
+    { "id": "playtest", "name": "Playtest", "reportProvider": "eden", "language": "fr" },
+    { "id": "claude", "name": "With Claude Code", "reportProvider": "claude-cli" }
+  ]
+}
+```
+
+- `type` is `openai-compatible` (OpenRouter, OpenAI, LM Studio, any server with the
+  OpenAI API) or `eden-ai`.
+- `baseUrl` must use `https://`; `http://` is accepted only for `localhost`.
+- `id` uses lowercase letters, digits, `.`, `_` or `-`, and is unique in its list.
+- A profile's `reportProvider` is either an `id` from `reportProviders` or a built-in
+  provider such as `claude-cli`, `codex-cli`, `ollama` or `anthropic-api`.
+  `format` is `markdown` (default) or `json`; `language` defaults to `en`.
+
+**API keys are never written in this file.** `apiKey` only says where the key is:
+
+- `{ "keychain": "<name>" }`: a key saved from the app, kept in the system keychain
+  (Windows Credential Manager, Secret Service on Linux).
+- `{ "env": "<VARIABLE>" }`: an environment variable read when the provider is used.
+
+A key written in clear (`"apiKey": "sk-..."`) is refused. If the file is not valid
+JSON or does not match this format, the app keeps the last valid configuration and
+reports each problem with its location (`line 3, column 5`, or
+`reportProviders[0].apiKey`).
 
 ## Reset to Defaults
 

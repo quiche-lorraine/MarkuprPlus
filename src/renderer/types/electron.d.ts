@@ -6,6 +6,7 @@
  */
 
 import type { SessionStatus } from '../../shared/sessionStatus';
+import type { ProviderConfigSaveResult, ProviderConfigState } from '../../shared/providerConfig';
 import type {
   AppSettings,
   CaptureSource,
@@ -425,6 +426,19 @@ interface UpdatesAPI {
 /**
  * Whisper Model API
  */
+interface ProvidersAPI {
+  getConfig(): Promise<ProviderConfigState>;
+  /** Validates and writes the file; returns the problems when it is invalid. */
+  saveConfig(config: unknown): Promise<ProviderConfigSaveResult>;
+  revealConfigFile(): Promise<boolean>;
+  /** Called when the file changes, from the app or by hand. */
+  onConfigChanged(callback: (state: ProviderConfigState) => void): Unsubscribe;
+  /** Stores a key in the system keychain under a name the file can refer to. */
+  setSecret(name: string, value: string): Promise<boolean>;
+  hasSecret(name: string): Promise<boolean>;
+  deleteSecret(name: string): Promise<boolean>;
+}
+
 interface WhisperAPI {
   checkModel: () => Promise<WhisperModelCheckResult>;
   hasTranscriptionCapability: () => Promise<boolean>;
@@ -461,6 +475,7 @@ export interface MarkuprXAPI {
   popover: PopoverAPI;
   crashRecovery: CrashRecoveryAPI;
   updates: UpdatesAPI;
+  providers: ProvidersAPI;
   whisper: WhisperAPI;
   e2e?: ElectronTestAPI;
 
