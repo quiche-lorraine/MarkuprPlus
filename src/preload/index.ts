@@ -1076,6 +1076,14 @@ const markuprxApi = {
     },
 
     /**
+     * Delete a downloaded Whisper model
+     * @param model - Model name to delete
+     */
+    deleteModel: (model: string): Promise<{ success: boolean; error?: string }> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.WHISPER_DELETE_MODEL, model);
+    },
+
+    /**
      * Subscribe to download progress events
      */
     onDownloadProgress: createEventSubscriber<WhisperDownloadProgressPayload>(

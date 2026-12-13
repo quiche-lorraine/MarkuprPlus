@@ -10,6 +10,7 @@ import { SettingsSection, ToggleSetting, ApiKeyInput, DangerButton } from '../pr
 import type { ApiKeyState } from '../primitives';
 import { styles } from './settingsStyles';
 import { AnalysisProviderSelector } from './AnalysisProviderSelector';
+import { WhisperModelList } from './WhisperModelList';
 
 export const AdvancedTab: React.FC<{
   settings: AppSettings;
@@ -120,7 +121,7 @@ export const AdvancedTab: React.FC<{
           </span>
           <span style={styles.settingDescription}>
             {whisperModelStatus?.hasAnyModel
-              ? `Managed model: ${whisperModelStatus.defaultModel ?? whisperModelStatus.downloadedModels[0]}`
+              ? `Model in use: ${whisperModelStatus.defaultModel ?? whisperModelStatus.downloadedModels[0]}`
               : downloading
                 ? `Downloading ${downloadStatus?.model ?? 'tiny'}${downloadStatus?.percent != null ? ` (${downloadStatus.percent}%)` : ''}. You can keep using the app.`
                 : whisperModelStatus
@@ -144,6 +145,10 @@ export const AdvancedTab: React.FC<{
           </button>
         )}
       </div>
+      <WhisperModelList
+        value={settings.localWhisperModel}
+        onChange={(model) => onSettingChange('localWhisperModel', model)}
+      />
     </SettingsSection>
 
     <SettingsSection

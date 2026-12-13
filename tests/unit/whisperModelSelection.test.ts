@@ -104,4 +104,43 @@ describe('Whisper model selection', () => {
     expect(service.getConfig().modelPath).toBe(modelPath);
     expect(service.isModelAvailable()).toBe(true);
   });
+
+  it('uses the model chosen as default instead of the best one', async () => {
+    const directory = await createModelsDirectory();
+    await createModel(directory, 'ggml-medium.bin');
+    const basePath = await createModel(directory, 'ggml-base.bin');
+    const service = new WhisperService({ modelsDirectory: directory });
+
+    service.setPreferredModelPath(basePath);
+
+    expect(service.getActiveModelPath()).toBe(basePath);
+  });
+
+  it('falls back to the best model when the chosen default is deleted, and back again', async () => {
+    const directory = await createModelsDirectory();
+    const mediumPath = await createModel(directory, 'ggml-medium.bin');
+    const basePath = await createModel(directory, 'ggml-base.bin');
+    const service = new WhisperService({ modelsDirectory: directory });
+    service.setPreferredModelPath(basePath);
+
+    await rm(basePath);
+    service.refreshModels();
+    expect(service.getActiveModelPath()).toBe(mediumPath);
+
+    await createModel(directory, 'ggml-base.bin');
+    service.refreshModels();
+    expect(service.getActiveModelPath()).toBe(basePath);
+  });
+
+  it('returns to automatic selection when the default is cleared', async () => {
+    const directory = await createModelsDirectory();
+    const mediumPath = await createModel(directory, 'ggml-medium.bin');
+    const basePath = await createModel(directory, 'ggml-base.bin');
+    const service = new WhisperService({ modelsDirectory: directory });
+    service.setPreferredModelPath(basePath);
+
+    service.setPreferredModelPath(null);
+
+    expect(service.getActiveModelPath()).toBe(mediumPath);
+  });
 });

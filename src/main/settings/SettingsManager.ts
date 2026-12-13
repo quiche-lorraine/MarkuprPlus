@@ -24,6 +24,8 @@ import {
   ANALYSIS_PROVIDERS,
   IPC_CHANNELS,
   isValidAnalysisModelSelections,
+  LOCAL_WHISPER_MODELS,
+  isLocalWhisperModel,
   normalizeAnalysisProvider,
   type AppSettings,
   type HotkeyConfig,
@@ -142,6 +144,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   transcriptionService: 'openai',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
+  localWhisperModel: 'auto',
   enableKeywordTriggers: false,
 
   // Hotkeys
@@ -184,6 +187,7 @@ const SETTINGS_SCHEMA = {
   transcriptionService: { type: 'string', enum: ['openai'] },
   language: { type: 'string' },
   localWhisperPrompt: { type: 'string', maxLength: 2000 },
+  localWhisperModel: { type: 'string', enum: ['auto', ...LOCAL_WHISPER_MODELS] },
   enableKeywordTriggers: { type: 'boolean' },
   hotkeys: {
     type: 'object',
@@ -365,6 +369,9 @@ export class SettingsManager implements ISettingsManager {
 
       case 'transcriptionService':
         return (value as unknown as string) === 'openai';
+
+      case 'localWhisperModel':
+        return value === 'auto' || isLocalWhisperModel(value);
 
       case 'analysisProvider':
         return normalizeAnalysisProvider(value) === value;

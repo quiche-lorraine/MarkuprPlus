@@ -1,6 +1,6 @@
 import { _electron as electron, expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
-import { stat } from 'node:fs/promises';
+import { mkdir, stat, truncate, writeFile } from 'node:fs/promises';
 import { createElectronHarnessEnvironment } from '../fixtures/electronHarness';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -57,6 +57,64 @@ test('shows background model progress and download failures in Settings', async 
     });
     await expect(page.getByText('Network unavailable', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Repair local transcription', exact: true })).toBeEnabled();
+  } finally {
+    await application.close();
+    await harness.cleanup();
+  }
+});
+
+test('lists, deletes and chooses the default local Whisper model in Settings', async () => {
+  const harness = await createElectronHarnessEnvironment();
+  // Sparse files with the expected sizes stand in for downloaded models.
+  const modelsDirectory = resolve(harness.userDataDir, 'whisper-models');
+  await mkdir(modelsDirectory, { recursive: true });
+  for (const [file, size] of [['ggml-tiny.bin', 75_000_000], ['ggml-base.bin', 142_000_000]] as const) {
+    await writeFile(resolve(modelsDirectory, file), '');
+    await truncate(resolve(modelsDirectory, file), size);
+  }
+  const application = await electron.launch({ args: [root], env: harness.env });
+  try {
+    const popover = await application.firstWindow();
+    await popover.waitForLoadState('domcontentloaded');
+    await application.evaluate(({ BrowserWindow }) => {
+      BrowserWindow.getAllWindows().forEach((window) => window.show());
+    });
+    const workspacePromise = application.waitForEvent('window', {
+      predicate: (candidate) => candidate.url().includes('window=workspace'),
+      timeout: 15_000,
+    });
+    await popover.getByRole('button', { name: 'Open Workspace' }).click();
+    const page = await workspacePromise;
+    await page.waitForLoadState('domcontentloaded');
+    await page.getByRole('navigation', { name: 'Workspace' })
+      .getByRole('button', { name: 'Settings', exact: true })
+      .click();
+    await page.locator('#markuprx-settings-tab-advanced').click();
+
+    const list = page.getByRole('list', { name: 'Whisper models' });
+    const row = (model: string) => list.locator(`li[data-model="${model}"]`);
+    await expect(list.getByRole('listitem')).toHaveCount(6);
+    await expect(row('base')).toContainText('base · in use');
+    await expect(row('tiny')).toContainText('downloaded');
+    await expect(row('small').getByRole('button', { name: 'Download the small model' })).toBeVisible();
+
+    const defaultModel = page.getByRole('combobox', { name: 'Default Whisper model' });
+    await expect(defaultModel).toHaveValue('auto');
+    await defaultModel.selectOption('tiny');
+    await expect(row('tiny')).toContainText('tiny · in use');
+    await expect.poll(() => page.evaluate(() => window.markuprx.settings.get('localWhisperModel'))).toBe('tiny');
+    await expect.poll(() => page.evaluate(() => window.markuprx.whisper.checkModel()))
+      .toMatchObject({ defaultModel: 'tiny' });
+
+    await row('tiny').getByRole('button', { name: 'Delete the tiny model' }).click();
+    await row('tiny').getByRole('button', { name: 'Confirm deleting the tiny model' }).click();
+    await expect(row('tiny').getByRole('button', { name: 'Download the tiny model' })).toBeVisible();
+    await expect(page.getByText('tiny is not downloaded: the best downloaded model is used instead.')).toBeVisible();
+    await expect(row('base')).toContainText('base · in use');
+    await expect(stat(resolve(modelsDirectory, 'ggml-tiny.bin'))).rejects.toThrow();
+
+    await defaultModel.selectOption('auto');
+    await expect(page.getByText('tiny is not downloaded', { exact: false })).toHaveCount(0);
   } finally {
     await application.close();
     await harness.cleanup();

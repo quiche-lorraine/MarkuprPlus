@@ -69,6 +69,7 @@ import { persistReviewItems, savedScreenshotFiles, withSessionScreenshotPaths } 
 import { processSession as aiProcessSession } from './ai';
 import { modelDownloadManager } from './transcription/ModelDownloadManager';
 import { whisperService } from './transcription/WhisperService';
+import { applyLocalWhisperModelSetting } from './transcription/whisperModelPreference';
 import { errorHandler } from './ErrorHandler';
 import { crashRecovery, type RecoverableFeedbackItem } from './CrashRecovery';
 import {
@@ -1952,9 +1953,13 @@ app.whenReady().then(async () => {
   }
   const localWhisperPrompt = settingsManager.get('localWhisperPrompt');
   whisperService.setInitialPrompt(localWhisperPrompt);
+  applyLocalWhisperModelSetting(settingsManager.get('localWhisperModel'));
   settingsManager.onChange((key, value) => {
     if (key === 'localWhisperPrompt' && typeof value === 'string') {
       whisperService.setInitialPrompt(value);
+    }
+    if (key === 'localWhisperModel') {
+      applyLocalWhisperModelSetting(value);
     }
   });
   console.log('[Main] Settings loaded');

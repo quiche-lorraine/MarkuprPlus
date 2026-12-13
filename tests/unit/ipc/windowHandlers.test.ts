@@ -39,6 +39,9 @@ vi.mock('../../../src/main/transcription/ModelDownloadManager', () => ({
     getDefaultModel: vi.fn(() => 'tiny'),
     getModelInfo: vi.fn(() => ({ sizeMB: 75 })),
     getDownloadStatus: vi.fn(() => null),
+    getModelPath: vi.fn((model: string) => `/models/${model}.bin`),
+    isDownloading: vi.fn(() => false),
+    deleteModel: vi.fn(),
     getAvailableModels: vi.fn(() => [
       { name: 'tiny', filename: 'tiny.bin', sizeMB: 75, ramRequired: '1GB', quality: 'basic' },
     ]),
@@ -51,7 +54,7 @@ vi.mock('../../../src/main/transcription/ModelDownloadManager', () => ({
 }));
 
 vi.mock('../../../src/main/transcription/WhisperService', () => ({
-  whisperService: { setModelPath: vi.fn() },
+  whisperService: { setModelPath: vi.fn(), refreshModels: vi.fn(), getActiveModelPath: vi.fn(() => '') },
 }));
 
 vi.mock('../../../src/main/windows', () => ({

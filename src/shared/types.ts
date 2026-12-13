@@ -272,6 +272,8 @@ export interface AppSettings {
   language: string;
   /** Local Whisper vocabulary/style hint. Empty disables the hint. */
   localWhisperPrompt: string;
+  /** Default local Whisper model; 'auto' uses the best downloaded model. */
+  localWhisperModel: LocalWhisperModelSetting;
   enableKeywordTriggers: boolean;
 
   // Hotkeys
@@ -343,6 +345,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   transcriptionService: 'openai',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
+  localWhisperModel: 'auto',
   enableKeywordTriggers: false,
 
   // Hotkeys
@@ -585,6 +588,7 @@ export const IPC_CHANNELS = {
   WHISPER_CHECK_MODEL: 'markuprx:whisper:check-model',
   WHISPER_DOWNLOAD_MODEL: 'markuprx:whisper:download-model',
   WHISPER_CANCEL_DOWNLOAD: 'markuprx:whisper:cancel-download',
+  WHISPER_DELETE_MODEL: 'markuprx:whisper:delete-model',
   WHISPER_GET_AVAILABLE_MODELS: 'markuprx:whisper:get-available-models',
   WHISPER_HAS_TRANSCRIPTION_CAPABILITY: 'markuprx:whisper:has-transcription-capability',
 
@@ -862,6 +866,10 @@ export interface WhisperModelInfoPayload {
   ramRequired: string;
   quality: string;
   isDownloaded: boolean;
+  /** Model used when a transcription does not name one. */
+  isActive?: boolean;
+  isDownloading?: boolean;
+  downloadPercent?: number | null;
 }
 
 /**
@@ -872,6 +880,15 @@ export interface WhisperModelDownloadStatus {
   isDownloading: boolean;
   percent: number | null;
   error: string | null;
+}
+
+/** Local Whisper models the app can download, from fastest to most accurate. */
+export const LOCAL_WHISPER_MODELS = ['tiny', 'base', 'small', 'medium', 'large-turbo', 'large'] as const;
+export type LocalWhisperModel = (typeof LOCAL_WHISPER_MODELS)[number];
+export type LocalWhisperModelSetting = 'auto' | LocalWhisperModel;
+
+export function isLocalWhisperModel(value: unknown): value is LocalWhisperModel {
+  return typeof value === 'string' && (LOCAL_WHISPER_MODELS as readonly string[]).includes(value);
 }
 
 export interface WhisperModelCheckResult {
