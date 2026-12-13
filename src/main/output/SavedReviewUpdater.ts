@@ -16,6 +16,7 @@ import type {
   ReviewFeedbackCategory,
   ReviewFeedbackItem,
   ReviewFeedbackSeverity,
+  RetranscriptionRecord,
   ReviewSession,
   SaveResult,
 } from '../../shared/types';
@@ -208,8 +209,13 @@ function extractTopLevelSection(markdown: string, heading: string): string | und
   return lines.slice(start, end).join('\n').trim();
 }
 
-function appendPreservedSections(generated: string, previous: string): string {
+function appendPreservedSections(
+  generated: string,
+  previous: string,
+  dropped: ReadonlySet<string> = new Set(),
+): string {
   const sections = PRESERVED_REPORT_HEADINGS
+    .filter((heading) => !dropped.has(heading))
     .map((heading) => extractTopLevelSection(previous, heading))
     .filter((section): section is string => Boolean(section));
   if (sections.length === 0) return generated.replace(/\n*$/, '\n');
@@ -226,11 +232,21 @@ async function atomicWrite(path: string, content: string): Promise<void> {
   }
 }
 
+export interface SavedReviewUpdateOptions {
+  /**
+   * The items come from a new transcription, not from the editor: marked
+   * issues are kept as saved, the editor's reviewedAt mark is cleared, the
+   * record is kept and the old transcription error section is dropped.
+   */
+  retranscription?: RetranscriptionRecord;
+}
+
 /** Persist Review Editor changes into the existing, identity-matched report. */
 export async function updateSavedReviewSession(
   input: ReviewSession,
   sessionDir: string,
   outputRoot: string,
+  options: SavedReviewUpdateOptions = {},
 ): Promise<SaveResult> {
   const sanitized = sanitizeReviewSession(input);
   const requestedReportPath = join(resolve(sessionDir), 'feedback-report.md');
@@ -277,7 +293,7 @@ export async function updateSavedReviewSession(
   );
   const markedIssues = structuredClone(metadata.markedIssues ?? []).map((issue) => {
     const reviewed = markedReviewItems.get(issue.id);
-    if (!reviewed) return issue;
+    if (!reviewed || options.retranscription) return issue;
     return {
       ...issue,
       comment: reviewed.transcription,
@@ -301,7 +317,11 @@ export async function updateSavedReviewSession(
       || 'Feedback Session',
     screenshotDir: './screenshots',
   });
-  const report = appendPreservedSections(generated.content, previousReport);
+  const report = appendPreservedSections(
+    generated.content,
+    previousReport,
+    new Set(options.retranscription ? ['Transcription Error'] : []),
+  );
   const markedScreenshotCount = markedIssues
     .filter((issue) => Boolean(issue.screenshotPath)).length;
   const reviewScreenshotCount = ordinaryFeedbackItems
@@ -322,6 +342,10 @@ export async function updateSavedReviewSession(
     reviewFeedbackItems: sanitized.feedbackItems,
     reviewedAt: new Date().toISOString(),
   };
+  if (options.retranscription) {
+    delete nextMetadata.reviewedAt;
+    nextMetadata.retranscription = { ...options.retranscription };
+  }
   const summary = [
     '# Quick Summary',
     '',

@@ -214,6 +214,23 @@ After stopping:
 3. Edit or delete items as needed
 4. Click **Copy to Clipboard** or choose an export format
 
+### Transcribe a Session Again
+
+In the workspace window, open a session from **Sessions**. The **Transcription**
+section at the top of the report transcribes the recorded audio again:
+
+1. Choose an engine: a downloaded local Whisper model, or a transcription
+   provider from `providers.json` (see [Configuration](CONFIGURATION.md#provider-file))
+2. Click **Transcribe Again**
+
+The feedback items and the report are rebuilt from the new transcript.
+Screenshots move to the closest new item, and marked issues stay as they are.
+If you edited the session, the app asks before replacing your edits. If the
+transcription fails or finds no speech, the session is left unchanged.
+
+Sessions saved before the workspace kept their feedback items, and sessions
+without recorded audio, cannot be transcribed again.
+
 ### Step 7: Use Your Feedback
 
 Paste the copied feedback into your AI assistant:

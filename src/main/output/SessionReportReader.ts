@@ -4,8 +4,9 @@
 
 import * as fs from 'fs/promises';
 import { join, resolve, sep } from 'path';
-import type { SessionReportContent } from '../../shared/types';
+import type { RetranscriptionRecord, SessionReportContent } from '../../shared/types';
 import { readSavedReviewSession } from './SavedReviewStore';
+import { findSessionAudio } from './SessionRetranscriber';
 
 export const SESSION_REPORT_FILE = 'feedback-report.md';
 const SCREENSHOT_PATTERN = /\.(png|jpe?g|webp)$/i;
@@ -30,6 +31,29 @@ async function listScreenshots(sessionFolder: string): Promise<string[]> {
   }
 }
 
+interface ReportMetadata {
+  reviewedAt: string | null;
+  retranscription: RetranscriptionRecord | null;
+}
+
+async function readReportMetadata(sessionFolder: string): Promise<ReportMetadata> {
+  try {
+    const metadata = JSON.parse(await fs.readFile(join(sessionFolder, 'metadata.json'), 'utf-8')) as {
+      reviewedAt?: unknown;
+      retranscription?: { engine?: unknown; at?: unknown };
+    };
+    const record = metadata.retranscription;
+    return {
+      reviewedAt: typeof metadata.reviewedAt === 'string' ? metadata.reviewedAt : null,
+      retranscription: record && typeof record.engine === 'string' && typeof record.at === 'string'
+        ? { engine: record.engine, at: record.at }
+        : null,
+    };
+  } catch {
+    return { reviewedAt: null, retranscription: null };
+  }
+}
+
 /**
  * Reads a session's report and screenshot list. Refuses folders outside the
  * output directory, so the renderer cannot read arbitrary files.
@@ -51,12 +75,21 @@ export async function readSessionReport(
     markdown = null;
   }
 
+  const [screenshots, review, metadata, audio] = await Promise.all([
+    listScreenshots(sessionFolder),
+    readSavedReviewSession(sessionFolder),
+    readReportMetadata(sessionFolder),
+    findSessionAudio(sessionFolder),
+  ]);
   return {
     id,
     folder: sessionFolder,
     reportPath,
     markdown,
-    screenshots: await listScreenshots(sessionFolder),
-    review: await readSavedReviewSession(sessionFolder),
+    screenshots,
+    review,
+    reviewedAt: metadata.reviewedAt,
+    hasAudio: audio !== null,
+    retranscription: metadata.retranscription,
   };
 }

@@ -437,3 +437,69 @@ html[data-theme='light'] {
   font-size: 12px;
   color: var(--ws-text-muted);
 }
+
+/* Transcribe a session again */
+.ws-retranscribe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ws-retranscribe__engine {
+  min-width: 220px;
+  max-width: 100%;
+}
+
+.ws-retranscribe__last {
+  margin-bottom: 8px;
+}
+
+.ws-retranscribe__status {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.ws-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.ws-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.ws-dialog {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 20px;
+  border-radius: 12px;
+  border: 1px solid var(--ws-border);
+  background: var(--ws-surface);
+  color: var(--ws-text);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+}
+
+.ws-dialog__title {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ws-dialog__message {
+  color: var(--ws-text-secondary);
+  line-height: 1.5;
+}
+
+.ws-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}

@@ -38,7 +38,27 @@ describe('SessionReportReader', () => {
         join(session, 'screenshots', 'shot-2.png'),
       ],
       review: null,
+      reviewedAt: null,
+      hasAudio: false,
+      retranscription: null,
     });
+  });
+
+  it('reports the edit date, the audio file and the last retranscription', async () => {
+    const session = join(outputDir, 'session-edited');
+    await fs.mkdir(session);
+    await fs.writeFile(join(session, 'session-audio.webm'), 'audio');
+    await fs.writeFile(join(session, 'metadata.json'), JSON.stringify({
+      sessionId: 'edited',
+      reviewedAt: '2026-12-01T10:00:00.000Z',
+      retranscription: { engine: 'Local Whisper (small)', at: '2026-12-02T10:00:00.000Z' },
+    }));
+
+    const content = await readSessionReport('edited', session, outputDir);
+
+    expect(content.reviewedAt).toBe('2026-12-01T10:00:00.000Z');
+    expect(content.hasAudio).toBe(true);
+    expect(content.retranscription).toEqual({ engine: 'Local Whisper (small)', at: '2026-12-02T10:00:00.000Z' });
   });
 
   it('returns a null report and no screenshots when the files are missing', async () => {
