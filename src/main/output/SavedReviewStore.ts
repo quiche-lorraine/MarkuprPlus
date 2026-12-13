@@ -75,6 +75,24 @@ async function storableScreenshot(
 }
 
 /**
+ * Review session whose screenshot paths are absolute: marked issues keep their
+ * file relative to the session folder, which a window cannot load as is.
+ */
+export function withSessionScreenshotPaths(sessionDir: string, review: ReviewSession): ReviewSession {
+  return {
+    ...review,
+    feedbackItems: review.feedbackItems.map((item) => ({
+      ...item,
+      screenshots: item.screenshots.map((shot) => (
+        shot.imagePath && !isAbsolute(shot.imagePath)
+          ? { ...shot, imagePath: join(sessionDir, shot.imagePath) }
+          : shot
+      )),
+    })),
+  };
+}
+
+/**
  * Writes the review items of a freshly processed session into metadata.json.
  * Leaves items already there untouched, so edits made in the review editor
  * are never replaced.

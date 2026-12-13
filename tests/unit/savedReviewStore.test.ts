@@ -6,6 +6,7 @@ import {
   persistReviewItems,
   readSavedReviewSession,
   savedScreenshotFiles,
+  withSessionScreenshotPaths,
 } from '../../src/main/output/SavedReviewStore';
 import type { ReviewSession } from '../../src/shared/types';
 
@@ -119,5 +120,23 @@ describe('SavedReviewStore', () => {
   it('reads nothing for a session saved before review items were kept', async () => {
     await expect(readSavedReviewSession(sessionDir)).resolves.toBeNull();
     await expect(readSavedReviewSession(join(sessionDir, 'missing'))).resolves.toBeNull();
+  });
+
+  it('makes screenshot paths absolute for windows that load them', () => {
+    const resolved = withSessionScreenshotPaths('/sessions/one', review({
+      feedbackItems: [
+        ...review().feedbackItems,
+        {
+          id: 'item-2',
+          transcription: 'Already absolute.',
+          timestamp: 4_000,
+          reviewItemKind: 'feedback',
+          screenshots: [{ id: 'shot-2', timestamp: 4_000, imagePath: '/elsewhere/shot.png', width: 10, height: 10 }],
+        },
+      ],
+    }));
+    const paths = resolved.feedbackItems.map((item) => item.screenshots[0].imagePath);
+    expect(paths).toEqual(['', join('/sessions/one', 'screenshots/marked-issue-001.png'), '/elsewhere/shot.png']);
+    expect(resolved.feedbackItems[0].screenshots[0].base64).toBe('AAAA');
   });
 });
