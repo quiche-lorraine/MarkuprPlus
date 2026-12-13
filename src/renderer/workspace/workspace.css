@@ -451,8 +451,13 @@ html[data-theme='light'] {
   max-width: 100%;
 }
 
-.ws-retranscribe__last {
+.ws-retranscribe__last,
+.ws-regenerate__last {
   margin-bottom: 8px;
+}
+
+.ws-regenerate .ws-retranscribe__engine {
+  min-width: 160px;
 }
 
 .ws-retranscribe__status {

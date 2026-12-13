@@ -63,6 +63,8 @@ import {
   type AgentExportResult,
   type RetranscriptionEngine,
   type RetranscriptionResult,
+  type ReportRegenerationRequest,
+  type ReportRegenerationResult,
   type ReviewExportOptions,
   type ReviewExportResult,
 } from '../shared/types';
@@ -827,6 +829,13 @@ const markuprxApi = {
      */
     retranscribeSession: (sessionId: string, engine: RetranscriptionEngine): Promise<RetranscriptionResult> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_RETRANSCRIBE_SESSION, sessionId, engine);
+    },
+
+    regenerateReport: (
+      sessionId: string,
+      request: ReportRegenerationRequest,
+    ): Promise<ReportRegenerationResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT, sessionId, request);
     },
 
     /**

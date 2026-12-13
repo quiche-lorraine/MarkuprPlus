@@ -39,6 +39,7 @@ export {
 export {
   ANALYSIS_JSON_SCHEMA,
   ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
 } from './analysisContract';

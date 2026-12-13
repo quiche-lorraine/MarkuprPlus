@@ -24,7 +24,7 @@ import { resolveApiKeyReference, type ProviderSecretStorage } from '../../provid
 import { edenAiBase } from '../../transcription/cloudTranscription';
 import {
   ANALYSIS_JSON_SCHEMA,
-  ANALYSIS_SYSTEM_PROMPT,
+  analysisSystemPrompt,
   buildTranscriptText,
   parseAnalysisResult,
 } from '../analysisContract';
@@ -154,7 +154,7 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
       temperature: 0.2,
       stream: false,
       messages: [
-        { role: 'system', content: ANALYSIS_SYSTEM_PROMPT },
+        { role: 'system', content: analysisSystemPrompt(session) },
         { role: 'user', content: buildUserPrompt(session) },
       ],
     };

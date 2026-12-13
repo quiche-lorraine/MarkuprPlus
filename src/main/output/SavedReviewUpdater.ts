@@ -180,7 +180,7 @@ export function sanitizeReviewSession(input: ReviewSession): ReviewSession {
   };
 }
 
-async function assertContainedSessionDirectory(
+export async function assertContainedSessionDirectory(
   sessionDir: string,
   outputRoot: string,
 ): Promise<string> {
@@ -209,7 +209,7 @@ function extractTopLevelSection(markdown: string, heading: string): string | und
   return lines.slice(start, end).join('\n').trim();
 }
 
-function appendPreservedSections(
+export function appendPreservedSections(
   generated: string,
   previous: string,
   dropped: ReadonlySet<string> = new Set(),
@@ -222,7 +222,7 @@ function appendPreservedSections(
   return `${generated.trimEnd()}\n\n${sections.join('\n\n')}\n`;
 }
 
-async function atomicWrite(path: string, content: string): Promise<void> {
+export async function atomicWrite(path: string, content: string): Promise<void> {
   const temporaryPath = `${path}.review-${process.pid}-${Date.now()}.tmp`;
   try {
     await writeFile(temporaryPath, content, 'utf8');

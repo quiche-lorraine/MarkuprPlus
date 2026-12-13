@@ -8,10 +8,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import type { SessionReportContent, WhisperModelInfoPayload } from '../../shared/types';
-import {
-  isTopmostContainedDialog,
-  useContainedDialogFocus,
-} from '../hooks/useContainedDialogFocus';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   defaultRetranscriptionValue,
   retranscriptionOptions,
@@ -23,48 +20,6 @@ export interface RetranscribeSectionProps {
   report: SessionReportContent;
   /** Called after the session was transcribed again, to reload it. */
   onDone: () => void;
-}
-
-function ReplaceEditsDialog({ onConfirm, onCancel }: { onConfirm: () => void; onCancel: () => void }) {
-  const dialogRef = useContainedDialogFocus<HTMLDivElement>(true);
-
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && dialogRef.current && isTopmostContainedDialog(dialogRef.current)) {
-        event.preventDefault();
-        onCancel();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCancel, dialogRef]);
-
-  return (
-    <div className="ws-dialog-layer">
-      <div className="ws-dialog-backdrop" onClick={onCancel} />
-      <div
-        ref={dialogRef}
-        className="ws-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ws-retranscribe-title"
-        aria-describedby="ws-retranscribe-message"
-        tabIndex={-1}
-      >
-        <h3 id="ws-retranscribe-title" className="ws-dialog__title">Replace your edits?</h3>
-        <p id="ws-retranscribe-message" className="ws-dialog__message">
-          This session was edited in the editor. Transcribing it again rebuilds its feedback
-          items from the audio and replaces those edits. Marked issues and screenshots are kept.
-        </p>
-        <div className="ws-dialog__actions">
-          <button type="button" className="ws-btn" onClick={onCancel}>Cancel</button>
-          <button type="button" className="ws-btn ws-btn--primary" onClick={onConfirm}>
-            Replace and Transcribe
-          </button>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeSectionProps): React.ReactElement {
@@ -183,7 +138,14 @@ export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeS
         </p>
       )}
       {confirming && (
-        <ReplaceEditsDialog onConfirm={() => { void run(); }} onCancel={() => setConfirming(false)} />
+        <ConfirmDialog
+          title="Replace your edits?"
+          message={'This session was edited in the editor. Transcribing it again rebuilds its feedback '
+            + 'items from the audio and replaces those edits. Marked issues and screenshots are kept.'}
+          confirmLabel="Replace and Transcribe"
+          onConfirm={() => { void run(); }}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </section>
   );
