@@ -204,11 +204,11 @@ All main/renderer communication goes through the preload script. See `src/shared
 ## CI/CD
 
 GitHub Actions workflows in `.github/workflows/`:
-- **ci.yml** -- Runs on every push/PR: lint, typecheck, tests
-- **release.yml** -- Triggered on version tags: builds and publishes desktop app to GitHub Releases
-- **nightly.yml** -- Nightly builds for testing
+- **ci.yml** -- Runs on pull requests to main and on pushes to main: lint, typecheck, tests, Electron UI tests, Windows and Linux packages
+- **release.yml** -- Triggered on version tags: builds Windows and Linux installers plus the CLI/MCP companion and publishes them to GitHub Releases
+- **nightly.yml** -- Nightly Windows and Linux builds for testing
 
-Releases are published to GitHub Releases via electron-builder. The app is code-signed and notarized for macOS (see `scripts/notarize.cjs`).
+MarkuprPlus is distributed for Windows and Linux only; no workflow uses a macOS runner. Releases are published to GitHub Releases via electron-builder.
 
 ## Configuration
 

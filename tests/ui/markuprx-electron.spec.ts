@@ -33,9 +33,17 @@ const publicScreenshotNames = [
   'onboarding.png',
 ] as const;
 const updatePublicScreenshots = process.env.MARKUPRPLUS_UPDATE_PUBLIC_SCREENSHOTS === '1';
-// Hosted macOS runners can rasterize the same Electron surface with small
-// antialiasing differences. Structural layout/a11y assertions remain exact.
+// The README screenshots are captured on Linux inside the pinned Playwright
+// container that CI uses, so local and CI renders share the same fonts.
+const publicScreenshotPlatform: NodeJS.Platform = 'linux';
+// Runners can rasterize the same Electron surface with small antialiasing
+// differences. Structural layout/a11y assertions remain exact.
 const PUBLIC_SCREENSHOT_MAX_DIFF_PIXEL_RATIO = 0.01;
+
+/** The HUD names the platform's annotation modifier: ⌘ on macOS, Ctrl elsewhere. */
+function annotationHoldPattern(): RegExp {
+  return process.platform === 'darwin' ? /Hold ⌘ and drag to mark/ : /Hold Ctrl and drag to mark/;
+}
 
 function pinPublicScreenshotEnvironment(harness: ElectronHarnessEnvironment): void {
   Object.assign(harness.env, {
@@ -1181,7 +1189,7 @@ async function expectPublicPortraitScreenshot(
   });
 
   if (updatePublicScreenshots) {
-    expect(process.platform).toBe('darwin');
+    expect(process.platform).toBe(publicScreenshotPlatform);
     await mkdir(publicScreenshotRoot, { recursive: true });
     await writeFile(join(publicScreenshotRoot, publicFilename), screenshot);
   }
@@ -1190,7 +1198,7 @@ async function expectPublicPortraitScreenshot(
   await writeFile(join(publicScreenshotProofRoot, `${publicFilename}.actual.png`), screenshot);
   const actualPixels = await pngPixelDigest(screenshot);
 
-  if (process.platform === 'darwin') {
+  if (process.platform === publicScreenshotPlatform) {
     const expectedPublic = await readFile(join(publicScreenshotRoot, publicFilename));
     expectPerceptuallyEquivalentPng(screenshot, expectedPublic);
   } else {
@@ -3280,7 +3288,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await selectDeterministicWindow(application, window);
 
     await expect(window.getByRole('status', { name: 'Recording in progress' })).toBeVisible();
-    await expect(window.getByText(/Hold ⌘ and drag to mark/)).toBeVisible();
+    await expect(window.getByText(annotationHoldPattern())).toBeVisible();
   });
 
   test('supports selector keyboard modes and cancellation without starting a session', async () => {
@@ -3560,7 +3568,7 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await mainWindow.evaluate(() => window.markuprx.e2e?.setInputAvailable(true)))
       .toEqual({ success: true });
     await expect(drawButton).toBeHidden();
-    await expect(mainWindow.getByText(/Hold ⌘ and drag to mark/)).toBeVisible();
+    await expect(mainWindow.getByText(annotationHoldPattern())).toBeVisible();
     await expect(mainWindow.getByText('+1', { exact: true })).toBeHidden();
     expect(await seriousAccessibilityViolations(mainWindow)).toEqual([]);
     expect(await seriousAccessibilityViolations(annotation)).toEqual([]);

@@ -40,6 +40,13 @@ describe('PopoverManager', () => {
       workArea: WORK_AREA,
       scaleFactor: 2,
     }));
+    (screen as unknown as Record<string, unknown>).getCursorScreenPoint = vi.fn(() => ({ x: 1400, y: 10 }));
+    (screen as unknown as Record<string, unknown>).getDisplayNearestPoint = vi.fn(() => ({
+      id: 1,
+      bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+      workArea: WORK_AREA,
+      scaleFactor: 2,
+    }));
   });
 
   it('anchors the window under the tray at creation time', () => {
@@ -74,5 +81,35 @@ describe('PopoverManager', () => {
 
     expect(window.setPosition).toHaveBeenCalledTimes(1);
     expect(window.show).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['linux', true],
+    ['win32', false],
+    ['darwin', false],
+  ])('applies a new state size to the fixed-size window on %s', (platform, unlocks) => {
+    const originalPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+    Object.defineProperty(process, 'platform', { value: platform });
+    try {
+      const manager = new PopoverManager({ width: 460, height: 680, tray: createTray() });
+      const window = manager.create();
+      const calls: string[] = [];
+      vi.mocked(window.setResizable).mockImplementation((value: boolean) => {
+        calls.push(`resizable:${value}`);
+      });
+      vi.mocked(window.setSize).mockImplementation((width: number, height: number) => {
+        calls.push(`size:${width}x${height}`);
+      });
+
+      manager.resizeToState('recording');
+
+      // GTK ignores setSize on a non-resizable window, so Linux unlocks it
+      // around the call and locks it again.
+      expect(calls).toEqual(unlocks
+        ? ['resizable:true', 'size:316x90', 'resizable:false']
+        : ['size:316x90']);
+    } finally {
+      if (originalPlatform) Object.defineProperty(process, 'platform', originalPlatform);
+    }
   });
 });

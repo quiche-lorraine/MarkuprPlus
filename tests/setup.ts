@@ -51,6 +51,8 @@ vi.mock('electron', () => ({
     focus: vi.fn(),
     blur: vi.fn(),
     setSize: vi.fn(),
+    isResizable: vi.fn(() => false),
+    setResizable: vi.fn(),
     setPosition: vi.fn(),
     getBounds: vi.fn(() => ({
       x: 0,

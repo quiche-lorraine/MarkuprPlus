@@ -1,14 +1,15 @@
 # =============================================================================
 # markuprx CI Pipeline
 # =============================================================================
-# Runs on every pushed commit and every pull request targeting main
-# Matrix build for macOS and Windows with comprehensive validation
+# Runs on every push to main and on every pull request targeting main,
+# so a commit on a pull request branch runs once (not once per trigger).
 # =============================================================================
 
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -27,6 +28,7 @@ jobs:
   validate:
     name: Lint & Type Check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -61,6 +63,7 @@ jobs:
   test:
     name: Test Suite
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: validate
     permissions:
       contents: write
@@ -124,9 +127,19 @@ jobs:
   # Real Electron UI & Media Pipeline
   # ===========================================================================
   electron-ui:
-    name: Electron UI (macOS)
-    runs-on: macos-latest
+    name: Electron UI (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: validate
+    # Pinned Playwright image (keep it on the @playwright/test version): the
+    # README screenshots and the Linux snapshots are captured in this same
+    # image, so fonts and rendering match. pwuser shares the runner's uid 1001
+    # so Electron keeps its sandbox and can write the checkout.
+    container:
+      image: mcr.microsoft.com/playwright:v1.62.1-noble
+      options: --ipc=host --user 1001
+    env:
+      HOME: /tmp/electron-ui-home
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -146,7 +159,7 @@ jobs:
         run: npm run build:desktop
 
       - name: Run real Electron UI tests
-        run: npm run test:ui-electron
+        run: xvfb-run --auto-servernum npm run test:ui-electron
 
       - name: Upload Electron UI diagnostics
         if: failure()
@@ -160,20 +173,18 @@ jobs:
           retention-days: 7
 
   # ===========================================================================
-  # Build Matrix (macOS & Windows)
+  # Build Matrix (Windows & Linux)
   # ===========================================================================
   build:
     name: Build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     needs: validate
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
         include:
-          - os: macos-latest
-            artifact-name: markuprx-macos
-            build-path: release/*.dmg
           - os: windows-latest
             artifact-name: markuprx-windows
             build-path: release/*.exe
@@ -203,7 +214,6 @@ jobs:
         uses: actions/cache@v5
         with:
           path: |
-            ~/Library/Caches/electron
             ~/AppData/Local/electron/Cache
             ~/.cache/electron
           key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
@@ -217,9 +227,7 @@ jobs:
       - name: Package application (unsigned)
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
-            CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --publish never --config electron-builder.yml
-          elif [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+          if [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
             npx electron-builder --linux --publish never --config electron-builder.yml
           else
             npx electron-builder --win --publish never --config electron-builder.yml
@@ -228,7 +236,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: false
           # electron-builder otherwise hard-links app files on CI. The next
           # architecture rebuild can then overwrite native modules already
-          # copied into the first macOS package.
+          # copied into the first package.
           USE_HARD_LINKS: 'false'
 
       - name: Verify packaged native runtime
@@ -248,8 +256,6 @@ jobs:
         with:
           name: ${{ matrix.artifact-name }}
           path: |
-            release/*.dmg
-            release/*.zip
             release/*.exe
             release/*.msi
             release/*.AppImage
@@ -263,6 +269,7 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [validate, test, electron-ui, build]
     if: always()
     steps:

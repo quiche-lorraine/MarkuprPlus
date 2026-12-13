@@ -138,11 +138,10 @@ Everything for the session goes in one folder: the report, the screenshots, the 
 
 ## Quick Start
 
-### Windows and macOS desktop app (recommended)
+### Windows and Linux desktop app (recommended)
 
-Download from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest). Choose the **Windows installer (`.exe`)** or the **macOS disk image (`.dmg`)** for Apple Silicon or Intel.
+Download from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest). Choose the **Windows installer (`.exe`)**, or for Linux the **AppImage** or the **Debian/Ubuntu package (`.deb`)**.
 
-> **macOS install note:** Direct downloads from GitHub Releases are signed, notarized, and stapled. If Gatekeeper rejects an artifact, open an [issue](https://github.com/quiche-lorraine/MarkuprPlus/issues) so the release can be investigated.
 
 1. Press `Cmd+Shift+F` (macOS) or `Ctrl+Shift+F` (Windows) and click the window you want.
 2. Narrate what you see. Hold `Cmd` / `Ctrl` and drag to mark the live screen.

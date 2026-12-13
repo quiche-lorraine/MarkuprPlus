@@ -36,10 +36,12 @@ const triggers = workflow.on;
 if (!triggers || typeof triggers !== 'object' || !hasOwn(triggers, 'push')) {
   violations.push('workflow: missing push trigger');
 } else {
-  const push = triggers.push;
-  if (push && typeof push === 'object'
-    && (hasOwn(push, 'branches') || hasOwn(push, 'branches-ignore'))) {
-    violations.push('workflow: push trigger must cover every branch');
+  // Pull request branches run through the pull_request trigger only, so a
+  // commit is not checked twice; pushes run CI on main.
+  const branches = triggers.push?.branches;
+  if (!Array.isArray(branches) || branches.length !== 1 || branches[0] !== 'main'
+    || hasOwn(triggers.push, 'branches-ignore')) {
+    violations.push('workflow: push trigger must target main only');
   }
 }
 
@@ -56,13 +58,19 @@ if (workflow.concurrency?.group !== 'ci-${{ github.sha }}'
   violations.push('workflow: every commit must retain a non-cancelled CI run');
 }
 
+for (const [jobName, job] of Object.entries(workflow.jobs || {})) {
+  if (!Number.isInteger(job?.['timeout-minutes']) || job['timeout-minutes'] <= 0) {
+    violations.push(`${jobName}: missing timeout-minutes`);
+  }
+}
+
 requireCommand('validate', 'npm run verify:brand');
 requireCommand('validate', 'npm run lint');
 requireCommand('validate', 'npm run typecheck');
 requireCommand('validate', 'npm audit --omit=dev --audit-level=high');
 requireCommand('test', 'npm run test:ci');
 requireCommand('electron-ui', 'npm run build:desktop');
-requireCommand('electron-ui', 'npm run test:ui-electron');
+requireCommand('electron-ui', 'xvfb-run --auto-servernum npm run test:ui-electron');
 requireCommand('build', 'npm run build');
 requireCommand('build', 'npm run verify:package');
 requireCommand('build', 'npm run test:package-smoke');
@@ -86,10 +94,26 @@ if (nodeModulesCache) {
 }
 
 const buildOperatingSystems = workflow.jobs?.build?.strategy?.matrix?.os;
-for (const operatingSystem of ['macos-latest', 'windows-latest', 'ubuntu-latest']) {
+for (const operatingSystem of ['windows-latest', 'ubuntu-latest']) {
   if (!Array.isArray(buildOperatingSystems) || !buildOperatingSystems.includes(operatingSystem)) {
     violations.push(`build: missing ${operatingSystem} matrix entry`);
   }
+}
+
+// MarkuprPlus is distributed for Windows and Linux only (ADR 3).
+for (const [jobName, job] of Object.entries(workflow.jobs || {})) {
+  const runners = [job?.['runs-on'], ...(job?.strategy?.matrix?.os || [])].map(String);
+  if (runners.some((runner) => runner.startsWith('macos'))) {
+    violations.push(`${jobName}: macOS runners are not used`);
+  }
+}
+
+// Linux UI snapshots and README screenshots are captured in the Playwright
+// image matching the installed @playwright/test version.
+const playwrightVersion = JSON.parse(readFileSync('node_modules/@playwright/test/package.json', 'utf8')).version;
+const electronUiImage = workflow.jobs?.['electron-ui']?.container?.image;
+if (electronUiImage !== `mcr.microsoft.com/playwright:v${playwrightVersion}-noble`) {
+  violations.push(`electron-ui: container image must be mcr.microsoft.com/playwright:v${playwrightVersion}-noble`);
 }
 
 const summaryDependencies = workflow.jobs?.['ci-success']?.needs;

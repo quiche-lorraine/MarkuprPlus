@@ -4,7 +4,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 describe('continuous integration workflow', () => {
-  it('accepts the repository workflow when every pushed commit runs the required checks', () => {
+  it('accepts the repository workflow: required checks run once per pull request commit and on main', () => {
     const result = spawnSync(process.execPath, ['scripts/verify-ci.mjs'], {
       cwd: process.cwd(),
       encoding: 'utf8',
