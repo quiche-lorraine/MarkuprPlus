@@ -17,7 +17,6 @@
  */
 
 import Store from 'electron-store';
-import * as keytar from 'keytar';
 import { app, BrowserWindow, ipcMain, safeStorage } from 'electron';
 import { join } from 'path';
 import { chmod } from 'fs/promises';
@@ -37,6 +36,25 @@ import { isElectronTestHarnessAllowed } from '../e2e/ElectronTestHarness';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import { DEFAULT_WHISPER_INITIAL_PROMPT } from '../../shared/whisperPrompt';
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGES, isUiLanguage } from '../../shared/uiLanguage';
+
+type KeytarModule = Pick<typeof import('keytar'), 'getPassword' | 'setPassword' | 'deletePassword'>;
+
+let keytarLoad: Promise<KeytarModule> | null = null;
+
+/**
+ * Loads keytar on first use. Its native addon links against libsecret on
+ * Linux; a static import would crash the main process at startup when that
+ * library is missing. Loading it lazily turns a missing library into a normal
+ * keytar error, which the callers below already handle with the encrypted
+ * fallback.
+ */
+function loadKeytar(): Promise<KeytarModule> {
+  keytarLoad ??= import('keytar').then((module) => {
+    const candidate = module as KeytarModule & { default?: KeytarModule };
+    return typeof candidate.getPassword === 'function' ? candidate : (candidate.default as KeytarModule);
+  });
+  return keytarLoad;
+}
 
 
 // AppSettings is imported from '../../shared/types' (single source of truth)
@@ -483,20 +501,20 @@ export class SettingsManager implements ISettingsManager {
       return this.getFallbackApiKey(service) || this.getInsecureApiKey(service);
     }
     try {
-      const key = await keytar.getPassword(KEYTAR_SERVICE, service);
+      const key = await (await loadKeytar()).getPassword(KEYTAR_SERVICE, service);
       if (key) {
         return key;
       }
 
       // Migration path: older builds stored keys under a different keychain service name.
       for (const legacyService of LEGACY_KEYTAR_SERVICES) {
-        const legacyKey = await keytar.getPassword(legacyService, service);
+        const legacyKey = await (await loadKeytar()).getPassword(legacyService, service);
         if (!legacyKey) {
           continue;
         }
 
         try {
-          await keytar.setPassword(KEYTAR_SERVICE, service, legacyKey);
+          await (await loadKeytar()).setPassword(KEYTAR_SERVICE, service, legacyKey);
           console.log(
             `[SettingsManager] Migrated API key for ${service} from "${legacyService}" to "${KEYTAR_SERVICE}"`
           );
@@ -531,7 +549,7 @@ export class SettingsManager implements ISettingsManager {
       return;
     }
     try {
-      await keytar.setPassword(KEYTAR_SERVICE, service, key);
+      await (await loadKeytar()).setPassword(KEYTAR_SERVICE, service, key);
       this.clearFallbackApiKey(service);
       this.clearInsecureApiKey(service);
       console.log(`[SettingsManager] Stored API key for ${service}`);
@@ -576,7 +594,7 @@ export class SettingsManager implements ISettingsManager {
     let keytarError: unknown = null;
     for (const keytarService of [KEYTAR_SERVICE, ...LEGACY_KEYTAR_SERVICES]) {
       try {
-        await keytar.deletePassword(keytarService, service);
+        await (await loadKeytar()).deletePassword(keytarService, service);
       } catch (error) {
         keytarError ??= error;
         console.warn(

@@ -37,6 +37,10 @@ if (process.platform === 'darwin') {
   app.dock.hide();
 }
 
+// Linux Wayland sessions capture other windows through PipeWire.
+// IMPORTANT: Must be called before app.whenReady()
+configureLinuxScreenCapture(app.commandLine);
+
 // ESM compatibility - __dirname doesn't exist in ESM
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -73,7 +77,7 @@ import {
   type TranscriptSegment,
 } from './pipeline';
 import { menuManager } from './MenuManager';
-import { WindowsTaskbar, createWindowsTaskbar } from './platform';
+import { WindowsTaskbar, createWindowsTaskbar, configureLinuxScreenCapture } from './platform';
 import { PopoverManager, POPOVER_SIZES } from './windows';
 import { permissionManager, type RequestPermissionOptions } from './PermissionManager';
 import {

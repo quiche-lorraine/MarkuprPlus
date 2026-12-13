@@ -169,7 +169,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        os: [macos-latest, windows-latest, ubuntu-latest]
         include:
           - os: macos-latest
             artifact-name: markuprx-macos
@@ -177,6 +177,9 @@ jobs:
           - os: windows-latest
             artifact-name: markuprx-windows
             build-path: release/*.exe
+          - os: ubuntu-latest
+            artifact-name: markuprx-linux
+            build-path: release/*.AppImage
 
     steps:
       - name: Checkout repository
@@ -216,6 +219,8 @@ jobs:
         run: |
           if [ "${{ matrix.os }}" = "macos-latest" ]; then
             CSC_IDENTITY_AUTO_DISCOVERY=false npx electron-builder --mac --publish never --config electron-builder.yml
+          elif [ "${{ matrix.os }}" = "ubuntu-latest" ]; then
+            npx electron-builder --linux --publish never --config electron-builder.yml
           else
             npx electron-builder --win --publish never --config electron-builder.yml
           fi
@@ -230,7 +235,13 @@ jobs:
         run: npm run verify:package
 
       - name: Smoke test packaged application
-        run: npm run test:package-smoke
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            xvfb-run --auto-servernum npm run test:package-smoke
+          else
+            npm run test:package-smoke
+          fi
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v6
@@ -241,6 +252,8 @@ jobs:
             release/*.zip
             release/*.exe
             release/*.msi
+            release/*.AppImage
+            release/*.deb
           if-no-files-found: warn
           retention-days: 7
 
