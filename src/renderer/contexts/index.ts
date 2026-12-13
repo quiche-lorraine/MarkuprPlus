@@ -21,4 +21,4 @@ export type { ProcessingContextValue } from './ProcessingContext';
 
 // UI context (navigation, settings, derived state)
 export { UIProvider, useUI } from './UIContext';
-export type { UIContextValue, AppView } from './UIContext';
+export type { UIContextValue } from './UIContext';

@@ -537,6 +537,10 @@ export const IPC_CHANNELS = {
   WINDOW_HIDE: 'markuprx:window:hide',
   WINDOW_OPEN_WORKSPACE: 'markuprx:window:open-workspace',
   WORKSPACE_SESSIONS_CHANGED: 'markuprx:workspace:sessions-changed',
+  WORKSPACE_NAVIGATE: 'markuprx:workspace:navigate',
+  WORKSPACE_TAKE_PENDING_NAVIGATION: 'markuprx:workspace:take-pending-navigation',
+  SETTINGS_BROADCAST: 'markuprx:settings:broadcast',
+  SETTINGS_UPDATED_ELSEWHERE: 'markuprx:settings:updated-elsewhere',
 
   // ---------------------------------------------------------------------------
   // Update Channels (Renderer -> Main)

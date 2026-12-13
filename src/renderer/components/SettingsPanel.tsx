@@ -59,9 +59,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     } else if (tabIndex === TABS.length - 1) {
       nextScroll = maximumScroll;
     } else if (buttonBox.left < railBox.left) {
-      nextScroll += buttonBox.left - railBox.left;
+      // scrollLeft settles on whole pixels: round away from the edge so a
+      // fractional tab width never leaves the tab partly hidden.
+      nextScroll += Math.floor(buttonBox.left - railBox.left);
     } else if (buttonBox.right > controlBox.left) {
-      nextScroll += buttonBox.right - controlBox.left;
+      nextScroll += Math.ceil(buttonBox.right - controlBox.left);
     }
     rail.scrollLeft = Math.max(0, Math.min(nextScroll, maximumScroll));
     updateRailAffordance();

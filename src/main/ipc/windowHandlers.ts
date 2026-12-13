@@ -5,7 +5,7 @@
  * app version, Windows taskbar, transcription tiers, and Whisper model management.
  */
 
-import { ipcMain, app } from 'electron';
+import { ipcMain, app, BrowserWindow } from 'electron';
 import { tierManager } from '../transcription/TierManager';
 import { DEFAULT_DOWNLOAD_MODEL, modelDownloadManager } from '../transcription/ModelDownloadManager';
 import { whisperService } from '../transcription/WhisperService';
@@ -16,16 +16,45 @@ import {
   type TranscriptionTier as UiTranscriptionTier,
   type TranscriptionTierStatus,
 } from '../../shared/types';
+import { parseWorkspaceNavigation } from '../../shared/workspaceNavigation';
 import type { IpcContext } from './types';
 
-export function registerWindowHandlers(
-  ctx: Pick<IpcContext, 'getMainWindow' | 'getPopover' | 'getWindowsTaskbar' | 'openWorkspace'>,
-): void {
-  const { getMainWindow, getPopover, getWindowsTaskbar, openWorkspace } = ctx;
+/** Fields of a settings-updated notice that are passed between windows. */
+function sanitizeSettingsNotice(value: unknown): Record<string, string> {
+  if (typeof value !== 'object' || value === null) return {};
+  const notice: Record<string, string> = {};
+  for (const key of ['type', 'provider', 'key'] as const) {
+    const field = (value as Record<string, unknown>)[key];
+    if (typeof field === 'string' && field.length <= 100) notice[key] = field;
+  }
+  return notice;
+}
 
+export function registerWindowHandlers(
+  ctx: Pick<
+    IpcContext,
+    | 'getMainWindow'
+    | 'getPopover'
+    | 'getWindowsTaskbar'
+    | 'openWorkspace'
+    | 'takeWorkspaceNavigation'
+    | 'getWorkspaceWindow'
+  >,
+): void {
+  const {
+    getMainWindow,
+    getPopover,
+    getWindowsTaskbar,
+    openWorkspace,
+    takeWorkspaceNavigation,
+    getWorkspaceWindow,
+  } = ctx;
+
+  // Settings live in the workspace, so model downloads report to both windows.
   const sendDownloadEvent = (channel: string, payload: unknown): void => {
-    const window = getMainWindow();
-    if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
+    for (const window of [getMainWindow(), getWorkspaceWindow?.() ?? null]) {
+      if (window && !window.isDestroyed()) window.webContents.send(channel, payload);
+    }
   };
   // Startup downloads have no invoking renderer, so observe the manager globally.
   modelDownloadManager.onProgress((progress) => {
@@ -71,12 +100,29 @@ export function registerWindowHandlers(
     return { success: true };
   });
 
-  ipcMain.handle(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE, () => {
+  ipcMain.handle(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE, (_event, rawNavigation?: unknown) => {
     if (!openWorkspace) {
       return { success: false };
     }
-    openWorkspace();
+    const navigation = rawNavigation === undefined ? null : parseWorkspaceNavigation(rawNavigation);
+    if (rawNavigation !== undefined && !navigation) {
+      return { success: false, error: 'Invalid workspace navigation' };
+    }
+    openWorkspace(navigation ?? undefined);
     return { success: true };
+  });
+
+  ipcMain.handle(IPC_CHANNELS.WORKSPACE_TAKE_PENDING_NAVIGATION, () => (
+    takeWorkspaceNavigation?.() ?? null
+  ));
+
+  // A window changed settings: tell the other windows so they reload them.
+  ipcMain.on(IPC_CHANNELS.SETTINGS_BROADCAST, (event, rawNotice: unknown) => {
+    const notice = sanitizeSettingsNotice(rawNotice);
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (window.isDestroyed() || window.webContents === event.sender) continue;
+      window.webContents.send(IPC_CHANNELS.SETTINGS_UPDATED_ELSEWHERE, notice);
+    }
   });
 
   // -------------------------------------------------------------------------

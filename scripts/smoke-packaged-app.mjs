@@ -13,6 +13,14 @@ const { version: expectedVersion } = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8'),
 );
 
+
+async function waitForWorkspaceWindow(application, timeoutMs) {
+  const isWorkspace = (page) => page.url().includes('window=workspace');
+  const existing = application.windows().find(isWorkspace);
+  if (existing) return existing;
+  return application.waitForEvent('window', { predicate: isWorkspace, timeout: timeoutMs });
+}
+
 function defaultPackagedLayout(platform, arch, releaseRoot = resolve('release')) {
   if (platform === 'darwin') {
     if (!['x64', 'arm64', 'universal'].includes(arch)) {
@@ -140,7 +148,10 @@ try {
 
     const mainWindow = await application.firstWindow({ timeout: 30_000 });
     await mainWindow.waitForLoadState('domcontentloaded');
-    await mainWindow.getByRole('heading', { name: `Welcome to ${PUBLIC_PRODUCT_NAME}` })
+    // First run opens the workspace window with the onboarding on top.
+    const workspaceWindow = await waitForWorkspaceWindow(application, 30_000);
+    await workspaceWindow.waitForLoadState('domcontentloaded');
+    await workspaceWindow.getByRole('heading', { name: `Welcome to ${PUBLIC_PRODUCT_NAME}` })
       .waitFor({ state: 'visible', timeout: 30_000 });
     const applicationInfo = await application.evaluate(({ app }) => ({
       name: app.getName(),

@@ -12,6 +12,7 @@ import CaptureOverlayApp from './overlays/CaptureOverlayApp';
 import WorkspaceApp from './workspace/WorkspaceApp';
 import { createUiLocalizer } from './i18n/UiLocalizer';
 import { connectUiLanguage } from './i18n/connectUiLanguage';
+import { connectSettingsSync } from './sync/settingsSync';
 
 // Import global styles (includes CSS reset and theme utilities)
 import './styles/globals.css';
@@ -50,6 +51,10 @@ window.addEventListener('unhandledrejection', (event) => {
 const root = createRoot(container);
 const disconnectUiLanguage = connectUiLanguage(window.markuprx.settings, createUiLocalizer(document));
 window.addEventListener('beforeunload', disconnectUiLanguage, { once: true });
+if (!isCaptureOverlay) {
+  const disconnectSettingsSync = connectSettingsSync(window.markuprx.settings);
+  window.addEventListener('beforeunload', disconnectSettingsSync, { once: true });
+}
 root.render(
   <React.StrictMode>
     {isCaptureOverlay ? (

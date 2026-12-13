@@ -1,12 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
+const listeners = new Map<string, (...args: unknown[]) => unknown>();
+const allWindows: Array<{ isDestroyed: () => boolean; webContents: { send: ReturnType<typeof vi.fn> } }> = [];
 vi.mock('electron', () => ({
   ipcMain: {
     handle: vi.fn((channel: string, handler: (...args: unknown[]) => unknown) => {
       handlers.set(channel, handler);
     }),
+    on: vi.fn((channel: string, listener: (...args: unknown[]) => unknown) => {
+      listeners.set(channel, listener);
+    }),
   },
+  BrowserWindow: { getAllWindows: vi.fn(() => allWindows) },
   app: { getVersion: vi.fn(() => '3.1.2') },
 }));
 
@@ -119,15 +125,90 @@ describe('registerWindowHandlers', () => {
         openWorkspace,
       });
 
-      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!();
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!({});
 
       expect(openWorkspace).toHaveBeenCalledTimes(1);
+      expect(openWorkspace).toHaveBeenCalledWith(undefined);
       expect(result).toEqual({ success: true });
     });
 
+    it('passes a valid navigation to the workspace opener', () => {
+      const openWorkspace = vi.fn();
+      handlers.clear();
+      registerWindowHandlers({
+        getMainWindow: () => mockWindow as never,
+        getPopover: () => mockPopover as never,
+        getWindowsTaskbar: () => mockTaskbar as never,
+        openWorkspace,
+      });
+
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!({}, {
+        view: 'settings',
+        settingsTab: 'hotkeys',
+      });
+
+      expect(openWorkspace).toHaveBeenCalledWith({ view: 'settings', settingsTab: 'hotkeys' });
+      expect(result).toEqual({ success: true });
+    });
+
+    it('rejects an invalid navigation without opening the workspace', () => {
+      const openWorkspace = vi.fn();
+      handlers.clear();
+      registerWindowHandlers({
+        getMainWindow: () => mockWindow as never,
+        getPopover: () => mockPopover as never,
+        getWindowsTaskbar: () => mockTaskbar as never,
+        openWorkspace,
+      });
+
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!({}, { view: 'nowhere' });
+
+      expect(openWorkspace).not.toHaveBeenCalled();
+      expect(result).toEqual({ success: false, error: 'Invalid workspace navigation' });
+    });
+
+    it('hands the pending navigation to the workspace renderer', () => {
+      const takeWorkspaceNavigation = vi.fn(() => ({ view: 'history' as const }));
+      handlers.clear();
+      registerWindowHandlers({
+        getMainWindow: () => mockWindow as never,
+        getPopover: () => mockPopover as never,
+        getWindowsTaskbar: () => mockTaskbar as never,
+        takeWorkspaceNavigation,
+      });
+
+      expect(handlers.get(IPC_CHANNELS.WORKSPACE_TAKE_PENDING_NAVIGATION)!()).toEqual({ view: 'history' });
+    });
+
     it('reports failure when no workspace opener is registered', () => {
-      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!();
+      const result = handlers.get(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)!({});
       expect(result).toEqual({ success: false });
+    });
+
+    it('returns null when there is no pending navigation', () => {
+      expect(handlers.get(IPC_CHANNELS.WORKSPACE_TAKE_PENDING_NAVIGATION)!()).toBeNull();
+    });
+  });
+
+  describe('settings broadcast', () => {
+    it('relays a sanitized notice to every other window', () => {
+      const sender = { send: vi.fn() };
+      const other = { isDestroyed: () => false, webContents: { send: vi.fn() } };
+      const origin = { isDestroyed: () => false, webContents: sender };
+      const destroyed = { isDestroyed: () => true, webContents: { send: vi.fn() } };
+      allWindows.splice(0, allWindows.length, origin as never, other, destroyed);
+
+      listeners.get(IPC_CHANNELS.SETTINGS_BROADCAST)!(
+        { sender },
+        { type: 'api-key', provider: 'openai', key: 'x'.repeat(101), secret: 'nope' },
+      );
+
+      expect(other.webContents.send).toHaveBeenCalledWith(IPC_CHANNELS.SETTINGS_UPDATED_ELSEWHERE, {
+        type: 'api-key',
+        provider: 'openai',
+      });
+      expect(sender.send).not.toHaveBeenCalled();
+      expect(destroyed.webContents.send).not.toHaveBeenCalled();
     });
   });
 

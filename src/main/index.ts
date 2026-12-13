@@ -79,6 +79,7 @@ import {
 import { menuManager } from './MenuManager';
 import { WindowsTaskbar, createWindowsTaskbar, configureLinuxScreenCapture } from './platform';
 import { PopoverManager, POPOVER_SIZES, WorkspaceWindowManager, WORKSPACE_WINDOW_KIND } from './windows';
+import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
 import { permissionManager, type RequestPermissionOptions } from './PermissionManager';
 import {
   registerAllHandlers,
@@ -343,7 +344,7 @@ async function loadRendererIntoWindow(
 /**
  * Open the workspace window (a regular, resizable window), or focus it.
  */
-function openWorkspace(): void {
+function openWorkspace(navigation?: WorkspaceNavigation): void {
   if (!workspaceWindow) {
     workspaceWindow = new WorkspaceWindowManager({
       preloadPath: join(app.getAppPath(), 'dist', 'preload', 'index.cjs'),
@@ -356,7 +357,11 @@ function openWorkspace(): void {
       state === 'starting' || state === 'recording' || state === 'stopping',
     );
   }
-  workspaceWindow.open();
+  workspaceWindow.open(navigation);
+}
+
+function takeWorkspaceNavigation(): WorkspaceNavigation | null {
+  return workspaceWindow?.takePendingNavigation() ?? null;
 }
 
 function createWindow(): void {
@@ -392,9 +397,9 @@ function createWindow(): void {
     mainWindow?.show();
     console.log('[Main] Window ready to show');
 
-    // Check if onboarding needed
+    // First run: onboarding lives in the workspace window.
     if (!hasCompletedOnboarding) {
-      mainWindow?.webContents.send(IPC_CHANNELS.SHOW_ONBOARDING);
+      openWorkspace({ view: 'sessions', onboarding: true });
     }
   });
 
@@ -638,8 +643,7 @@ function handleTrayClick(): void {
  * Handle settings click from tray menu
  */
 function handleSettingsClick(): void {
-  showWindow();
-  mainWindow?.webContents.send(IPC_CHANNELS.SHOW_SETTINGS);
+  openWorkspace({ view: 'settings' });
 }
 
 /**
@@ -656,16 +660,14 @@ function handleMenuAction(action: string, data?: unknown): void {
       handleSettingsClick();
       break;
     case 'show-history':
-      showWindow();
-      mainWindow?.webContents.send(IPC_CHANNELS.SHOW_HISTORY);
+      openWorkspace({ view: 'history' });
       break;
     case 'show-export':
       showWindow();
       mainWindow?.webContents.send(IPC_CHANNELS.SHOW_EXPORT);
       break;
     case 'show-shortcuts':
-      showWindow();
-      mainWindow?.webContents.send(IPC_CHANNELS.SHOW_SHORTCUTS);
+      openWorkspace({ view: 'shortcuts' });
       break;
     case 'open-session':
       showWindow();
@@ -1690,6 +1692,8 @@ function setupIPC(): void {
       getHasCompletedOnboarding: () => hasCompletedOnboarding,
       setHasCompletedOnboarding: (value: boolean) => { hasCompletedOnboarding = value; },
       openWorkspace,
+      takeWorkspaceNavigation,
+      getWorkspaceWindow: () => workspaceWindow?.getWindow() ?? null,
     },
     {
       startSession,
@@ -1931,8 +1935,10 @@ app.whenReady().then(async () => {
       outputDirectory: outputRoot,
       analysisProvider: 'rules',
       defaultCountdown: 0,
-      hasCompletedOnboarding: process.env.MARKUPRX_E2E_SKIP_ONBOARDING === '1',
       checkForUpdates: false,
+      // Skip onboarding when asked; otherwise keep what the profile stored,
+      // so a relaunch after finishing onboarding does not show it again.
+      ...(process.env.MARKUPRX_E2E_SKIP_ONBOARDING === '1' ? { hasCompletedOnboarding: true } : {}),
     });
     fileManager.setOutputDirectory(outputRoot);
   }
@@ -1986,7 +1992,7 @@ app.whenReady().then(async () => {
     popoverWindow.once('ready-to-show', () => {
       console.log('[Main] Popover ready to show');
       if (!hasCompletedOnboarding) {
-        popoverWindow.webContents.send(IPC_CHANNELS.SHOW_ONBOARDING);
+        openWorkspace({ view: 'sessions', onboarding: true });
       }
     });
 
@@ -2026,7 +2032,7 @@ app.whenReady().then(async () => {
       void handleToggleRecording();
     },
     openSettings: handleSettingsClick,
-    openWorkspace,
+    openWorkspace: () => openWorkspace(),
   });
 
   // 8b. Initialize menu manager (native macOS menu bar)

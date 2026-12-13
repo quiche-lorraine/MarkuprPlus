@@ -1,19 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { PUBLIC_BRAND_NAME } from '../shared/publicBrand';
-import type { HotkeyConfig, ReviewSession, SessionState } from '../shared/types';
+import type { ReviewSession, SessionState } from '../shared/types';
 import {
   CrashRecoveryDialog,
-  Onboarding,
-  SettingsPanel,
   CountdownTimer,
   CompactAudioIndicator,
-  KeyboardShortcuts,
   ExportDialog,
   SessionReview,
   RecordingOverlay,
   ProcessingOverlay,
 } from './components';
-import { SessionHistory } from './components/SessionHistory';
 import { ToggleRecordingHint, ManualScreenshotHint, PauseResumeHint } from './components/HotkeyHint';
 import StatusIndicator from './components/StatusIndicator';
 import {
@@ -78,43 +74,6 @@ function mapPopoverState(state: SessionState): 'idle' | 'recording' | 'processin
   return 'idle';
 }
 
-const SHORTCUT_HOTKEY_KEYS: Readonly<Record<string, keyof HotkeyConfig>> = {
-  'toggle-recording': 'toggleRecording',
-  'manual-screenshot': 'manualScreenshot',
-  'pause-resume': 'pauseResume',
-};
-
-interface HotkeyRegistrationResult {
-  success: boolean;
-  action: keyof HotkeyConfig;
-  accelerator: string;
-  fallbackUsed?: string;
-  error?: string;
-}
-
-function findHotkeyRegistrationResult(
-  results: unknown[],
-  action: keyof HotkeyConfig,
-): HotkeyRegistrationResult | null {
-  const result = results.find((candidate) => (
-    typeof candidate === 'object' &&
-    candidate !== null &&
-    'action' in candidate &&
-    candidate.action === action
-  ));
-  if (
-    typeof result !== 'object' ||
-    result === null ||
-    !('success' in result) ||
-    typeof result.success !== 'boolean' ||
-    !('accelerator' in result) ||
-    typeof result.accelerator !== 'string'
-  ) {
-    return null;
-  }
-  return result as unknown as HotkeyRegistrationResult;
-}
-
 // ============================================================================
 // App Component
 // ============================================================================
@@ -123,7 +82,6 @@ const App: React.FC = () => {
   const recording = useRecording();
   const processing = useProcessing();
   const ui = useUI();
-  const applyHotkeyConfig = ui.applyHotkeyConfig;
   const reviewSave = recording.reviewSave;
   const [reviewDraft, setReviewDraft] = useState<ReviewDraftState | null>(() => (
     recording.reviewSession ? createReviewDraft(recording.reviewSession) : null
@@ -198,69 +156,17 @@ const App: React.FC = () => {
     ui.setShowCountdown(false);
   }, [ui.setShowCountdown]);
 
-  const shortcutBindings = useMemo<Partial<Record<string, string>>>(() => ({
-    'toggle-recording': ui.settings?.hotkeys.toggleRecording,
-    'manual-screenshot': ui.settings?.hotkeys.manualScreenshot,
-    'pause-resume': ui.settings?.hotkeys.pauseResume,
-  }), [
-    ui.settings?.hotkeys.toggleRecording,
-    ui.settings?.hotkeys.manualScreenshot,
-    ui.settings?.hotkeys.pauseResume,
-  ]);
-
-  const handleShortcutRebind = useCallback(async (shortcutId: string, newKeys: string) => {
-    const hotkeyKey = SHORTCUT_HOTKEY_KEYS[shortcutId];
-    if (!hotkeyKey) {
-      return { success: false, error: 'This shortcut cannot be customized.' };
-    }
-
-    try {
-      const update = await window.markuprx.hotkeys.updateConfig({ [hotkeyKey]: newKeys });
-      const registration = findHotkeyRegistrationResult(update.results, hotkeyKey);
-      const savedAccelerator = update.config[hotkeyKey];
-      applyHotkeyConfig(update.config);
-
-      if (update.results.length > 0 && !registration) {
-        return { success: false, error: 'The hotkey registration result was invalid.' };
-      }
-      if (registration?.success === false) {
-        return {
-          success: false,
-          error: registration.error || 'Unable to register this shortcut.',
-        };
-      }
-      if (registration?.fallbackUsed) {
-        return {
-          success: true,
-          notice: `The requested shortcut was unavailable. Using ${savedAccelerator}.`,
-        };
-      }
-      if (!savedAccelerator || (registration && registration.accelerator !== savedAccelerator)) {
-        return { success: false, error: 'The registered shortcut did not match the saved setting.' };
-      }
-
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unable to save this shortcut.',
-      };
-    }
-  }, [applyHotkeyConfig]);
-
   // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
   const showReviewSurface =
-    ui.currentView === 'main' &&
     recording.state === 'complete' &&
     Boolean(recording.reviewSession) &&
     recording.showReviewEditor;
-  const showPrimarySurface = ui.currentView === 'main' && !showReviewSurface;
-  const hasDedicatedPortraitSurface = ui.currentView !== 'main' || showReviewSurface;
+  const showPrimarySurface = !showReviewSurface;
+  const hasDedicatedPortraitSurface = showReviewSurface;
   const overlayVisibility = resolveGlobalOverlayVisibility({
     hasRecovery: Boolean(recording.incompleteSession) && !recording.isCheckingRecovery,
-    showOnboarding: ui.showOnboarding,
     showCountdown: ui.showCountdown,
     countdownDuration: ui.countdownDuration,
     showExport: ui.showExportDialog,
@@ -274,13 +180,6 @@ const App: React.FC = () => {
           session={recording.incompleteSession}
           onRecover={recording.recoverSession}
           onDiscard={recording.discardSession}
-        />
-      )}
-
-      {overlayVisibility.onboarding && (
-        <Onboarding
-          onComplete={ui.handleOnboardingComplete}
-          onSkip={ui.handleOnboardingSkip}
         />
       )}
 
@@ -320,25 +219,6 @@ const App: React.FC = () => {
           (hasDedicatedPortraitSurface ? ' ff-shell__card--portrait' : '')
         }
       >
-        {ui.currentView === 'settings' && (
-          <SettingsPanel isOpen onClose={ui.closeOverlay} />
-        )}
-        {ui.currentView === 'history' && (
-          <SessionHistory
-            isOpen
-            onClose={ui.closeOverlay}
-            onOpenSession={recording.openRecent}
-          />
-        )}
-        {ui.currentView === 'shortcuts' && (
-          <KeyboardShortcuts
-            isOpen
-            onClose={ui.closeOverlay}
-            customBindings={shortcutBindings}
-            onRebind={handleShortcutRebind}
-          />
-        )}
-
         {showReviewSurface && reviewDraft && (
           <SessionReview
             draft={reviewDraft}
@@ -397,7 +277,7 @@ const App: React.FC = () => {
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <button
               className="ff-shell__quiet-btn"
-              onClick={() => ui.setCurrentView('settings')}
+              onClick={() => ui.openWorkspaceView('settings')}
               type="button"
               aria-label="Open Settings"
               title="Settings"
@@ -410,7 +290,7 @@ const App: React.FC = () => {
             </button>
             <button
               className="ff-shell__quiet-btn"
-              onClick={() => ui.setCurrentView('history')}
+              onClick={() => ui.openWorkspaceView('history')}
               type="button"
               aria-label="Open Session History"
               title="Session History"
@@ -496,7 +376,7 @@ const App: React.FC = () => {
               <button
                 type="button"
                 className="ff-shell__byok-btn"
-                onClick={() => ui.setCurrentView('settings')}
+                onClick={() => ui.openWorkspaceView('settings')}
               >
                 {ui.analysisProviderViewState.actionLabel}
               </button>

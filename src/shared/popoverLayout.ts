@@ -13,10 +13,3 @@ export const POPOVER_SIZES = Object.freeze({
 });
 
 export type PopoverState = keyof typeof POPOVER_SIZES;
-export type PortraitAppView = 'settings' | 'history' | 'shortcuts';
-
-export function getPopoverSizeForView(
-  view: PortraitAppView,
-): typeof PORTRAIT_POPOVER_SIZE {
-  return PORTRAIT_POPOVER_SIZE;
-}

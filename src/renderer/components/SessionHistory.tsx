@@ -1543,7 +1543,9 @@ const styles: Record<string, ExtendedCSSProperties> = {
     padding: '7px 12px',
     border: '1px solid var(--accent-muted)',
     borderRadius: 6,
-    backgroundColor: 'var(--accent-subtle)',
+    // No tint behind the link-colored label: on the light card it drops the
+    // label below the 4.5:1 contrast minimum.
+    backgroundColor: 'transparent',
     color: 'var(--text-link)',
     cursor: 'pointer',
   },

@@ -11,6 +11,7 @@ import type { SettingsManager } from '../settings';
 import type { PopoverManager } from '../windows';
 import type { WindowsTaskbar } from '../platform';
 import type { Session } from '../SessionController';
+import type { WorkspaceNavigation } from '../../shared/workspaceNavigation';
 import type {
   SessionPayload,
   PermissionType,
@@ -29,8 +30,15 @@ export interface IpcContext {
   getWindowsTaskbar: () => WindowsTaskbar | null;
   getHasCompletedOnboarding: () => boolean;
   setHasCompletedOnboarding: (value: boolean) => void;
-  /** Opens the workspace window, or focuses it when already open. */
-  openWorkspace?: () => void;
+  /**
+   * Opens the workspace window, or focuses it when already open, optionally
+   * on a given view.
+   */
+  openWorkspace?: (navigation?: WorkspaceNavigation) => void;
+  /** Navigation requested before the workspace renderer was listening. */
+  takeWorkspaceNavigation?: () => WorkspaceNavigation | null;
+  /** The workspace window when it is open. */
+  getWorkspaceWindow?: () => BrowserWindow | null;
 }
 
 /**

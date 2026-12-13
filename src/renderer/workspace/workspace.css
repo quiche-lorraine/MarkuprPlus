@@ -28,12 +28,77 @@ html[data-theme='light'] {
 
 .ws-app {
   display: grid;
-  grid-template-columns: minmax(240px, 300px) 1fr;
+  grid-template-columns: auto 1fr;
   width: 100%;
   height: 100%;
   background: var(--ws-bg);
   color: var(--ws-text);
   font-size: 14px;
+}
+
+.ws-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 8px;
+  background: var(--ws-sidebar-bg);
+  border-right: 1px solid var(--ws-border);
+}
+
+.ws-rail__item {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ws-text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ws-rail__item:hover {
+  background: var(--ws-accent-soft);
+  color: var(--ws-text);
+}
+
+.ws-rail__item.is-active {
+  background: var(--ws-accent-soft);
+  color: var(--ws-text);
+  font-weight: 600;
+}
+
+.ws-rail__item:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 1px;
+}
+
+.ws-content {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ws-sessions {
+  display: grid;
+  grid-template-columns: minmax(240px, 300px) 1fr;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* History, settings and shortcuts: one readable column in the large window. */
+.ws-panel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  min-height: 0;
+  margin: 0 auto;
+  /* Same opaque card surface the popover gives these screens, so their
+     tinted controls keep the contrast they were designed for. */
+  background: var(--ws-surface);
+  border-inline: 1px solid var(--ws-border);
 }
 
 .ws-sidebar {
@@ -240,4 +305,27 @@ html[data-theme='light'] {
 .ws-notice {
   font-size: 12px;
   color: var(--ws-text-muted);
+}
+
+/* Forced colors (Windows high contrast): use system colors like the rest of the app. */
+@media (forced-colors: active) {
+  :root,
+  html[data-theme='light'] {
+    --ws-bg: Canvas;
+    --ws-sidebar-bg: Canvas;
+    --ws-surface: Canvas;
+    --ws-border: CanvasText;
+    --ws-text: CanvasText;
+    --ws-text-secondary: CanvasText;
+    --ws-text-muted: CanvasText;
+    --ws-accent: Highlight;
+    --ws-accent-soft: Canvas;
+    --ws-error: CanvasText;
+  }
+
+  .ws-rail__item.is-active,
+  .ws-list__item.is-selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
