@@ -7,12 +7,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import type { SessionReportContent } from '../../shared/types';
+import {
+  normalizeSessionStatus,
+  SESSION_STATUS_LABELS,
+  SESSION_STATUSES,
+  isSessionStatus,
+  type SessionStatus,
+} from '../../shared/sessionStatus';
 import { localPathToFileUrl } from './fileUrl';
 import { SessionEditor } from './SessionEditor';
 import {
+  countSessionsByStatus,
   filterSessions,
   formatSessionDuration,
   resolveSelection,
+  type SessionStatusFilter,
   type WorkspaceSessionSummary,
 } from './sessionList';
 import './workspace.css';
@@ -34,6 +43,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [sessions, setSessions] = useState<WorkspaceSessionSummary[]>([]);
   const [listState, setListState] = useState<LoadState>('loading');
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<SessionStatusFilter>('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [report, setReport] = useState<SessionReportContent | null>(null);
   const [reportState, setReportState] = useState<LoadState>('ready');
@@ -65,7 +75,11 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     };
   }, [refreshSessions]);
 
-  const visibleSessions = useMemo(() => filterSessions(sessions, query), [sessions, query]);
+  const visibleSessions = useMemo(
+    () => filterSessions(sessions, query, statusFilter),
+    [sessions, query, statusFilter],
+  );
+  const statusCounts = useMemo(() => countSessionsByStatus(sessions), [sessions]);
 
   // A requested session may not be listed yet (it may have just finished), so
   // it waits here until a refresh brings it in.
@@ -75,6 +89,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     if (!selectionRequest) return;
     pendingSelection.current = selectionRequest.sessionId;
     setQuery('');
+    setStatusFilter('all');
     void refreshSessions();
   }, [selectionRequest, refreshSessions]);
 
@@ -134,6 +149,20 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     showNotice('Report path copied');
   }, [report, showNotice]);
 
+  const changeStatus = useCallback(async (status: SessionStatus) => {
+    if (!selected) return;
+    const sessionId = selected.id;
+    const previous = normalizeSessionStatus(selected.status);
+    setSessions((current) => current.map((session) =>
+      session.id === sessionId ? { ...session, status } : session));
+    const result = await window.markuprx.output.setSessionStatus(sessionId, status);
+    if (!result.success) {
+      setSessions((current) => current.map((session) =>
+        session.id === sessionId ? { ...session, status: previous } : session));
+      showNotice(result.error ?? 'Unable to save the status.');
+    }
+  }, [selected, showNotice]);
+
   const handleSaved = useCallback(() => {
     setReportRevision((revision) => revision + 1);
     void refreshSessions();
@@ -166,12 +195,28 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
           value={query}
           onChange={(event) => setQuery(event.target.value)}
         />
+        <select
+          className="ws-search ws-status-filter"
+          aria-label="Filter by status"
+          value={statusFilter}
+          onChange={(event) => {
+            const value = event.target.value;
+            setStatusFilter(isSessionStatus(value) ? value : 'all');
+          }}
+        >
+          <option value="all">All statuses ({sessions.length})</option>
+          {SESSION_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {SESSION_STATUS_LABELS[status]} ({statusCounts[status]})
+            </option>
+          ))}
+        </select>
         <nav className="ws-list">
           {listState === 'loading' && <p className="ws-muted ws-pad">Loading sessions…</p>}
           {listState === 'error' && <p className="ws-error ws-pad">Unable to load sessions.</p>}
           {listState === 'ready' && visibleSessions.length === 0 && (
             <p className="ws-muted ws-pad">
-              {sessions.length === 0 ? 'No sessions yet. Record one from the small window.' : 'No session matches this search.'}
+              {sessions.length === 0 ? 'No sessions yet. Record one from the small window.' : 'No session matches these filters.'}
             </p>
           )}
           {visibleSessions.map((session) => (
@@ -182,7 +227,12 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
               aria-current={session.id === selectedId ? 'true' : undefined}
               onClick={() => setSelectedId(session.id)}
             >
-              <span className="ws-list__name">{session.sourceName}</span>
+              <span className="ws-list__row">
+                <span className="ws-list__name">{session.sourceName}</span>
+                <span className={`ws-status ws-status--${normalizeSessionStatus(session.status)}`}>
+                  {SESSION_STATUS_LABELS[normalizeSessionStatus(session.status)]}
+                </span>
+              </span>
               <span className="ws-list__meta">
                 {new Date(session.startTime).toLocaleString()} · {formatSessionDuration(session.startTime, session.endTime)}
               </span>
@@ -223,6 +273,19 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
               </div>
               <div className="ws-actions">
                 {notice && <span className="ws-notice" role="status">{notice}</span>}
+                <select
+                  className="ws-btn ws-status-select"
+                  aria-label="Session status"
+                  value={normalizeSessionStatus(selected.status)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    if (isSessionStatus(value)) void changeStatus(value);
+                  }}
+                >
+                  {SESSION_STATUSES.map((status) => (
+                    <option key={status} value={status}>{SESSION_STATUS_LABELS[status]}</option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="ws-btn ws-btn--primary"

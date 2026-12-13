@@ -2,6 +2,10 @@
  * Pure helpers for the workspace session list.
  */
 
+import { normalizeSessionStatus, type SessionStatus } from '../../shared/sessionStatus';
+
+export type SessionStatusFilter = SessionStatus | 'all';
+
 export interface WorkspaceSessionSummary {
   id: string;
   startTime: number;
@@ -11,16 +15,33 @@ export interface WorkspaceSessionSummary {
   sourceName: string;
   folder: string;
   transcriptionPreview?: string;
+  /** Missing on sessions listed by an older main process; reads as `triage`. */
+  status?: SessionStatus;
 }
 
-/** Newest first, then keeps the sessions whose name or preview match the query. */
-export function filterSessions<T extends WorkspaceSessionSummary>(sessions: T[], query: string): T[] {
+/**
+ * Newest first, then keeps the sessions with the given status (all of them for
+ * `all`) whose name or preview match the query.
+ */
+export function filterSessions<T extends WorkspaceSessionSummary>(
+  sessions: T[],
+  query: string,
+  status: SessionStatusFilter = 'all',
+): T[] {
   const needle = query.trim().toLocaleLowerCase();
-  const sorted = [...sessions].sort((a, b) => b.startTime - a.startTime);
-  if (!needle) return sorted;
-  return sorted.filter((session) =>
-    session.sourceName.toLocaleLowerCase().includes(needle)
-    || (session.transcriptionPreview ?? '').toLocaleLowerCase().includes(needle));
+  return [...sessions]
+    .sort((a, b) => b.startTime - a.startTime)
+    .filter((session) => status === 'all' || normalizeSessionStatus(session.status) === status)
+    .filter((session) => !needle
+      || session.sourceName.toLocaleLowerCase().includes(needle)
+      || (session.transcriptionPreview ?? '').toLocaleLowerCase().includes(needle));
+}
+
+/** Number of sessions per status, sessions without one counted as `triage`. */
+export function countSessionsByStatus(sessions: WorkspaceSessionSummary[]): Record<SessionStatus, number> {
+  const counts: Record<SessionStatus, number> = { triage: 0, todo: 0, in_progress: 0, done: 0, ignored: 0 };
+  for (const session of sessions) counts[normalizeSessionStatus(session.status)] += 1;
+  return counts;
 }
 
 /** Keeps the current selection when it still exists, else selects the newest session. */

@@ -60,6 +60,10 @@ vi.mock('../../../src/main/output/SavedReviewUpdater', () => ({
   })),
 }));
 
+vi.mock('../../../src/main/output/SessionStatusStore', () => ({
+  writeSessionStatus: vi.fn(async () => undefined),
+}));
+
 vi.mock('../../../src/main/e2e/ElectronTestHarness', () => ({
   getElectronTestReviewSaveDelay: vi.fn(() => 0),
 }));
@@ -87,6 +91,7 @@ import { IPC_CHANNELS } from '../../../src/shared/types';
 import { sessionController } from '../../../src/main/SessionController';
 import { fileManager, outputManager } from '../../../src/main/output';
 import { updateSavedReviewSession } from '../../../src/main/output/SavedReviewUpdater';
+import { writeSessionStatus } from '../../../src/main/output/SessionStatusStore';
 import {
   runReviewExportInPrivateDirectory,
   sanitizeReviewExportOptions,
@@ -219,15 +224,17 @@ describe('registerOutputHandlers', () => {
         },
         {
           dir: '/tmp/test-output/session-b',
-          metadata: { sessionId: 'b', startTime: 3000, endTime: 4000, itemCount: 2, screenshotCount: 1, source: { id: 's1', name: 'My App' } },
+          metadata: { sessionId: 'b', startTime: 3000, endTime: 4000, itemCount: 2, screenshotCount: 1, source: { id: 's1', name: 'My App' }, status: 'done' },
         },
       ] as never);
-      const result = (await handlers.get(IPC_CHANNELS.OUTPUT_LIST_SESSIONS)!({}) as Array<{ id: string; startTime: number; sourceName: string }>);
+      const result = (await handlers.get(IPC_CHANNELS.OUTPUT_LIST_SESSIONS)!({}) as Array<{ id: string; startTime: number; sourceName: string; status: string }>);
       expect(result).toHaveLength(2);
       expect(result[0].id).toBe('b');
       expect(result[0].sourceName).toBe('My App');
+      expect(result[0].status).toBe('done');
       expect(result[1].id).toBe('a');
       expect(result[1].sourceName).toBe('Feedback Session');
+      expect(result[1].status).toBe('triage');
     });
 
     it('returns empty array on error', async () => {
@@ -241,6 +248,47 @@ describe('registerOutputHandlers', () => {
     it('returns null when session not found', async () => {
       const result = await handlers.get(IPC_CHANNELS.OUTPUT_GET_SESSION_METADATA)!({}, 'nonexistent');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('OUTPUT_SET_SESSION_STATUS', () => {
+    it('rejects an invalid session ID or status', async () => {
+      const handler = handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!;
+      expect(await handler({}, '', 'done')).toEqual({ success: false, error: 'Invalid session ID' });
+      expect(await handler({}, 'a', 'archived')).toEqual({ success: false, error: 'Invalid session status' });
+      expect(writeSessionStatus).not.toHaveBeenCalled();
+    });
+
+    it('returns an error when the session is not found', async () => {
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!({}, 'unknown-id', 'done');
+      expect(result).toEqual({ success: false, error: 'Session not found' });
+    });
+
+    it('refuses a session folder outside the output directory', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce([
+        { dir: '/elsewhere/session-x', metadata: { sessionId: 'x', startTime: 1, itemCount: 0, screenshotCount: 0 } },
+      ] as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!({}, 'x', 'done');
+      expect(result).toEqual({ success: false, error: 'Invalid session path' });
+      expect(writeSessionStatus).not.toHaveBeenCalled();
+    });
+
+    it('writes the status into the session folder', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce([
+        { dir: '/tmp/test-output/session-s', metadata: { sessionId: 's', startTime: 1, itemCount: 0, screenshotCount: 0 } },
+      ] as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!({}, 's', 'in_progress');
+      expect(result).toEqual({ success: true });
+      expect(writeSessionStatus).toHaveBeenCalledWith('/tmp/test-output/session-s', 'in_progress');
+    });
+
+    it('reports a failed write', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce([
+        { dir: '/tmp/test-output/session-s', metadata: { sessionId: 's', startTime: 1, itemCount: 0, screenshotCount: 0 } },
+      ] as never);
+      vi.mocked(writeSessionStatus).mockRejectedValueOnce(new Error('disk full'));
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS)!({}, 's', 'done');
+      expect(result).toEqual({ success: false, error: 'Failed to save the session status' });
     });
   });
 
