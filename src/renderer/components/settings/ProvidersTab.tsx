@@ -27,6 +27,7 @@ import {
   type ProviderEntry,
   type ProviderType,
 } from './providerForm';
+import { ReportProfilesSection } from './ReportProfilesSection';
 
 /**
  * Settings > Providers: add, edit, test and remove the transcription and
@@ -483,6 +484,7 @@ export const ProvidersTab: React.FC = () => {
       )}
       {renderKind('transcription')}
       {renderKind('report')}
+      <ReportProfilesSection state={state} saveConfig={api.saveConfig} onSaved={setState} />
       <SettingsSection title="Provider File" description={TEST_NOTE}>
         <div style={styles.settingRow}>
           <div style={styles.settingInfo}>

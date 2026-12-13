@@ -153,6 +153,42 @@ describe('regenerateSessionReport', () => {
     expect(metadata.reviewFeedbackItems).toHaveLength(3);
   });
 
+  it('also writes the structured analysis for a json profile, and drops it for a markdown one', async () => {
+    const { outputRoot, sessionDir } = await savedSession();
+    const analysis = {
+      summary: 'Le paiement bloque.',
+      items: [],
+      themes: [],
+      positiveNotes: [],
+      metadata: { totalItems: 0, criticalCount: 0, highCount: 0 },
+    };
+    const analyze = async () => ({
+      ...aiReport('# Checkout\n\nLe paiement bloque.\n'),
+      pipelineOutput: { ...aiReport('').pipelineOutput, analysis },
+    });
+    const choice = {
+      provider: 'report:server',
+      model: 'model-a',
+      profile: 'Playtest JSON',
+      instructions: { prompt: 'Group by screen.', language: 'fr' },
+      format: 'json' as const,
+    };
+    expect(await regenerateSessionReport(sessionDir, choice, { outputRoot, analyze })).toMatchObject({ success: true });
+    const written = await readJson(join(sessionDir, 'feedback-report.json'));
+    expect(written).toMatchObject({
+      sessionId: expect.any(String),
+      profile: 'Playtest JSON',
+      language: 'fr',
+      provider: 'Report Server',
+      model: 'model-a',
+      analysis,
+    });
+
+    expect(await regenerateSessionReport(sessionDir, { ...choice, format: 'markdown' }, { outputRoot, analyze }))
+      .toMatchObject({ success: true });
+    await expect(readFile(join(sessionDir, 'feedback-report.json'), 'utf8')).rejects.toThrow();
+  });
+
   it('leaves the session unchanged when the provider falls back to the rules', async () => {
     const { outputRoot, sessionDir } = await savedSession();
     const metadataBefore = await readFile(join(sessionDir, 'metadata.json'), 'utf8');

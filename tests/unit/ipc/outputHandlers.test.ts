@@ -143,6 +143,7 @@ vi.mock('fs/promises', async () => {
 });
 
 import { registerOutputHandlers } from '../../../src/main/ipc/outputHandlers';
+import { DEFAULT_REPORT_PROMPT } from '../../../src/shared/reportProfiles';
 import { IPC_CHANNELS } from '../../../src/shared/types';
 import { sessionController } from '../../../src/main/SessionController';
 import { fileManager, outputManager } from '../../../src/main/output';
@@ -664,6 +665,7 @@ describe('registerOutputHandlers', () => {
         model: 'llama3',
         profile: 'Playtest',
         instructions: { prompt: 'Group by screen.', language: 'fr' },
+        format: 'markdown',
       });
       expect(deps.outputRoot).toBe('/tmp/test-output');
       await deps.analyze({ metadata: { sourceName: 'Checkout' } } as never);
@@ -672,6 +674,20 @@ describe('registerOutputHandlers', () => {
         expect.objectContaining({ selection: { provider: 'ollama', modelId: 'llama3' }, projectName: 'Checkout' }),
       );
       expect(send).toHaveBeenCalledWith(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: 'one' });
+    });
+
+    it('uses the default profile when none is chosen', async () => {
+      vi.mocked(fileManager.listSessions).mockResolvedValueOnce(listed as never);
+      const result = await handlers.get(IPC_CHANNELS.OUTPUT_REGENERATE_REPORT)!({}, 'one', { provider: 'rules' });
+      expect(result).toMatchObject({ success: true });
+      const [, choice] = vi.mocked(regenerateSessionReport).mock.calls[0];
+      expect(choice).toEqual({
+        provider: 'rules',
+        model: null,
+        profile: 'Default',
+        instructions: { prompt: DEFAULT_REPORT_PROMPT, language: 'en' },
+        format: 'markdown',
+      });
     });
   });
 });

@@ -26,6 +26,9 @@ import {
   atomicWrite,
 } from './SavedReviewUpdater';
 import { insertMarkedIssuesSection } from './MarkedIssueReportBuilder';
+import type { AIAnalysisResult } from '../ai/types';
+import type { ReportFormat } from '../../shared/providerConfig';
+import { syncJsonReport } from './JsonReportWriter';
 
 export const SCREENSHOTS_APPENDIX_HEADING = 'Screenshots';
 
@@ -37,6 +40,7 @@ export interface RegeneratedReport {
     fallbackReason?: string;
     providerLabel?: string;
     actualModel?: string | null;
+    analysis?: AIAnalysisResult;
   };
 }
 
@@ -47,6 +51,8 @@ export interface ReportRunChoice {
   /** Profile name, when one was chosen. */
   profile: string | null;
   instructions?: ReportInstructions;
+  /** The json format also writes feedback-report.json. Markdown by default. */
+  format?: ReportFormat;
 }
 
 export interface SessionReportRegeneratorDependencies {
@@ -192,6 +198,15 @@ export async function regenerateSessionReport(
     at: (deps.now?.() ?? new Date()).toISOString(),
   };
   await atomicWrite(reportPath, report);
+  await syncJsonReport(safeSessionDir, choice.format ?? 'markdown', {
+    sessionId: review.id,
+    generatedAt: record.at,
+    profile: choice.profile,
+    language: choice.instructions?.language || 'en',
+    provider: providerLabel,
+    model: record.model,
+    analysis: result.pipelineOutput.analysis,
+  });
   await atomicWrite(metadataPath, `${JSON.stringify({ ...metadata, reportRun: record }, null, 2)}\n`);
   return { success: true, record };
 }

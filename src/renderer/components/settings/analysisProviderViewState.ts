@@ -16,7 +16,7 @@ export interface AnalysisProviderViewState {
   actionLabel?: string;
 }
 
-const PROVIDER_NAMES: Record<BuiltInAnalysisProvider, string> = {
+export const BUILT_IN_PROVIDER_NAMES: Record<BuiltInAnalysisProvider, string> = {
   rules: 'Local Rules',
   'anthropic-api': 'Anthropic API',
   'codex-cli': 'Codex CLI',
@@ -71,7 +71,7 @@ export function getAnalysisProviderViewState(
   const providerName = status?.name
     ?? (isConfiguredReportProviderRef(provider)
       ? configuredReportProviderId(provider)
-      : PROVIDER_NAMES[provider]);
+      : BUILT_IN_PROVIDER_NAMES[provider]);
   if (!status) {
     return {
       ready: false,

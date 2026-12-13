@@ -1,15 +1,16 @@
 /**
  * RegenerateReportSection - write the report of a saved session again
  *
- * Offers the report profiles of providers.json, the ready analysis providers
- * and their models. The feedback items, edits included, are the input. When
- * the session was edited, asks before the new report replaces the one written
- * from those edits.
+ * Offers the report profiles (the default one, then those of providers.json),
+ * the ready analysis providers and their models. The feedback items, edits
+ * included, are the input. When the session was edited, asks before the new
+ * report replaces the one written from those edits.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import type { AnalysisProvider, AnalysisProviderStatus, SessionReportContent } from '../../shared/types';
 import type { ReportProfileConfig } from '../../shared/providerConfig';
+import { BUILT_IN_DEFAULT_PROFILE, DEFAULT_PROFILE_ID, effectiveProfiles } from '../../shared/reportProfiles';
 import { ConfirmDialog } from './ConfirmDialog';
 import {
   LOCAL_RULES_OPTION,
@@ -31,8 +32,8 @@ export function RegenerateReportSection({
   onDone,
 }: RegenerateReportSectionProps): React.ReactElement {
   const [providers, setProviders] = useState<ReportProviderOption[] | null>(null);
-  const [profiles, setProfiles] = useState<ReportProfileConfig[]>([]);
-  const [profileId, setProfileId] = useState('');
+  const [profiles, setProfiles] = useState<ReportProfileConfig[]>([BUILT_IN_DEFAULT_PROFILE]);
+  const [profileId, setProfileId] = useState(DEFAULT_PROFILE_ID);
   const [provider, setProvider] = useState<AnalysisProvider>('rules');
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,14 +46,14 @@ export function RegenerateReportSection({
       const [statuses, configured] = await Promise.all([
         window.markuprx.analysisProviders.discover(false).catch((): AnalysisProviderStatus[] => []),
         window.markuprx.providers.getConfig()
-          .then((state) => state.config.profiles)
-          .catch((): ReportProfileConfig[] => []),
+          .then((state) => effectiveProfiles(state.config))
+          .catch((): ReportProfileConfig[] => [BUILT_IN_DEFAULT_PROFILE]),
       ]);
       if (cancelled) return;
       const options = reportProviderOptions(statuses);
       setProviders(options);
       setProfiles(configured);
-      setProfileId((current) => (configured.some((profile) => profile.id === current) ? current : ''));
+      setProfileId((current) => (configured.some((profile) => profile.id === current) ? current : DEFAULT_PROFILE_ID));
       setProvider((current) => (options.some((option) => option.value === current)
         ? current
         : options[0].value));
@@ -90,7 +91,7 @@ export function RegenerateReportSection({
       const result = await window.markuprx.output.regenerateReport(sessionId, {
         provider,
         model: model || null,
-        profileId: profileId || null,
+        profileId,
       });
       if (result.success) {
         setMessage({ text: `Report written again with ${result.record?.provider ?? providerOption.label}`, error: false });
@@ -134,20 +135,17 @@ export function RegenerateReportSection({
         </p>
       ) : (
         <div className="ws-retranscribe ws-regenerate">
-          {profiles.length > 0 && (
-            <select
-              className="ws-btn ws-retranscribe__engine"
-              aria-label="Report profile"
-              value={profileId}
-              disabled={busy}
-              onChange={(event) => chooseProfile(event.target.value)}
-            >
-              <option value="">No profile</option>
-              {profiles.map((profile) => (
-                <option key={profile.id} value={profile.id}>{profile.name}</option>
-              ))}
-            </select>
-          )}
+          <select
+            className="ws-btn ws-retranscribe__engine"
+            aria-label="Report profile"
+            value={profileId}
+            disabled={busy}
+            onChange={(event) => chooseProfile(event.target.value)}
+          >
+            {profiles.map((profile) => (
+              <option key={profile.id} value={profile.id}>{profile.name}</option>
+            ))}
+          </select>
           <select
             className="ws-btn ws-retranscribe__engine"
             aria-label="Report provider"

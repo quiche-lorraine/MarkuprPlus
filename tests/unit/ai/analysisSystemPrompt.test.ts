@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { ANALYSIS_SYSTEM_PROMPT, analysisSystemPrompt } from '../../../src/main/ai/analysisContract';
+import { DEFAULT_REPORT_PROMPT } from '../../../src/shared/reportProfiles';
+
+/** The analysis prompt as it was hard-coded before report profiles. */
+const ORIGINAL_PROMPT = `You are MarkuprPlus's AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
+
+Your job is to transform this raw narration into a structured, actionable feedback document.
+
+## Rules
+
+1. Preserve the user's voice. Quote their exact words. Never rephrase their observations.
+2. Group related feedback. If the user mentions the same area multiple times, combine those into one item.
+3. Match screenshots to feedback. Reference screenshots by their zero-based index in screenshotIndices.
+4. Extract action items. For each feedback item, write a concrete one-sentence action a developer can take immediately.
+5. Assign priority. Use Critical, High, Medium, or Low based on described severity.
+6. Categorize. Use exactly one of: Bug, UX Issue, Performance, Suggestion, Question, Positive Note.
+7. Write a concise two-to-three sentence summary.
+8. Handle sparse input. If narration is short or absent, use screenshots. If both are absent, return an empty items array.
+9. Respond with only the structured JSON result.`;
 
 describe('analysisSystemPrompt', () => {
   it('is the base prompt when the session carries no report instructions', () => {
@@ -9,17 +27,25 @@ describe('analysisSystemPrompt', () => {
     })).toBe(ANALYSIS_SYSTEM_PROMPT);
   });
 
-  it('asks for the profile language and appends the profile prompt after the rules', () => {
+  it('keeps, for the default profile, the prompt written before profiles existed', () => {
+    expect(ANALYSIS_SYSTEM_PROMPT).toBe(ORIGINAL_PROMPT);
+    expect(analysisSystemPrompt({
+      metadata: { sourceId: 'screen:0', reportInstructions: { prompt: DEFAULT_REPORT_PROMPT } },
+    })).toBe(ORIGINAL_PROMPT);
+  });
+
+  it('uses the profile prompt as the rules, then the output contract and the language', () => {
     const prompt = analysisSystemPrompt({
       metadata: {
         sourceId: 'screen:0',
         reportInstructions: { language: 'fr', prompt: 'Group the items by game screen.' },
       },
     });
-    expect(prompt.startsWith(ANALYSIS_SYSTEM_PROMPT)).toBe(true);
+    expect(prompt).toContain('## Rules\n\nGroup the items by game screen.\n\n## Output');
+    expect(prompt).not.toContain('Preserve the user\'s voice');
+    expect(prompt).toContain('respond with only the structured JSON result');
+    expect(prompt.trimEnd().endsWith('Keep the user\'s quotes in the language they spoke.')).toBe(true);
     expect(prompt).toContain('in French (fr)');
-    expect(prompt).toContain('## Report Profile Instructions');
-    expect(prompt.trimEnd().endsWith('Group the items by game screen.')).toBe(true);
   });
 
   it('names an unknown language by its tag', () => {

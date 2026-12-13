@@ -28,6 +28,8 @@ import { writeAgentExport, type AgentExportSession } from '../output/AgentExport
 import { retranscribeSession } from '../output/SessionRetranscriber';
 import { regenerateSessionReport } from '../output/SessionReportRegenerator';
 import { getProviderConfigStore } from '../providers';
+import { DEFAULT_PROFILE_ID, findProfile, profileInstructions } from '../../shared/reportProfiles';
+import type { ReportFormat } from '../../shared/providerConfig';
 import { isRetranscriptionEngine, transcribeSessionAudio } from '../transcription/SessionAudioTranscriber';
 import { writeSessionStatus } from '../output/SessionStatusStore';
 import { isSessionStatus, normalizeSessionStatus, SESSION_STATUS_LABELS, type SessionStatus } from '../../shared/sessionStatus';
@@ -667,8 +669,9 @@ export function parseReportRegenerationRequest(request: unknown):
   | {
       provider: AnalysisProvider;
       model: string | null;
-      profile: string | null;
-      instructions?: { prompt?: string; language?: string };
+      profile: string;
+      instructions: { prompt: string; language: string };
+      format: ReportFormat;
     } {
   if (!request || typeof request !== 'object') {
     return { error: 'Choose a provider for the report.' };
@@ -682,14 +685,12 @@ export function parseReportRegenerationRequest(request: unknown):
     return { error: 'The model name is not valid.' };
   }
   const trimmedModel = typeof model === 'string' && model.trim() ? model.trim() : null;
-  if (profileId === undefined || profileId === null || profileId === '') {
-    return { provider, model: trimmedModel, profile: null };
-  }
-  if (typeof profileId !== 'string') {
+  if (profileId !== undefined && profileId !== null && typeof profileId !== 'string') {
     return { error: 'The report profile is not valid.' };
   }
-  const profile = getProviderConfigStore().getState().config.profiles
-    .find((candidate) => candidate.id === profileId);
+  // Without a profile, the default one applies, as for a new session.
+  const config = getProviderConfigStore().getState().config;
+  const profile = findProfile(config, profileId || DEFAULT_PROFILE_ID);
   if (!profile) {
     return { error: 'This report profile no longer exists in providers.json.' };
   }
@@ -697,10 +698,8 @@ export function parseReportRegenerationRequest(request: unknown):
     provider,
     model: trimmedModel,
     profile: profile.name,
-    instructions: {
-      ...(profile.prompt ? { prompt: profile.prompt } : {}),
-      ...(profile.language ? { language: profile.language } : {}),
-    },
+    instructions: profileInstructions(profile, config),
+    format: profile.format,
   };
 }
 

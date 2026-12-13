@@ -19,6 +19,7 @@ export const PROVIDER_SECRET_PREFIX = 'provider:';
 export const TRANSCRIPTION_PROVIDER_TYPES = ['openai-compatible', 'eden-ai'] as const;
 export const REPORT_PROVIDER_TYPES = ['openai-compatible', 'eden-ai'] as const;
 export const REPORT_FORMATS = ['markdown', 'json'] as const;
+export type ReportFormat = typeof REPORT_FORMATS[number];
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const KEYCHAIN_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;

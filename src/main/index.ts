@@ -93,7 +93,15 @@ import {
   getFinalizedScreenRecordings,
   getMarkedIssueArtifactStore,
 } from './ipc';
-import { disposeProviderConfigStore } from './providers';
+import { disposeProviderConfigStore, getProviderConfigStore } from './providers';
+import { syncJsonReport } from './output/JsonReportWriter';
+import type { AIAnalysisResult } from './ai/types';
+import {
+  BUILT_IN_DEFAULT_PROFILE,
+  DEFAULT_REPORT_PROMPT,
+  defaultProfile,
+  profileInstructions,
+} from '../shared/reportProfiles';
 import { probeCaptureContext } from './capture/CaptureContextProbe';
 import { captureOverlayManager } from './capture/CaptureOverlayManager';
 import {
@@ -1109,6 +1117,29 @@ async function startSession(sourceId?: CaptureTarget | string, sourceName?: stri
 /**
  * Stop the current recording session and generate output
  */
+/** The default report profile, as it applies to a session that just ended. */
+function newSessionReportProfile(): {
+  name: string;
+  instructions: { prompt: string; language: string };
+  format: 'markdown' | 'json';
+  customized: boolean;
+} {
+  let config: { profiles: typeof BUILT_IN_DEFAULT_PROFILE[] } = { profiles: [] };
+  try {
+    config = getProviderConfigStore().getState().config;
+  } catch (error) {
+    console.warn('[Main] Provider file unavailable; using the built-in report profile:', error instanceof Error ? error.message : error);
+  }
+  const profile = defaultProfile(config);
+  const instructions = profileInstructions(profile, config);
+  return {
+    name: profile.name,
+    instructions,
+    format: profile.format,
+    customized: instructions.prompt !== DEFAULT_REPORT_PROMPT || instructions.language.toLowerCase() !== 'en',
+  };
+}
+
 async function stopSession(): Promise<{
   success: boolean;
   session?: SessionPayload;
@@ -1257,6 +1288,12 @@ async function stopSession(): Promise<{
     let analysisConnection: AnalysisConnection = 'local';
     let aiEnhanced = false;
     let aiFallbackReason: string | undefined;
+    let aiAnalysis: AIAnalysisResult | undefined;
+    // The default report profile sets the rules, language and format of a new session.
+    const reportProfile = newSessionReportProfile();
+    if (reportProfile.customized) {
+      session.metadata.reportInstructions = reportProfile.instructions;
+    }
     const { document } = settingsManager
       ? await aiProcessSession(session, {
           settingsManager,
@@ -1274,6 +1311,7 @@ async function stopSession(): Promise<{
           analysisConnection = result.pipelineOutput.connection;
           aiEnhanced = result.pipelineOutput.aiEnhanced;
           aiFallbackReason = result.pipelineOutput.fallbackReason;
+          aiAnalysis = result.pipelineOutput.analysis;
           return result;
         })
       : {
@@ -1310,6 +1348,20 @@ async function stopSession(): Promise<{
       };
     }
     emitProcessingProgress(64, 'saving');
+
+    if (reportProfile.format === 'json') {
+      await syncJsonReport(saveResult.sessionDir, 'json', {
+        sessionId: session.id,
+        generatedAt: new Date().toISOString(),
+        profile: reportProfile.name,
+        language: reportProfile.instructions.language,
+        provider: actualProvider,
+        model: actualModel,
+        analysis: aiEnhanced ? aiAnalysis : null,
+      }).catch((error) => {
+        console.warn('[Main] Failed to write the JSON report:', error instanceof Error ? error.message : error);
+      });
+    }
 
     let finalizedMarkedIssues = structuredClone(session.metadata.markedIssues ?? []);
     let finalizedScreenshotCount = 0;

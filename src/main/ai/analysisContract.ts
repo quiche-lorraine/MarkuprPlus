@@ -2,22 +2,26 @@ import type { Session } from '../SessionController';
 import type { AIAnalysisResult } from './types';
 import { AIPipelineError } from './types';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
+import { DEFAULT_REPORT_PROMPT } from '../../shared/reportProfiles';
 
-export const ANALYSIS_SYSTEM_PROMPT = `You are ${PUBLIC_BRAND_NAME}'s AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
+const ANALYSIS_PROMPT_INTRO = `You are ${PUBLIC_BRAND_NAME}'s AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
 
-Your job is to transform this raw narration into a structured, actionable feedback document.
+Your job is to transform this raw narration into a structured, actionable feedback document.`;
 
-## Rules
+/**
+ * Added after instructions that differ from the default ones: whatever a
+ * profile asks, the result must still parse.
+ */
+const OUTPUT_CONTRACT = `## Output
 
-1. Preserve the user's voice. Quote their exact words. Never rephrase their observations.
-2. Group related feedback. If the user mentions the same area multiple times, combine those into one item.
-3. Match screenshots to feedback. Reference screenshots by their zero-based index in screenshotIndices.
-4. Extract action items. For each feedback item, write a concrete one-sentence action a developer can take immediately.
-5. Assign priority. Use Critical, High, Medium, or Low based on described severity.
-6. Categorize. Use exactly one of: Bug, UX Issue, Performance, Suggestion, Question, Positive Note.
-7. Write a concise two-to-three sentence summary.
-8. Handle sparse input. If narration is short or absent, use screenshots. If both are absent, return an empty items array.
-9. Respond with only the structured JSON result.`;
+Whatever the rules above say, respond with only the structured JSON result. Reference screenshots by their zero-based index in screenshotIndices. Use exactly one of these categories: Bug, UX Issue, Performance, Suggestion, Question, Positive Note. Use exactly one of these priorities: Critical, High, Medium, Low.`;
+
+function promptWithRules(rules: string): string {
+  return `${ANALYSIS_PROMPT_INTRO}\n\n## Rules\n\n${rules}`;
+}
+
+/** The analysis prompt of the default profile. */
+export const ANALYSIS_SYSTEM_PROMPT = promptWithRules(DEFAULT_REPORT_PROMPT);
 
 export const ANALYSIS_JSON_SCHEMA = {
   type: 'object',
@@ -87,21 +91,19 @@ function languageName(tag: string): string {
 }
 
 /**
- * The analysis system prompt for a session: the base rules, followed by the
- * language and the instructions of the report profile, when one was chosen.
+ * The analysis system prompt for a session: the rules of its report profile
+ * (the default ones when it has none), then the language of the report.
  */
 export function analysisSystemPrompt(session: Pick<Session, 'metadata'>): string {
   const instructions = session.metadata?.reportInstructions;
-  const extra: string[] = [];
+  const rules = instructions?.prompt?.trim() || DEFAULT_REPORT_PROMPT;
+  const parts = [promptWithRules(rules)];
+  if (rules !== DEFAULT_REPORT_PROMPT) parts.push(OUTPUT_CONTRACT);
   const language = instructions?.language?.trim();
   if (language && language.toLowerCase() !== 'en') {
-    extra.push(`Write every text field of the result (summary, titles, actions) in ${languageName(language)}. Keep the user's quotes in the language they spoke.`);
+    parts.push(`Write every text field of the result (summary, titles, actions) in ${languageName(language)}. Keep the user's quotes in the language they spoke.`);
   }
-  const prompt = instructions?.prompt?.trim();
-  if (prompt) {
-    extra.push(`## Report Profile Instructions\n\nFollow these instructions as long as they do not contradict the rules above or the JSON format:\n\n${prompt}`);
-  }
-  return extra.length > 0 ? `${ANALYSIS_SYSTEM_PROMPT}\n\n${extra.join('\n\n')}` : ANALYSIS_SYSTEM_PROMPT;
+  return parts.join('\n\n');
 }
 
 /** Build a chronological, timestamped transcript from final events when available. */
