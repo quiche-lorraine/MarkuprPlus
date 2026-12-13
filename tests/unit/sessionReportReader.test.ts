@@ -37,6 +37,7 @@ describe('SessionReportReader', () => {
         join(session, 'screenshots', 'shot-1.jpg'),
         join(session, 'screenshots', 'shot-2.png'),
       ],
+      review: null,
     });
   });
 

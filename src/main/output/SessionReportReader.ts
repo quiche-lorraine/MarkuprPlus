@@ -5,6 +5,7 @@
 import * as fs from 'fs/promises';
 import { join, resolve, sep } from 'path';
 import type { SessionReportContent } from '../../shared/types';
+import { readSavedReviewSession } from './SavedReviewStore';
 
 export const SESSION_REPORT_FILE = 'feedback-report.md';
 const SCREENSHOT_PATTERN = /\.(png|jpe?g|webp)$/i;
@@ -56,5 +57,6 @@ export async function readSessionReport(
     reportPath,
     markdown,
     screenshots: await listScreenshots(sessionFolder),
+    review: await readSavedReviewSession(sessionFolder),
   };
 }

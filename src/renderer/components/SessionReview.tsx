@@ -34,6 +34,7 @@ import {
   type ReviewDraftState,
 } from '../reviewDraftState';
 import { PortraitSurface } from './PortraitSurface';
+import { localPathToFileUrl } from '../workspace/fileUrl';
 
 // ============================================================================
 // Types
@@ -46,6 +47,18 @@ interface SessionReviewProps {
   onCopy: () => void;
   onOpenFolder: () => void;
   onClose: () => void;
+  /** Accessible label of the back button. */
+  backLabel?: string;
+}
+
+/**
+ * Image source of a screenshot: its inline data when the session is still in
+ * memory, else its saved file (sessions reopened from the workspace window).
+ */
+export function screenshotSource(screenshot: { base64?: string; imagePath: string }): string | null {
+  if (screenshot.base64) return `data:image/png;base64,${screenshot.base64}`;
+  if (screenshot.imagePath) return localPathToFileUrl(screenshot.imagePath);
+  return null;
 }
 
 // ============================================================================
@@ -474,14 +487,15 @@ const FeedbackItemCard: React.FC<FeedbackItemCardProps> = ({
                 key={screenshot.id}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onThumbnailClick(screenshot.imagePath, e.currentTarget);
+                  const source = screenshotSource(screenshot);
+                  if (source) onThumbnailClick(source, e.currentTarget);
                 }}
                 style={styles.thumbnail}
                 title="Click to view full size"
               >
-                {screenshot.base64 ? (
+                {screenshotSource(screenshot) ? (
                   <img
-                    src={`data:image/png;base64,${screenshot.base64}`}
+                    src={screenshotSource(screenshot) ?? undefined}
                     alt={`Screenshot ${ssIndex + 1}`}
                     style={styles.thumbnailImage}
                   />
@@ -702,6 +716,7 @@ const SessionReview: React.FC<SessionReviewProps> = ({
   onCopy,
   onOpenFolder,
   onClose,
+  backLabel = `Back to ${PUBLIC_BRAND_NAME}`,
 }) => {
   const { colors } = useTheme();
   const { session } = draft;
@@ -915,7 +930,7 @@ const SessionReview: React.FC<SessionReviewProps> = ({
       <PortraitSurface
         title="Review Editor"
         titleId="markuprx-review-title"
-        backLabel={`Back to ${PUBLIC_BRAND_NAME}`}
+        backLabel={backLabel}
         onBack={onClose}
         subtitle={hasChanges ? 'Unsaved changes' : `${items.length} feedback items`}
         className="ff-review-surface"

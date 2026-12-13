@@ -178,6 +178,10 @@ html[data-theme='light'] {
   white-space: nowrap;
 }
 
+.ws-list__item.is-selected .ws-list__meta {
+  color: var(--ws-text-secondary);
+}
+
 .ws-list__meta {
   font-size: 12px;
   color: var(--ws-text-muted);
@@ -209,6 +213,11 @@ html[data-theme='light'] {
   min-height: 0;
   overflow-y: auto;
   padding: 16px 24px 32px;
+}
+
+.ws-main__body:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
 }
 
 .ws-actions {
@@ -328,4 +337,17 @@ html[data-theme='light'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+.ws-btn--primary {
+  background: var(--ws-accent);
+  border-color: var(--ws-accent);
+  color: #fff;
+}
+
+.ws-editor {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
 }
