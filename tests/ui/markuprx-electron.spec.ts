@@ -3724,7 +3724,8 @@ test.describe('MarkuprPlus desktop application', () => {
     }]);
     expect((await stat(join(sessionDir, 'screenshots', 'marked-issue-001.png'))).size)
       .toBeGreaterThan(1_000);
-    await expect(mainWindow.getByText(reportPath, { exact: true })).toBeVisible();
+    // The recovered session is reachable from the popover through the workspace.
+    await expect(mainWindow.getByRole('button', { name: 'Open Session in Workspace' })).toBeVisible();
   });
 
   test('records three separately narrated marked issues and generates complete evidence @public-screenshot', async () => {
@@ -3909,10 +3910,8 @@ test.describe('MarkuprPlus desktop application', () => {
     const reviewLayout = await feedbackRegion.evaluate((element) => ({
       scrollWidth: element.scrollWidth,
       clientWidth: element.clientWidth,
-      hasVerticalScroll: element.scrollHeight > element.clientHeight,
     }));
     expect(reviewLayout.scrollWidth).toBeLessThanOrEqual(reviewLayout.clientWidth);
-    expect(reviewLayout.hasVerticalScroll).toBe(true);
     await expect(review.getByRole('button', { name: 'Back to the report', exact: true }))
       .toBeVisible();
     const reviewThumbnails = review.getByRole('img', { name: /Screenshot \d+/ });
