@@ -1403,6 +1403,7 @@ async function stopSession(): Promise<{
             providedTranscriptSegments.length > 0
               ? providedTranscriptSegments
               : undefined,
+          preferProvidedSegments: session.metadata.transcriptionSource?.kind === 'provider',
           onProgress: (progress: PostProcessProgress) => {
             const bounded = Math.max(0, Math.min(100, progress.percent));
             // Map pipeline-local progress into the global stop-session range.
@@ -1622,6 +1623,12 @@ async function stopSession(): Promise<{
       showErrorNotification(
         'Transcription Failed',
         `${transcriptionFailure.message} Your recording and audio were saved.`,
+      );
+    } else if (session.metadata.transcriptionProviderFailure) {
+      const providerFailure = session.metadata.transcriptionProviderFailure;
+      showErrorNotification(
+        'Transcription Provider Failed',
+        `${providerFailure.providerName}: ${providerFailure.message}. Local Whisper transcribed the narration instead.`,
       );
     } else if (aiFallbackReason) {
       showErrorNotification(

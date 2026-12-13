@@ -11,6 +11,7 @@ import type { ApiKeyState } from '../primitives';
 import { styles } from './settingsStyles';
 import { AnalysisProviderSelector } from './AnalysisProviderSelector';
 import { WhisperModelList } from './WhisperModelList';
+import { TranscriptionProviderSelect } from './TranscriptionProviderSelect';
 
 export const AdvancedTab: React.FC<{
   settings: AppSettings;
@@ -103,6 +104,11 @@ export const AdvancedTab: React.FC<{
       onRefresh={onRefreshAnalysisProviders}
     />
 
+    <TranscriptionProviderSelect
+      value={settings.transcriptionProvider}
+      onChange={(providerId) => onSettingChange('transcriptionProvider', providerId)}
+    />
+
     <SettingsSection
       title="Local Transcription"
       description="Whisper runs automatically after recording and does not generate the report."
@@ -185,14 +191,14 @@ export const AdvancedTab: React.FC<{
       description="Keys are stored locally and only used for their named service."
     >
       <div style={styles.settingDescription}>
-        OpenAI is an optional cloud transcription fallback. Report generation uses the provider and model selected above.
+        The OpenAI key backs the OpenAI transcription provider. Report generation uses the provider and model selected above.
       </div>
     </SettingsSection>
 
     {/* OpenAI API Key (BYOK primary transcription fallback) */}
     <SettingsSection
       title="OpenAI API Key"
-      description="Optional cloud transcription"
+      description="Saving a key adds and selects the OpenAI transcription provider"
     >
       <div style={styles.serviceInfo}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -208,7 +214,7 @@ export const AdvancedTab: React.FC<{
         <div>
           <span style={styles.serviceName}>OpenAI Audio Transcription</span>
           <span style={styles.serviceDescription}>
-            Used for reliable post-session narration transcription when local models are unavailable.
+            Post-session narration transcription with whisper-1, when OpenAI is the selected provider.
           </span>
         </div>
       </div>

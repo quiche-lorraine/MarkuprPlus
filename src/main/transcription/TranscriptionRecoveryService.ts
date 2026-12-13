@@ -2,8 +2,8 @@
  * TranscriptionRecoveryService
  *
  * Handles post-session transcription recovery when live transcription
- * produces no output. Tries OpenAI Whisper-1 API first, then falls back
- * to local Whisper. Extracted from SessionController for separation of concerns.
+ * produces no output. Tries the provider selected in the settings first
+ * (from providers.json), then falls back to local Whisper. Extracted from SessionController for separation of concerns.
  */
 
 import type { CapturedAudioAsset } from '../audio/AudioCapture';
@@ -11,8 +11,29 @@ import { extensionFromMimeType } from '../audio/audioUtils';
 import { getSettingsManager } from '../settings';
 import { whisperService } from './WhisperService';
 import type { TranscriptEvent } from './types';
-import type { TranscriptionFailure } from '../../shared/types';
-export type { TranscriptionFailure, TranscriptionFailureCode } from '../../shared/types';
+import type {
+  TranscriptionFailure,
+  TranscriptionProviderFailure,
+  TranscriptionSource,
+} from '../../shared/types';
+import { LOCAL_WHISPER_PROVIDER_ID } from '../../shared/types';
+import {
+  PROVIDER_CONFIG_FILE_NAME,
+  type TranscriptionProviderConfig,
+} from '../../shared/providerConfig';
+import {
+  getProviderConfigStore,
+  resolveApiKeyReference,
+  type ProviderConfigStore,
+  type ProviderSecretStorage,
+} from '../providers';
+import { ProviderTranscriptionError, transcribeWithProvider } from './cloudTranscription';
+export type {
+  TranscriptionFailure,
+  TranscriptionFailureCode,
+  TranscriptionProviderFailure,
+  TranscriptionSource,
+} from '../../shared/types';
 
 // =============================================================================
 // Configuration
@@ -33,7 +54,7 @@ const MAX_POST_SESSION_LOCAL_RECOVERY_DURATION_SEC = 30 * 60;
  * Provided by the SessionController from its audio capture service.
  */
 export interface RecoveryAudioData {
-  /** Encoded audio asset (webm/ogg/mp4). Used by OpenAI API. */
+  /** Encoded audio asset (webm/ogg/mp4). Sent to the selected provider. */
   capturedAudioAsset: CapturedAudioAsset | null;
   /** Raw PCM Float32 buffer. Used by local Whisper. */
   capturedAudioBuffer: Buffer | null;
@@ -42,7 +63,21 @@ export interface RecoveryAudioData {
 export interface TranscriptRecoveryResult {
   events: TranscriptEvent[];
   failure?: TranscriptionFailure;
+  /** Who produced the events, when there are any. */
+  source?: TranscriptionSource;
+  /** The selected provider failed; set even when local Whisper took over. */
+  providerFailure?: TranscriptionProviderFailure;
 }
+
+export interface SelectedTranscriptionProvider {
+  provider: TranscriptionProviderConfig;
+  apiKey: string | null;
+  language?: string;
+}
+
+export type ProviderResolution =
+  | { selected: SelectedTranscriptionProvider; error?: undefined }
+  | { error: TranscriptionProviderFailure; selected?: undefined };
 
 export interface RecoveryAttempt {
   events: TranscriptEvent[];
@@ -51,11 +86,12 @@ export interface RecoveryAttempt {
 }
 
 export interface TranscriptionRecoveryDependencies {
-  getOpenAIApiKey(): Promise<string | null>;
-  recoverWithOpenAI(
+  /** The provider selected in the settings, or null for local Whisper. */
+  resolveProvider(): Promise<ProviderResolution | null>;
+  recoverWithProvider(
+    selected: SelectedTranscriptionProvider,
     audioAsset: CapturedAudioAsset,
     sessionStartSec: number,
-    apiKey: string,
     maxAttempts: number,
   ): Promise<RecoveryAttempt>;
   recoverWithWhisper(
@@ -84,19 +120,76 @@ export function normalizeTranscriptTimestamp(timestamp: number, sessionStartSec:
   return timestamp;
 }
 
+export interface ProviderResolverSources {
+  /** The transcriptionProvider setting. */
+  getSelectedId(): string | undefined;
+  /** The language setting ('auto' lets the provider detect it). */
+  getLanguage(): string | undefined;
+  store: Pick<ProviderConfigStore, 'getState'>;
+  secrets: ProviderSecretStorage;
+  env?: NodeJS.ProcessEnv;
+}
+
 /**
- * Read the OpenAI API key from secure storage.
+ * Find the provider the settings select and resolve its API key.
+ * Returns null when local Whisper is selected.
  */
-async function getOpenAIApiKey(): Promise<string | null> {
-  try {
-    const settings = getSettingsManager();
-    const apiKey = await settings.getApiKey('openai');
-    const normalized = apiKey?.trim();
-    return normalized && normalized.length > 0 ? normalized : null;
-  } catch (error) {
-    console.warn('[TranscriptionRecovery] Failed to read OpenAI API key:', error);
+export async function resolveTranscriptionProvider(
+  sources: ProviderResolverSources,
+): Promise<ProviderResolution | null> {
+  const selectedId = sources.getSelectedId();
+  if (!selectedId || selectedId === LOCAL_WHISPER_PROVIDER_ID) {
     return null;
   }
+
+  const state = sources.store.getState();
+  const provider = state.config.transcriptionProviders.find((entry) => entry.id === selectedId);
+  if (!provider) {
+    return {
+      error: {
+        providerId: selectedId,
+        providerName: selectedId,
+        message: `the provider "${selectedId}" is not in ${PROVIDER_CONFIG_FILE_NAME}`,
+      },
+    };
+  }
+
+  let apiKey: string | null = null;
+  if (provider.apiKey) {
+    try {
+      apiKey = await resolveApiKeyReference(provider.apiKey, sources.secrets, sources.env);
+    } catch (error) {
+      console.warn('[TranscriptionRecovery] Failed to read the provider API key:', error);
+    }
+    if (!apiKey) {
+      const where = 'env' in provider.apiKey
+        ? `the environment variable ${provider.apiKey.env} is empty`
+        : `no key is saved under "${provider.apiKey.keychain}"`;
+      return {
+        error: { providerId: provider.id, providerName: provider.name, message: `no API key: ${where}` },
+      };
+    }
+  }
+
+  const language = sources.getLanguage();
+  return {
+    selected: {
+      provider,
+      apiKey,
+      language: language && language !== 'auto' ? language : undefined,
+    },
+  };
+}
+
+/** The provider selected in this app's settings and provider file. */
+function resolveSelectedProvider(): Promise<ProviderResolution | null> {
+  const settings = getSettingsManager();
+  return resolveTranscriptionProvider({
+    getSelectedId: () => settings.get('transcriptionProvider'),
+    getLanguage: () => settings.get('language'),
+    store: getProviderConfigStore(),
+    secrets: settings,
+  });
 }
 
 // =============================================================================
@@ -104,115 +197,54 @@ async function getOpenAIApiKey(): Promise<string | null> {
 // =============================================================================
 
 /**
- * Recover transcript via OpenAI Whisper-1 API from an encoded audio asset.
+ * Recover transcript through the selected provider from an encoded audio asset.
  */
-async function recoverWithOpenAI(
+async function recoverWithProvider(
+  selected: SelectedTranscriptionProvider,
   audioAsset: CapturedAudioAsset,
   sessionStartSec: number,
-  apiKey: string,
   maxAttempts: number,
 ): Promise<RecoveryAttempt> {
-  let lastError = 'request failed after retries';
+  const { provider } = selected;
+  let lastError = 'request failed';
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
-      const controller = new AbortController();
-      const timeoutMs = Math.min(180_000, Math.max(30_000, Math.round(audioAsset.durationMs * 1.8)));
-      const timeout = setTimeout(() => controller.abort(), timeoutMs);
+      const segments = await transcribeWithProvider(provider, selected.apiKey, {
+        buffer: audioAsset.buffer,
+        mimeType: audioAsset.mimeType,
+        fileName: `session-audio${extensionFromMimeType(audioAsset.mimeType)}`,
+        durationMs: audioAsset.durationMs,
+      }, { language: selected.language });
 
-      const recoveredEvents: TranscriptEvent[] = [];
+      const events: TranscriptEvent[] = segments.map((segment) => ({
+        text: segment.text,
+        isFinal: true,
+        confidence: 0.9,
+        timestamp: normalizeTranscriptTimestamp(sessionStartSec + segment.start, sessionStartSec),
+        tier: 'whisper',
+      }));
 
-      try {
-        const extension = extensionFromMimeType(audioAsset.mimeType);
-        const form = new FormData();
-        form.append('model', 'whisper-1');
-        form.append('response_format', 'verbose_json');
-        form.append('temperature', '0');
-        form.append(
-          'file',
-          new Blob([new Uint8Array(audioAsset.buffer)], { type: audioAsset.mimeType }),
-          `session-audio${extension}`,
-        );
-
-        const response = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: form,
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(`OpenAI transcription failed (HTTP ${response.status})`);
-        }
-
-        const payload = (await response.json()) as {
-          text?: string;
-          segments?: Array<{
-            text?: string;
-            start?: number;
-          }>;
-        };
-
-        const segments = Array.isArray(payload.segments) ? payload.segments : [];
-        if (segments.length > 0) {
-          for (const segment of segments) {
-            const text = segment.text?.trim();
-            if (!text) {
-              continue;
-            }
-
-            const start = Number.isFinite(segment.start) ? Math.max(0, Number(segment.start)) : 0;
-            const normalizedTimestamp = normalizeTranscriptTimestamp(sessionStartSec + start, sessionStartSec);
-            recoveredEvents.push({
-              text,
-              isFinal: true,
-              confidence: 0.9,
-              timestamp: normalizedTimestamp,
-              tier: 'whisper',
-            });
-          }
-        } else if (payload.text?.trim()) {
-          recoveredEvents.push({
-            text: payload.text.trim(),
-            isFinal: true,
-            confidence: 0.85,
-            timestamp: normalizeTranscriptTimestamp(sessionStartSec, sessionStartSec),
-            tier: 'whisper',
-          });
-        }
-      } finally {
-        clearTimeout(timeout);
-      }
-
-      if (recoveredEvents.length === 0) {
+      if (events.length === 0) {
         console.warn(
-          `[TranscriptionRecovery] OpenAI recovery attempt ${attempt}/${maxAttempts} detected no speech.`,
+          `[TranscriptionRecovery] ${provider.name} detected no speech (attempt ${attempt}/${maxAttempts}).`,
         );
-        if (attempt < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
-          continue;
-        }
         return { events: [], outcome: 'no-speech' };
       }
 
       console.log(
-        `[TranscriptionRecovery] Recovered ${recoveredEvents.length} segments via OpenAI (attempt ${attempt}/${maxAttempts}).`,
+        `[TranscriptionRecovery] Recovered ${events.length} segments via ${provider.name} (attempt ${attempt}/${maxAttempts}).`,
       );
-      return { events: recoveredEvents, outcome: 'success' };
+      return { events, outcome: 'success' };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      lastError = error instanceof Error && error.name === 'AbortError'
-        ? 'request timed out'
-        : 'request failed after retries';
+      const retryable = error instanceof ProviderTranscriptionError ? error.retryable : true;
+      lastError = error instanceof Error ? error.message : String(error);
       console.warn(
-        `[TranscriptionRecovery] OpenAI recovery attempt ${attempt}/${maxAttempts} failed: ${message}`,
+        `[TranscriptionRecovery] ${provider.name} attempt ${attempt}/${maxAttempts} failed: ${lastError}`,
       );
-
+      if (!retryable) break;
       if (attempt < maxAttempts) {
-        const delayMs = 500 * attempt;
-        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
       }
     }
   }
@@ -301,7 +333,7 @@ async function recoverWithWhisper(
 /**
  * Run post-session transcription recovery.
  *
- * Attempts OpenAI API first, then falls back to local Whisper.
+ * Attempts the selected provider first, then falls back to local Whisper.
  * Returns recovered transcript events, or an empty array if all strategies fail.
  *
  * @param sessionStartSec - Session start time in epoch seconds
@@ -314,8 +346,8 @@ export async function recoverTranscript(
   dependencyOverrides: Partial<TranscriptionRecoveryDependencies> = {},
 ): Promise<TranscriptRecoveryResult> {
   const dependencies: TranscriptionRecoveryDependencies = {
-    getOpenAIApiKey,
-    recoverWithOpenAI,
+    resolveProvider: resolveSelectedProvider,
+    recoverWithProvider,
     recoverWithWhisper,
     isLocalModelAvailable: () => whisperService.isModelAvailable(),
     ...dependencyOverrides,
@@ -337,26 +369,56 @@ export async function recoverTranscript(
     };
   }
 
-  let openAiAttempt: RecoveryAttempt | undefined;
+  let providerAttempt: RecoveryAttempt | undefined;
+  let providerFailure: TranscriptionProviderFailure | undefined;
   let localAttempt: RecoveryAttempt | undefined;
-  const openAiApiKey = hasEncodedAudio ? await dependencies.getOpenAIApiKey() : null;
 
-  // Try OpenAI first (best quality)
-  if (hasEncodedAudio && audioData.capturedAudioAsset) {
-    if (openAiApiKey) {
-      openAiAttempt = await dependencies.recoverWithOpenAI(
+  let resolution: ProviderResolution | null = null;
+  try {
+    resolution = await dependencies.resolveProvider();
+  } catch (error) {
+    console.warn('[TranscriptionRecovery] Could not read the selected provider:', error);
+  }
+
+  if (resolution?.error) {
+    providerFailure = resolution.error;
+  } else if (resolution?.selected) {
+    const { provider } = resolution.selected;
+    if (hasEncodedAudio && audioData.capturedAudioAsset) {
+      providerAttempt = await dependencies.recoverWithProvider(
+        resolution.selected,
         audioData.capturedAudioAsset,
         sessionStartSec,
-        openAiApiKey,
         2,
       );
-      if (openAiAttempt.events.length > 0) {
-        return { events: openAiAttempt.events };
+      if (providerAttempt.events.length > 0) {
+        return {
+          events: providerAttempt.events,
+          source: { kind: 'provider', providerId: provider.id, providerName: provider.name },
+        };
+      }
+      if (providerAttempt.outcome === 'provider-error') {
+        providerFailure = {
+          providerId: provider.id,
+          providerName: provider.name,
+          message: providerAttempt.error || 'request failed',
+        };
       }
     } else {
-      console.warn('[TranscriptionRecovery] OpenAI recovery skipped: API key not configured.');
+      providerFailure = {
+        providerId: provider.id,
+        providerName: provider.name,
+        message: 'the captured audio format cannot be sent to a provider',
+      };
     }
   }
+  if (providerFailure) {
+    console.warn(
+      `[TranscriptionRecovery] ${providerFailure.providerName} failed (${providerFailure.message}); trying local Whisper.`,
+    );
+  }
+  const withProviderFailure = <T extends TranscriptRecoveryResult>(result: T): T =>
+    providerFailure ? { ...result, providerFailure } : result;
 
   // Fall back to local Whisper (raw PCM only)
   const localModelAvailable = dependencies.isLocalModelAvailable();
@@ -370,7 +432,7 @@ export async function recoverTranscript(
     if (audioDurationSec <= MAX_POST_SESSION_LOCAL_RECOVERY_DURATION_SEC) {
       localAttempt = await dependencies.recoverWithWhisper(audioSamples, sessionStartSec, 3);
       if (localAttempt.events.length > 0) {
-        return { events: localAttempt.events };
+        return withProviderFailure({ events: localAttempt.events, source: { kind: 'local-whisper' } });
       }
     } else {
       localAttempt = {
@@ -381,14 +443,27 @@ export async function recoverTranscript(
     }
   }
 
-  if (localAttempt?.outcome === 'no-speech' || openAiAttempt?.outcome === 'no-speech') {
-    return {
+  if (localAttempt?.outcome === 'no-speech' || providerAttempt?.outcome === 'no-speech') {
+    return withProviderFailure({
       events: [],
       failure: {
         code: 'no-speech',
         message: 'No speech was detected in the recorded narration.',
       },
-    };
+    });
+  }
+
+  if (providerFailure) {
+    return withProviderFailure({
+      events: [],
+      failure: {
+        code: 'provider-failed',
+        message: `${providerFailure.providerName} transcription failed: ${providerFailure.message}`
+          + (localAttempt?.outcome === 'provider-error'
+            ? `. Local Whisper also failed: ${localAttempt.error || 'local model failed'}`
+            : localModelAvailable ? '' : '. No local Whisper model is downloaded to fall back on'),
+      },
+    });
   }
 
   if (localAttempt?.outcome === 'provider-error') {
@@ -401,22 +476,12 @@ export async function recoverTranscript(
     };
   }
 
-  if (openAiAttempt?.outcome === 'provider-error') {
-    return {
-      events: [],
-      failure: {
-        code: 'openai-failed',
-        message: `OpenAI transcription failed: ${openAiAttempt.error || 'request failed'}`,
-      },
-    };
-  }
-
-  if (!openAiApiKey && !localModelAvailable) {
+  if (!localModelAvailable) {
     return {
       events: [],
       failure: {
         code: 'not-configured',
-        message: 'Add an OpenAI transcription key or download a local Whisper model, then record again.',
+        message: 'Download a local Whisper model or choose a transcription provider, then record again.',
       },
     };
   }

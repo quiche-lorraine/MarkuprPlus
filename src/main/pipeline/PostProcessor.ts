@@ -62,6 +62,11 @@ export interface PostProcessOptions {
   onProgress?: (progress: PostProcessProgress) => void;
   /** Whisper model file for this run; the default model is used when omitted. */
   whisperModelPath?: string;
+  /**
+   * Keep the provided segments instead of transcribing the audio again with
+   * local Whisper (set when a chosen provider already transcribed it).
+   */
+  preferProvidedSegments?: boolean;
 }
 
 // ============================================================================
@@ -121,7 +126,8 @@ export class PostProcessor {
     // it produces higher quality output than the live-streamed segments captured
     // during recording. Fall back to pre-provided segments only when Whisper is
     // unavailable or fails.
-    const whisperAvailable = audioPath && whisperService.isModelAvailable();
+    const keepProvided = options.preferProvidedSegments === true && providedSegments.length > 0;
+    const whisperAvailable = !keepProvided && audioPath && whisperService.isModelAvailable();
 
     if (whisperAvailable) {
       this.log(
@@ -163,7 +169,11 @@ export class PostProcessor {
       }
     } else {
       this.log(
-        `Whisper file transcription skipped: ${!audioPath ? 'no audio file path' : 'model not available'}`
+        `Whisper file transcription skipped: ${
+          keepProvided
+            ? 'transcript already provided by the selected provider'
+            : !audioPath ? 'no audio file path' : 'model not available'
+        }`
       );
     }
 
@@ -181,7 +191,7 @@ export class PostProcessor {
     // If neither Whisper nor pre-provided segments produced anything, and we
     // have an audio path but Whisper was not available, attempt Whisper anyway
     // as a last resort (it will throw if the model truly cannot load).
-    if (segments.length === 0 && audioPath && !whisperAvailable) {
+    if (segments.length === 0 && audioPath && !whisperAvailable && !keepProvided) {
       try {
         emitProgress({
           step: 'transcribing',

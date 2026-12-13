@@ -14,12 +14,17 @@ import { IPC_CHANNELS } from '../../shared/types';
 import type { ProviderConfigStore } from '../providers/ProviderConfigStore';
 import { getProviderConfigStore } from '../providers';
 import type { ProviderSecretStorage } from '../providers/providerSecrets';
+import {
+  migrateLegacyOpenAiTranscription,
+  type TranscriptionSelection,
+} from '../providers/legacyOpenAi';
 import type { IpcContext } from './types';
 
 export interface ProviderConfigHandlerDeps {
   store?: ProviderConfigStore;
   getSecretStorage?: () => ProviderSecretStorage | null;
   getWindows?: () => BrowserWindow[];
+  getSelection?: () => TranscriptionSelection | null;
 }
 
 export function registerProviderConfigHandlers(
@@ -29,11 +34,19 @@ export function registerProviderConfigHandlers(
   const store = deps.store ?? getProviderConfigStore();
   const getSecretStorage = deps.getSecretStorage ?? (() => ctx.getSettingsManager());
   const getWindows = deps.getWindows ?? (() => BrowserWindow.getAllWindows());
+  const getSelection = deps.getSelection ?? (() => ctx.getSettingsManager());
 
   try {
     store.load();
   } catch (error) {
     console.error('[ProviderConfig] Failed to load the provider file:', error);
+  }
+  const secretStorage = getSecretStorage();
+  const selection = getSelection();
+  if (secretStorage && selection) {
+    void migrateLegacyOpenAiTranscription(store, secretStorage, selection).catch((error) => {
+      console.warn('[ProviderConfig] Could not move the OpenAI key to a provider:', error);
+    });
   }
   store.watch();
   store.onChange((state) => {
