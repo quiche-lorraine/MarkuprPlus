@@ -228,7 +228,13 @@ export class PopoverManager {
   resize(width: number, height: number): void {
     if (!this.window || this.window.isDestroyed()) return;
 
+    // On Linux, GTK keeps a non-resizable window at its current size and
+    // ignores setSize, so the recording HUD would stay at the full popover
+    // size. Allow resizing just long enough to apply the new size.
+    const unlockSize = process.platform === 'linux' && !this.window.isResizable();
+    if (unlockSize) this.window.setResizable(true);
     this.window.setSize(width, height, true);
+    if (unlockSize) this.window.setResizable(false);
 
     // Reposition to stay anchored to tray
     this.reanchor();
