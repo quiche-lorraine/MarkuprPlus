@@ -507,6 +507,7 @@ export const IPC_CHANNELS = {
   OUTPUT_READ_SESSION_REPORT: 'markuprx:output:read-session-report',
   OUTPUT_GET_SESSION_METADATA: 'markuprx:output:get-session-metadata',
   OUTPUT_DELETE_SESSION: 'markuprx:output:delete-session',
+  OUTPUT_SET_SESSION_STATUS: 'markuprx:output:set-session-status',
   OUTPUT_DELETE_SESSIONS: 'markuprx:output:delete-sessions',
   OUTPUT_EXPORT_SESSION: 'markuprx:output:export-session',
   OUTPUT_EXPORT_SESSIONS: 'markuprx:output:export-sessions',

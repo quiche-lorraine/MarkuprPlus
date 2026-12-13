@@ -5,6 +5,7 @@
  * exposed by the preload script via contextBridge.
  */
 
+import type { SessionStatus } from '../../shared/sessionStatus';
 import type {
   AppSettings,
   CaptureSource,
@@ -257,6 +258,7 @@ interface SessionHistoryItem {
   firstThumbnail?: string;
   folder: string;
   transcriptionPreview?: string;
+  status: SessionStatus;
 }
 
 /**
@@ -274,6 +276,7 @@ interface OutputAPI {
   listSessions: () => Promise<SessionHistoryItem[]>;
   getSessionMetadata: (sessionId: string) => Promise<SessionHistoryItem | null>;
   readSessionReport: (sessionId: string) => Promise<SessionReportContent | null>;
+  setSessionStatus: (sessionId: string, status: SessionStatus) => Promise<{ success: boolean; error?: string }>;
   deleteSession: (sessionId: string) => Promise<{ success: boolean; error?: string }>;
   deleteSessions: (sessionIds: string[]) => Promise<{ success: boolean; deleted: string[]; failed: string[] }>;
   exportSession: (sessionId: string, format?: 'markdown' | 'json' | 'pdf') => Promise<{ success: boolean; path?: string; error?: string }>;

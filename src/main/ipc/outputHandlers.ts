@@ -24,6 +24,8 @@ import {
 } from '../output/ReviewExportRequest';
 import { updateSavedReviewSession } from '../output/SavedReviewUpdater';
 import { readSessionReport } from '../output/SessionReportReader';
+import { writeSessionStatus } from '../output/SessionStatusStore';
+import { isSessionStatus, normalizeSessionStatus, type SessionStatus } from '../../shared/sessionStatus';
 import { getElectronTestReviewSaveDelay } from '../e2e/ElectronTestHarness';
 import { processSession as aiProcessSession } from '../ai';
 import {
@@ -49,6 +51,7 @@ interface ListedSessionMetadata {
     id: string;
     name?: string;
   };
+  status?: unknown;
 }
 
 interface SessionHistoryItem {
@@ -61,6 +64,7 @@ interface SessionHistoryItem {
   firstThumbnail?: string;
   folder: string;
   transcriptionPreview?: string;
+  status: SessionStatus;
 }
 
 async function waitForElectronTestReviewSaveDelay(): Promise<void> {
@@ -133,6 +137,7 @@ async function buildSessionHistoryItem(
     firstThumbnail: await resolveSessionThumbnail(dir),
     folder: dir,
     transcriptionPreview,
+    status: normalizeSessionStatus(metadata.status),
   };
 }
 
@@ -358,6 +363,32 @@ export function registerOutputHandlers(ctx: IpcContext): void {
       } catch (error) {
         console.error('[Main] Failed to read session report:', error);
         return null;
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS,
+    async (_, sessionId: unknown, status: unknown): Promise<{ success: boolean; error?: string }> => {
+      if (typeof sessionId !== 'string' || sessionId.length === 0) {
+        return { success: false, error: 'Invalid session ID' };
+      }
+      if (!isSessionStatus(status)) {
+        return { success: false, error: 'Invalid session status' };
+      }
+      try {
+        const dir = await getSavedSessionDirectory(sessionId);
+        if (!dir) {
+          return { success: false, error: 'Session not found' };
+        }
+        if (!resolve(dir).startsWith(resolve(fileManager.getOutputDirectory()))) {
+          return { success: false, error: 'Invalid session path' };
+        }
+        await writeSessionStatus(dir, status);
+        return { success: true };
+      } catch (error) {
+        console.error('[Main] Failed to set session status:', error);
+        return { success: false, error: 'Failed to save the session status' };
       }
     },
   );

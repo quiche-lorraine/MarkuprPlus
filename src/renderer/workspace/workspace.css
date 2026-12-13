@@ -11,6 +11,8 @@
   --ws-accent: #0a84ff;
   --ws-accent-soft: rgba(10, 132, 255, 0.2);
   --ws-error: #ff6b61;
+  --ws-warn: #fbbf24;
+  --ws-ok: #4ade80;
 }
 
 html[data-theme='light'] {
@@ -24,6 +26,8 @@ html[data-theme='light'] {
   --ws-accent: #2563eb;
   --ws-accent-soft: rgba(37, 99, 235, 0.14);
   --ws-error: #dc2626;
+  --ws-warn: #b45309;
+  --ws-ok: #15803d;
 }
 
 .ws-app {
@@ -169,6 +173,52 @@ html[data-theme='light'] {
 .ws-list__item.is-selected {
   background: var(--ws-accent-soft);
   border-color: var(--ws-accent);
+}
+
+.ws-status-filter {
+  cursor: pointer;
+}
+
+.ws-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ws-status {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--ws-border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ws-text-secondary);
+}
+
+.ws-status--todo {
+  border-color: var(--ws-accent);
+  color: var(--ws-accent);
+}
+
+.ws-status--in_progress {
+  border-color: var(--ws-warn);
+  color: var(--ws-warn);
+}
+
+.ws-status--done {
+  border-color: var(--ws-ok);
+  color: var(--ws-ok);
+}
+
+.ws-status--ignored {
+  color: var(--ws-text-muted);
+  text-decoration: line-through;
+}
+
+.ws-status-select {
+  cursor: pointer;
 }
 
 .ws-list__name {
@@ -330,6 +380,8 @@ html[data-theme='light'] {
     --ws-accent: Highlight;
     --ws-accent-soft: Canvas;
     --ws-error: CanvasText;
+    --ws-warn: CanvasText;
+    --ws-ok: CanvasText;
   }
 
   .ws-rail__item.is-active,

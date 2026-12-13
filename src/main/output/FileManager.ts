@@ -13,6 +13,7 @@ import { app, shell } from 'electron';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import type { Session, Screenshot } from '../SessionController';
+import { DEFAULT_SESSION_STATUS, type SessionStatus } from '../../shared/sessionStatus';
 
 /**
  * Result of saving a session to disk
@@ -59,6 +60,7 @@ interface StoredSessionMetadata {
   };
   captureContexts?: Session['metadata']['captureContexts'];
   markedIssues?: Session['metadata']['markedIssues'];
+  status?: SessionStatus;
 }
 
 /**
@@ -353,6 +355,7 @@ export class FileManager {
       },
       captureContexts: session.metadata?.captureContexts?.slice(-400),
       markedIssues: structuredClone(session.metadata?.markedIssues ?? []),
+      status: DEFAULT_SESSION_STATUS,
     };
 
     await fs.writeFile(metadataPath, JSON.stringify(metadata, null, 2), 'utf-8');

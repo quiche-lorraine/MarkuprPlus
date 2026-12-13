@@ -14,6 +14,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { UiLanguage } from '../shared/uiLanguage';
 import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
+import type { SessionStatus } from '../shared/sessionStatus';
 import {
   IPC_CHANNELS,
   type AppSettings,
@@ -774,6 +775,7 @@ const markuprxApi = {
       firstThumbnail?: string;
       folder: string;
       transcriptionPreview?: string;
+      status: SessionStatus;
     }>> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_LIST_SESSIONS);
     },
@@ -791,6 +793,7 @@ const markuprxApi = {
       firstThumbnail?: string;
       folder: string;
       transcriptionPreview?: string;
+      status: SessionStatus;
     } | null> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_GET_SESSION_METADATA, sessionId);
     },
@@ -800,6 +803,13 @@ const markuprxApi = {
      */
     readSessionReport: (sessionId: string): Promise<SessionReportContent | null> => {
       return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_READ_SESSION_REPORT, sessionId);
+    },
+
+    /**
+     * Set the workflow status of a saved session
+     */
+    setSessionStatus: (sessionId: string, status: SessionStatus): Promise<{ success: boolean; error?: string }> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.OUTPUT_SET_SESSION_STATUS, sessionId, status);
     },
 
     /**

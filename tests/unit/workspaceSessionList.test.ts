@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countSessionsByStatus,
   filterSessions,
   formatSessionDuration,
   resolveSelection,
@@ -35,6 +36,20 @@ describe('workspace session list', () => {
     expect(filterSessions(sessions, 'godot').map((s) => s.id)).toEqual(['a']);
     expect(filterSessions(sessions, 'FLOATY').map((s) => s.id)).toEqual(['b']);
     expect(filterSessions(sessions, 'nothing')).toEqual([]);
+  });
+
+  it('filters by status, sessions without one counting as to triage', () => {
+    const withStatus = [
+      session('a', 1_000, { status: 'done' }),
+      session('b', 3_000, { status: 'todo', sourceName: 'Godot run' }),
+      session('c', 2_000),
+    ];
+    expect(filterSessions(withStatus, '', 'all').map((s) => s.id)).toEqual(['b', 'c', 'a']);
+    expect(filterSessions(withStatus, '', 'triage').map((s) => s.id)).toEqual(['c']);
+    expect(filterSessions(withStatus, '', 'done').map((s) => s.id)).toEqual(['a']);
+    expect(filterSessions(withStatus, 'godot', 'todo').map((s) => s.id)).toEqual(['b']);
+    expect(filterSessions(withStatus, 'godot', 'done')).toEqual([]);
+    expect(countSessionsByStatus(withStatus)).toEqual({ triage: 1, todo: 1, in_progress: 0, done: 1, ignored: 0 });
   });
 
   it('keeps an existing selection and otherwise picks the first session', () => {

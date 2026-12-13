@@ -1849,6 +1849,59 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
   });
 
+  test('sets, filters and keeps the workflow status of saved sessions across a relaunch', async () => {
+    const billingDir = await seedPortraitSession(harness.outputRoot, {
+      id: 'status-billing',
+      sourceName: 'Billing Summary',
+    });
+    await seedPortraitSession(harness.outputRoot, {
+      id: 'status-search',
+      sourceName: 'Search Results',
+    });
+
+    let launched = await launchApplication(harness);
+    application = launched.application;
+    let workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    let sidebar = workspace.locator('aside[aria-label="Sessions"]');
+    const billingItem = () => sidebar.getByRole('button', { name: /Billing Summary/ });
+    const searchItem = () => sidebar.getByRole('button', { name: /Search Results/ });
+
+    // Sessions saved before statuses existed read as To triage.
+    await expect(billingItem()).toContainText('To triage');
+    await expect(searchItem()).toContainText('To triage');
+
+    await billingItem().click();
+    await workspace.getByRole('combobox', { name: 'Session status' }).selectOption('done');
+    await expect(billingItem()).toContainText('Done');
+    await expect.poll(async () => (JSON.parse(
+      await readFile(join(billingDir, 'metadata.json'), 'utf8'),
+    ) as { status?: string }).status).toBe('done');
+
+    const filter = () => workspace.getByRole('combobox', { name: 'Filter by status' });
+    await filter().selectOption('done');
+    await expect(billingItem()).toBeVisible();
+    await expect(searchItem()).toHaveCount(0);
+    await filter().selectOption('triage');
+    await expect(searchItem()).toBeVisible();
+    await expect(billingItem()).toHaveCount(0);
+    expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
+
+    await application.close();
+    application = null;
+    launched = await launchApplication(harness);
+    application = launched.application;
+    workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    sidebar = workspace.locator('aside[aria-label="Sessions"]');
+    await expect(billingItem()).toContainText('Done');
+    await filter().selectOption('done');
+    await expect(billingItem()).toBeVisible();
+    await expect(searchItem()).toHaveCount(0);
+  });
+
   test('keeps sessions saved before review items were kept read-only', async () => {
     await seedPortraitSession(harness.outputRoot, {
       id: 'workspace-legacy-session',
