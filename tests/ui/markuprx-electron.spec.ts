@@ -3925,8 +3925,12 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(reviewLayout.hasVerticalScroll).toBe(true);
     await expect(review.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }))
       .toBeVisible();
-    await expect(review.getByRole('img', { name: /Screenshot \d+/ })).toHaveCount(0);
+    const reviewThumbnails = review.getByRole('img', { name: /Screenshot \d+/ });
+    await expect(reviewThumbnails).toHaveCount(3);
     await expect(review.getByTitle('Click to view full size')).toHaveCount(3);
+    await expect.poll(() => reviewThumbnails.evaluateAll((images) => (
+      images.every((image) => (image as HTMLImageElement).naturalWidth > 0)
+    ))).toBe(true);
 
     const secondReviewItem = feedbackRegion.getByRole('listitem').nth(1);
     await secondReviewItem.getByRole('button', { name: 'UX Issue', exact: true }).click();

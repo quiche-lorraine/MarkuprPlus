@@ -247,7 +247,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
             {reportState === 'error' && <p className="ws-error ws-pad">Unable to read this session.</p>}
 
             {reportState === 'ready' && report && (
-              <div className="ws-main__body">
+              <div className="ws-main__body" tabIndex={0} role="region" aria-label="Session report">
                 {report.screenshots.length > 0 && (
                   <section className="ws-section" aria-label="Screenshots">
                     <h3 className="ws-section__title">Screenshots</h3>
