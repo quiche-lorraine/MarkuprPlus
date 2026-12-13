@@ -1935,8 +1935,10 @@ app.whenReady().then(async () => {
       outputDirectory: outputRoot,
       analysisProvider: 'rules',
       defaultCountdown: 0,
-      hasCompletedOnboarding: process.env.MARKUPRX_E2E_SKIP_ONBOARDING === '1',
       checkForUpdates: false,
+      // Skip onboarding when asked; otherwise keep what the profile stored,
+      // so a relaunch after finishing onboarding does not show it again.
+      ...(process.env.MARKUPRX_E2E_SKIP_ONBOARDING === '1' ? { hasCompletedOnboarding: true } : {}),
     });
     fileManager.setOutputDirectory(outputRoot);
   }

@@ -1969,7 +1969,8 @@ test.describe('MarkuprPlus desktop application', () => {
 
     await expect(window.getByRole('heading', { name: /You're All Set!/ })).toBeVisible();
     await expectWizardRegions('Start Your First Recording');
-    await expect(window.getByText(/Hold Command \(⌘\) and drag to mark the current screen/))
+    const annotationModifier = process.platform === 'darwin' ? 'Command \\(⌘\\)' : 'Control \\(Ctrl\\)';
+    await expect(window.getByText(new RegExp(`Hold ${annotationModifier} and drag to mark the current screen`)))
       .toBeVisible();
     await expect(window.getByText(/click normally to save and clear that issue/)).toBeVisible();
     await expect(window.getByText(/as many separate issues as you need/)).toBeVisible();
@@ -1980,6 +1981,8 @@ test.describe('MarkuprPlus desktop application', () => {
 
     await window.getByRole('button', { name: 'Start Your First Recording' }).click();
     await expect(wizard).toBeHidden();
+    await expect.poll(() => window.evaluate(() => window.markuprx.settings.get('hasCompletedOnboarding')))
+      .toBe(true);
     await application.close();
     application = null;
 
