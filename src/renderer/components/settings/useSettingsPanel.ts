@@ -205,6 +205,14 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTa
             detail: { type: 'analysis-provider', provider: key === 'analysisProvider' ? value : undefined },
           }));
         }
+        if (key !== 'theme' && key !== 'accentColor'
+          && key !== 'analysisProvider' && key !== 'analysisModelsByProvider') {
+          // Settings are edited in the workspace window: announce every saved
+          // value so the popover (countdown, hotkeys, …) reloads it right away.
+          window.dispatchEvent(new CustomEvent('markuprx:settings-updated', {
+            detail: { type: 'setting' },
+          }));
+        }
         setSaveStatus('saved');
       } catch (error) {
         const message = error instanceof Error

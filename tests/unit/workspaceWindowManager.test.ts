@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserWindow } from 'electron';
+import { IPC_CHANNELS } from '../../src/shared/types';
 import {
   WorkspaceWindowManager,
   WORKSPACE_WINDOW_SIZE,
@@ -13,9 +14,11 @@ type MockWindow = ReturnType<typeof makeWindowHandle>;
 
 function makeWindowHandle() {
   const events = new Map<string, () => void>();
+  const contentEvents = new Map<string, () => void>();
   let destroyed = false;
   return {
     events,
+    contentEvents,
     on: vi.fn((event: string, handler: () => void) => { events.set(event, handler); }),
     once: vi.fn((event: string, handler: () => void) => { events.set(event, handler); }),
     show: vi.fn(),
@@ -25,7 +28,10 @@ function makeWindowHandle() {
     isDestroyed: vi.fn(() => destroyed),
     destroy: vi.fn(() => { destroyed = true; events.get('closed')?.(); }),
     setContentProtection: vi.fn(),
-    webContents: { send: vi.fn() },
+    webContents: {
+      send: vi.fn(),
+      on: vi.fn((event: string, handler: () => void) => { contentEvents.set(event, handler); }),
+    },
   };
 }
 
@@ -120,5 +126,45 @@ describe('WorkspaceWindowManager', () => {
 
     expect(created[0].webContents.send).toHaveBeenCalledTimes(1);
     expect(created[0].webContents.send).toHaveBeenCalledWith('channel', { a: 1 });
+  });
+
+  it('hands the opening navigation to the renderer once, when it asks for it', () => {
+    const workspace = manager();
+    workspace.open({ view: 'settings', settingsTab: 'hotkeys' });
+
+    expect(workspace.takePendingNavigation()).toEqual({ view: 'settings', settingsTab: 'hotkeys' });
+    expect(workspace.takePendingNavigation()).toBeNull();
+    expect(created[0].webContents.send).not.toHaveBeenCalled();
+  });
+
+  it('sends a navigation directly once the renderer is ready', () => {
+    const workspace = manager();
+    workspace.open();
+    workspace.takePendingNavigation();
+
+    workspace.open({ view: 'history' });
+
+    expect(created).toHaveLength(1);
+    expect(created[0].webContents.send).toHaveBeenCalledWith(IPC_CHANNELS.WORKSPACE_NAVIGATE, { view: 'history' });
+  });
+
+  it('keeps a navigation pending while the renderer reloads', () => {
+    const workspace = manager();
+    workspace.open();
+    workspace.takePendingNavigation();
+    created[0].contentEvents.get('did-start-loading')?.();
+
+    workspace.open({ view: 'shortcuts' });
+
+    expect(created[0].webContents.send).not.toHaveBeenCalled();
+    expect(workspace.takePendingNavigation()).toEqual({ view: 'shortcuts' });
+  });
+
+  it('forgets a pending navigation when the window closes', () => {
+    const workspace = manager();
+    workspace.open({ view: 'history' });
+    created[0].destroy();
+
+    expect(workspace.takePendingNavigation()).toBeNull();
   });
 });

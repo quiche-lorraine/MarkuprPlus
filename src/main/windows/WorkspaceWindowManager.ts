@@ -7,6 +7,8 @@
  */
 
 import { BrowserWindow } from 'electron';
+import { IPC_CHANNELS } from '../../shared/types';
+import type { WorkspaceNavigation } from '../../shared/workspaceNavigation';
 import { protectRendererNavigation } from '../security/NavigationGuard';
 
 /** Query parameter value the renderer uses to mount the workspace UI. */
@@ -31,18 +33,28 @@ export interface WorkspaceWindowConfig {
 export class WorkspaceWindowManager {
   private window: BrowserWindow | null = null;
   private contentProtected = false;
+  /** Navigation waiting for the renderer, which takes it once it has mounted. */
+  private pendingNavigation: WorkspaceNavigation | null = null;
+  private rendererReady = false;
 
   constructor(private readonly config: WorkspaceWindowConfig) {}
 
-  /** Opens the workspace window, or brings the existing one to the front. */
-  open(): BrowserWindow {
+  /**
+   * Opens the workspace window, or brings the existing one to the front, and
+   * optionally moves it to a view.
+   */
+  open(navigation?: WorkspaceNavigation): BrowserWindow {
     const existing = this.getWindow();
     if (existing) {
       if (existing.isMinimized()) existing.restore();
       existing.show();
       existing.focus();
+      if (navigation) this.navigate(navigation);
       return existing;
     }
+
+    this.rendererReady = false;
+    this.pendingNavigation = navigation ?? null;
 
     const window = new BrowserWindow({
       ...WORKSPACE_WINDOW_SIZE,
@@ -66,7 +78,14 @@ export class WorkspaceWindowManager {
       if (!window.isDestroyed()) window.show();
     });
     window.on('closed', () => {
-      if (this.window === window) this.window = null;
+      if (this.window === window) {
+        this.window = null;
+        this.rendererReady = false;
+        this.pendingNavigation = null;
+      }
+    });
+    window.webContents.on('did-start-loading', () => {
+      if (this.window === window) this.rendererReady = false;
     });
 
     this.window = window;
@@ -75,6 +94,25 @@ export class WorkspaceWindowManager {
       console.error('[WorkspaceWindow] Failed to load renderer:', error);
     });
     return window;
+  }
+
+  /**
+   * Called by the renderer once it listens for navigation events: returns the
+   * navigation requested before it was ready, at most once.
+   */
+  takePendingNavigation(): WorkspaceNavigation | null {
+    this.rendererReady = this.getWindow() !== null;
+    const navigation = this.pendingNavigation;
+    this.pendingNavigation = null;
+    return navigation;
+  }
+
+  private navigate(navigation: WorkspaceNavigation): void {
+    if (this.rendererReady) {
+      this.send(IPC_CHANNELS.WORKSPACE_NAVIGATE, navigation);
+    } else {
+      this.pendingNavigation = navigation;
+    }
   }
 
   /** The live workspace window, or null when it is closed. */
@@ -106,6 +144,8 @@ export class WorkspaceWindowManager {
   destroy(): void {
     const window = this.getWindow();
     this.window = null;
+    this.rendererReady = false;
+    this.pendingNavigation = null;
     window?.destroy();
   }
 }

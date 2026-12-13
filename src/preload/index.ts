@@ -13,6 +13,7 @@
 
 import { contextBridge, ipcRenderer } from 'electron';
 import type { UiLanguage } from '../shared/uiLanguage';
+import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
 import {
   IPC_CHANNELS,
   type AppSettings,
@@ -535,6 +536,13 @@ const markuprxApi = {
   // Settings API
   // ===========================================================================
   settings: {
+    /** Tells the other windows that this one changed settings. */
+    broadcastUpdated: (notice?: Record<string, unknown>): void => {
+      ipcRenderer.send(IPC_CHANNELS.SETTINGS_BROADCAST, notice ?? {});
+    },
+    onUpdatedElsewhere: createEventSubscriber<Record<string, string>>(
+      IPC_CHANNELS.SETTINGS_UPDATED_ELSEWHERE
+    ),
     onUiLanguageChange: (callback: (language: UiLanguage) => void): Unsubscribe => {
       const handler = (_event: Electron.IpcRendererEvent, language: UiLanguage) => callback(language);
       ipcRenderer.on(IPC_CHANNELS.UI_LANGUAGE_CHANGED, handler);
@@ -1112,8 +1120,10 @@ const markuprxApi = {
     close: (): Promise<{ success: boolean }> => {
       return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_CLOSE);
     },
-    openWorkspace: (): Promise<{ success: boolean }> => {
-      return ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE);
+    openWorkspace: (navigation?: WorkspaceNavigation): Promise<{ success: boolean; error?: string }> => {
+      return navigation === undefined
+        ? ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE)
+        : ipcRenderer.invoke(IPC_CHANNELS.WINDOW_OPEN_WORKSPACE, navigation);
     },
   },
 
@@ -1122,6 +1132,10 @@ const markuprxApi = {
     onSessionsChanged: createEventSubscriber<{ sessionId: string }>(
       IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED
     ),
+    onNavigate: createEventSubscriber<WorkspaceNavigation>(IPC_CHANNELS.WORKSPACE_NAVIGATE),
+    takePendingNavigation: (): Promise<WorkspaceNavigation | null> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.WORKSPACE_TAKE_PENDING_NAVIGATION);
+    },
   },
 
   // Popover controls

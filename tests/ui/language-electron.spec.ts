@@ -1,21 +1,35 @@
-import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import { createElectronHarnessEnvironment } from '../fixtures/electronHarness';
 
 const root = resolve(import.meta.dirname, '../..');
 
-async function showSettings(application: ElectronApplication) {
-  const page = await application.firstWindow();
-  await page.waitForLoadState('domcontentloaded');
-  await application.evaluate(({ BrowserWindow }) => {
-    for (const window of BrowserWindow.getAllWindows()) {
-      window.webContents.send('markuprx:show-settings');
-      window.show();
-    }
-  });
-  await page.locator('#markuprx-settings-tab-general').click();
-  return page;
+function isWorkspacePage(page: Page): boolean {
+  return page.url().includes('window=workspace');
+}
+
+// Settings live in the workspace window: open it from the popover the first
+// time, then reach Settings through the workspace rail.
+async function showSettings(application: ElectronApplication): Promise<Page> {
+  const popover = await application.firstWindow();
+  await popover.waitForLoadState('domcontentloaded');
+  let workspace = application.windows().find(isWorkspacePage);
+  if (!workspace) {
+    const opened = application.waitForEvent('window', { predicate: isWorkspacePage, timeout: 15_000 });
+    await application.evaluate(({ BrowserWindow }, url) => {
+      BrowserWindow.getAllWindows().find((window) => window.webContents.getURL() === url)?.show();
+    }, popover.url());
+    await popover.getByRole('button', { name: /Open Settings|開啟設定/ }).click();
+    workspace = await opened;
+    await workspace.waitForLoadState('domcontentloaded');
+  } else {
+    await workspace.getByRole('navigation', { name: /Workspace|工作區/ })
+      .getByRole('button', { name: /^(Settings|設定)$/ })
+      .click();
+  }
+  await workspace.locator('#markuprx-settings-tab-general').click();
+  return workspace;
 }
 
 test('defaults to English and switches languages without reloading or changing user content', async () => {
@@ -87,16 +101,16 @@ test('persists the selected language across renderer reloads and synchronizes ot
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
     const siblingPromise = application.waitForEvent('window');
-    await application.evaluate(async ({ BrowserWindow }, preload) => {
-      const source = BrowserWindow.getAllWindows()[0];
+    const popoverUrl = (await application.firstWindow()).url();
+    await application.evaluate(async ({ BrowserWindow }, { preload, popoverUrl }) => {
       const sibling = new BrowserWindow({
         show: false,
         webPreferences: { preload, sandbox: true, contextIsolation: true, nodeIntegration: false },
       });
-      const url = new URL(source.webContents.getURL());
+      const url = new URL(popoverUrl);
       url.searchParams.set('overlay', 'capture');
       await sibling.loadURL(url.href);
-    }, resolve(root, 'dist/preload/index.cjs'));
+    }, { preload: resolve(root, 'dist/preload/index.cjs'), popoverUrl });
     const sibling = await siblingPromise;
     await expect(sibling.locator('html')).toHaveAttribute('lang', 'zh-TW');
     await page.evaluate(() => window.markuprx.settings.set('uiLanguage', 'en'));

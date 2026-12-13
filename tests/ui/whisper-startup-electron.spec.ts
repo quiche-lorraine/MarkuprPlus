@@ -9,8 +9,8 @@ test('shows background model progress and download failures in Settings', async 
   const harness = await createElectronHarnessEnvironment();
   const application = await electron.launch({ args: [root], env: harness.env });
   try {
-    const page = await application.firstWindow();
-    await page.waitForLoadState('domcontentloaded');
+    const popover = await application.firstWindow();
+    await popover.waitForLoadState('domcontentloaded');
     await application.evaluate(({ ipcMain, BrowserWindow }) => {
       ipcMain.removeHandler('markuprx:whisper:check-model');
       ipcMain.handle('markuprx:whisper:check-model', () => ({
@@ -18,11 +18,15 @@ test('shows background model progress and download failures in Settings', async 
         recommendedModel: 'tiny', recommendedModelSizeMB: 75,
         downloadStatus: { model: 'tiny', isDownloading: true, percent: 12, error: null },
       }));
-      for (const window of BrowserWindow.getAllWindows()) {
-        window.webContents.send('markuprx:show-settings');
-        window.show();
-      }
+      BrowserWindow.getAllWindows().forEach((window) => window.show());
     });
+    const workspacePromise = application.waitForEvent('window', {
+      predicate: (candidate) => candidate.url().includes('window=workspace'),
+      timeout: 15_000,
+    });
+    await popover.getByRole('button', { name: 'Open Settings' }).click();
+    const page = await workspacePromise;
+    await page.waitForLoadState('domcontentloaded');
     await page.locator('#markuprx-settings-tab-advanced').click();
     const vocabularyHints = page.getByRole('textbox', { name: 'Whisper vocabulary hints', exact: true });
     await vocabularyHints.fill('card, potion, HUD');
@@ -32,9 +36,9 @@ test('shows background model progress and download failures in Settings', async 
     await expect(page.getByText('Downloading tiny (12%). You can keep using the app.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Downloading…', exact: true })).toBeDisabled();
     await application.evaluate(({ BrowserWindow }) => {
-      BrowserWindow.getAllWindows()[0].webContents.send('markuprx:whisper:download-progress', {
-        model: 'tiny', percent: 42,
-      });
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.webContents.send('markuprx:whisper:download-progress', { model: 'tiny', percent: 42 });
+      }
     });
     await expect(page.getByText('Downloading tiny (42%). You can keep using the app.')).toBeVisible();
     await application.evaluate(({ ipcMain, BrowserWindow }) => {
@@ -44,9 +48,9 @@ test('shows background model progress and download failures in Settings', async 
         recommendedModel: 'tiny', recommendedModelSizeMB: 75,
         downloadStatus: { model: 'tiny', isDownloading: false, percent: 42, error: 'Network unavailable' },
       }));
-      BrowserWindow.getAllWindows()[0].webContents.send('markuprx:whisper:download-error', {
-        model: 'tiny', error: 'Network unavailable',
-      });
+      for (const window of BrowserWindow.getAllWindows()) {
+        window.webContents.send('markuprx:whisper:download-error', { model: 'tiny', error: 'Network unavailable' });
+      }
     });
     await expect(page.getByText('Network unavailable', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Repair local transcription', exact: true })).toBeEnabled();

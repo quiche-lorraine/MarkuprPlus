@@ -48,6 +48,7 @@ import type {
 } from '../../shared/types';
 import type { ElectronTestAPI } from '../../shared/electronTestHarness';
 import type { UiLanguage } from '../../shared/uiLanguage';
+import type { WorkspaceNavigation } from '../../shared/workspaceNavigation';
 
 type Unsubscribe = () => void;
 
@@ -196,6 +197,8 @@ interface ProcessingAPI {
  * Settings API
  */
 interface SettingsAPI {
+  broadcastUpdated: (notice?: Record<string, unknown>) => void;
+  onUpdatedElsewhere: (callback: (notice: Record<string, string>) => void) => Unsubscribe;
   onUiLanguageChange: (callback: (language: UiLanguage) => void) => Unsubscribe;
   get: <K extends keyof AppSettings>(key: K) => Promise<AppSettings[K]>;
   getAll: () => Promise<AppSettings>;
@@ -299,11 +302,13 @@ interface WindowAPI {
   minimize: () => Promise<{ success: boolean }>;
   hide: () => Promise<{ success: boolean }>;
   close: () => Promise<{ success: boolean }>;
-  openWorkspace: () => Promise<{ success: boolean }>;
+  openWorkspace: (navigation?: WorkspaceNavigation) => Promise<{ success: boolean; error?: string }>;
 }
 
 interface WorkspaceAPI {
   onSessionsChanged: (callback: (data: { sessionId: string }) => void) => Unsubscribe;
+  onNavigate: (callback: (navigation: WorkspaceNavigation) => void) => Unsubscribe;
+  takePendingNavigation: () => Promise<WorkspaceNavigation | null>;
 }
 
 /**

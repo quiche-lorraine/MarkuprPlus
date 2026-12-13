@@ -77,6 +77,53 @@ async function launchApplication(
   return { application, mainWindow };
 }
 
+// Settings, Session History, Keyboard Shortcuts and the first-run onboarding
+// live in the workspace window, not in the capture popover.
+function isWorkspacePage(page: Page): boolean {
+  return page.url().includes('window=workspace');
+}
+
+async function openWorkspaceSurface(
+  application: ElectronApplication,
+  trigger: () => Promise<unknown>,
+): Promise<Page> {
+  const existing = application.windows().find(isWorkspacePage);
+  const opened = existing
+    ? null
+    : application.waitForEvent('window', { predicate: isWorkspacePage, timeout: 15_000 });
+  await trigger();
+  const workspace = existing ?? await opened!;
+  await workspace.waitForLoadState('domcontentloaded');
+  return workspace;
+}
+
+async function waitForWorkspaceWindow(application: ElectronApplication): Promise<Page> {
+  return openWorkspaceSurface(application, async () => {});
+}
+
+async function showWorkspaceView(
+  workspace: Page,
+  label: 'Sessions' | 'History' | 'Settings' | 'Shortcuts',
+): Promise<void> {
+  await workspace.getByRole('navigation', { name: 'Workspace' })
+    .getByRole('button', { name: label, exact: true })
+    .click();
+}
+
+// The idle popover hides when another window takes focus; bring it back.
+async function showPopover(application: ElectronApplication, popover: Page): Promise<void> {
+  await application.evaluate(({ BrowserWindow }, url) => {
+    BrowserWindow.getAllWindows()
+      .find((candidate) => candidate.webContents.getURL() === url)
+      ?.show();
+  }, popover.url());
+  await popover.bringToFront();
+}
+
+async function viewportSize(page: Page): Promise<{ width: number; height: number }> {
+  return page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }));
+}
+
 async function visibleAccessibleCopy(page: Page): Promise<string> {
   return page.evaluate(() => {
     const attributes = [
@@ -392,6 +439,11 @@ async function expectPortraitWindow(
   application: ElectronApplication,
   page: Page,
 ): Promise<void> {
+  if (isWorkspacePage(page)) {
+    // The workspace is a regular resizable window: it only has to fit its content.
+    await expectNoHorizontalDocumentOverflow(page);
+    return;
+  }
   const pageUrl = page.url();
   const bounds = await application.evaluate(({ BrowserWindow }, url) => {
     const window = BrowserWindow.getAllWindows()
@@ -469,7 +521,10 @@ async function expectSinglePortraitScroller(
             scrollHeight: candidate.scrollHeight,
           }))
         : [],
-      viewport: { width: window.innerWidth, height: window.innerHeight },
+      viewport: {
+        width: window.visualViewport?.width ?? window.innerWidth,
+        height: window.visualViewport?.height ?? window.innerHeight,
+      },
       documentOverflow:
         document.documentElement.scrollWidth > window.innerWidth
         || document.body.scrollWidth > window.innerWidth,
@@ -516,6 +571,7 @@ async function expectSinglePortraitScroller(
 
 async function expectActionsWithinPortrait(actions: Locator[]): Promise<void> {
   for (const action of actions) {
+    const viewport = await viewportSize(action.page());
     await action.scrollIntoViewIfNeeded();
     await expect(action).toBeVisible();
     const box = await action.boundingBox();
@@ -524,8 +580,8 @@ async function expectActionsWithinPortrait(actions: Locator[]): Promise<void> {
     expect(box!.height).toBeGreaterThan(0);
     expect(box!.x).toBeGreaterThanOrEqual(0);
     expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.x + box!.width).toBeLessThanOrEqual(460);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(680);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
   }
 }
 
@@ -605,8 +661,9 @@ async function setActiveWindowZoom(
       .find((candidate) => candidate.webContents.getURL() === options.url);
     if (!window) return null;
     window.webContents.setZoomFactor(options.factor);
+    // Content bounds: the workspace window has a frame, the popover does not.
     return {
-      bounds: window.getBounds(),
+      bounds: window.getContentBounds(),
       zoomFactor: window.webContents.getZoomFactor(),
     };
   }, { url: pageUrl, factor });
@@ -618,10 +675,11 @@ async function setActiveWindowZoom(
     visualWidth: window.visualViewport?.width ?? 0,
     visualHeight: window.visualViewport?.height ?? 0,
   }))).toEqual({
-    width: Math.round(updated!.bounds.width / factor),
-    height: Math.round(updated!.bounds.height / factor),
-    visualWidth: Math.round(updated!.bounds.width / factor),
-    visualHeight: Math.round(updated!.bounds.height / factor),
+    // innerWidth/innerHeight drop the fraction an odd content size leaves.
+    width: Math.floor(updated!.bounds.width / factor),
+    height: Math.floor(updated!.bounds.height / factor),
+    visualWidth: updated!.bounds.width / factor,
+    visualHeight: updated!.bounds.height / factor,
   });
 }
 
@@ -709,7 +767,10 @@ async function expectStablePortraitSurface(
         right: surfaceBox.right,
         bottom: surfaceBox.bottom,
       },
-      viewport: { width: window.innerWidth, height: window.innerHeight },
+      viewport: {
+        width: window.visualViewport?.width ?? window.innerWidth,
+        height: window.visualViewport?.height ?? window.innerHeight,
+      },
       backBox: backBox
         ? { left: backBox.left, top: backBox.top, right: backBox.right, bottom: backBox.bottom }
         : null,
@@ -727,8 +788,8 @@ async function expectStablePortraitSurface(
         : null,
     };
   })).toMatchObject({
-    cardOpacity: '1',
-    cardTransform: 'none',
+    // Only the popover wraps its surfaces in the animated shell card.
+    ...(isWorkspacePage(page) ? {} : { cardOpacity: '1', cardTransform: 'none' }),
     icon: {
       tag: 'svg',
       pathCount: 1,
@@ -913,6 +974,52 @@ async function expectNormalizedPortraitMetrics(
     };
   });
 
+  if (isWorkspacePage(page)) {
+    // The workspace panel is wider than the popover: same tokens, header,
+    // spacing and card style, without the popover's fixed widths.
+    expect(metrics).toMatchObject({
+      tokens: {
+        inlineInset: '14px',
+        cardRadius: '12px',
+        cardPadding: '12px',
+        itemGap: '12px',
+        controlHeight: '40px',
+        bodyFontSize: '13px',
+      },
+      header: {
+        height: 65,
+        paddingTop: '12px',
+        paddingRight: '14px',
+        paddingBottom: '12px',
+        paddingLeft: '14px',
+      },
+      back: { width: 36, height: 36 },
+      heading: { fontSize: '18px', lineHeight: '22px' },
+      scroller: { overflowX: 'hidden', overflowY: 'auto' },
+      content: { leftInset: 0, paddingLeft: '14px', paddingRight: '14px' },
+      card: {
+        borderRadius: '12px',
+        paddingTop: '12px',
+        paddingRight: '12px',
+        paddingBottom: '12px',
+        paddingLeft: '12px',
+      },
+    });
+    expect(metrics.header.width).toBe(metrics.surface.width);
+    expect(metrics.scroller.width).toBe(metrics.surface.width);
+    if (metrics.footer) {
+      expect(metrics.footer).toEqual({
+        width: metrics.surface.width,
+        borderTopWidth: '1px',
+        flexShrink: '0',
+      });
+    }
+    const workspaceActionBox = await primaryAction.boundingBox();
+    expect(workspaceActionBox).not.toBeNull();
+    expect(workspaceActionBox!.height).toBeGreaterThanOrEqual(40);
+    return;
+  }
+
   expect(metrics).toMatchObject({
     tokens: {
       inlineInset: '14px',
@@ -990,8 +1097,14 @@ async function expectPublicPortraitScreenshot(
   for (const { locator, expectedCount } of masks) {
     await expect(locator).toHaveCount(expectedCount);
   }
+  const workspace = isWorkspacePage(page);
+  const expectedSize = workspace ? await viewportSize(page) : { width: 460, height: 680 };
+  if (workspace) {
+    expect(expectedSize.width).toBeGreaterThanOrEqual(760);
+    expect(expectedSize.height).toBeGreaterThanOrEqual(480);
+  }
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.mouse.move(459, 679);
+  await page.mouse.move(expectedSize.width - 1, expectedSize.height - 1);
   await page.evaluate(async () => {
     await document.fonts.ready;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -1025,12 +1138,12 @@ async function expectPublicPortraitScreenshot(
   }));
   expect(runtime).toEqual({
     fontStatus: 'loaded',
-    height: 680,
+    height: expectedSize.height,
     locale: 'en-US',
     reducedMotion: true,
     scale: 1,
     timeZone: 'UTC',
-    width: 460,
+    width: expectedSize.width,
   });
 
   const publicCopy = await visibleAccessibleCopy(page);
@@ -1058,9 +1171,9 @@ async function expectPublicPortraitScreenshot(
     comments: undefined,
     exif: undefined,
     format: 'png',
-    height: 680,
+    height: expectedSize.height,
     iptc: undefined,
-    width: 460,
+    width: expectedSize.width,
     xmp: undefined,
   });
   await expect(screenshot).toMatchSnapshot(snapshotFilename, {
@@ -1113,12 +1226,13 @@ async function expectContainedDialog(page: Page, dialogName: string | RegExp): P
       documentWidth: document.documentElement.scrollWidth,
       bodyWidth: document.body.scrollWidth,
       viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
     };
   });
   expect(layout.box.left).toBeGreaterThanOrEqual(12);
   expect(layout.box.top).toBeGreaterThanOrEqual(12);
-  expect(layout.box.right).toBeLessThanOrEqual(448);
-  expect(layout.box.bottom).toBeLessThanOrEqual(668);
+  expect(layout.box.right).toBeLessThanOrEqual(layout.viewportWidth - 12);
+  expect(layout.box.bottom).toBeLessThanOrEqual(layout.viewportHeight - 12);
   expect(layout.scrollWidth).toBeLessThanOrEqual(layout.clientWidth);
   expect(layout.layerClass).toContain('ff-contained-dialog-layer');
   expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth);
@@ -1127,6 +1241,7 @@ async function expectContainedDialog(page: Page, dialogName: string | RegExp): P
 }
 
 async function expectSingleContainedDialogScroller(dialog: Locator): Promise<Locator> {
+  const viewport = await viewportSize(dialog.page());
   const metrics = await dialog.evaluate((element) => {
     const renderedVerticalScrollers = Array.from(element.querySelectorAll<HTMLElement>('*'))
       .filter((candidate) => {
@@ -1158,7 +1273,7 @@ async function expectSingleContainedDialogScroller(dialog: Locator): Promise<Loc
   expect(metrics[0].width).toBeGreaterThan(0);
   expect(metrics[0].height).toBeGreaterThan(0);
   expect(metrics[0].left).toBeGreaterThanOrEqual(0);
-  expect(metrics[0].right).toBeLessThanOrEqual(460);
+  expect(metrics[0].right).toBeLessThanOrEqual(viewport.width);
   return dialog.locator('.ff-contained-dialog__body');
 }
 
@@ -1376,27 +1491,29 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await application.evaluate(({ app }) => app.getName())).toBe('MarkuprPlus');
     await expectNoLegacyBrandInVisibleCopy(window);
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
-    await expect(window.getByText(/MarkuprPlus v/)).toBeVisible();
-    const settingsBack = window.getByRole('button', { name: 'Back to MarkuprPlus' });
+    const workspace = await openWorkspaceSurface(application, () =>
+      window.getByRole('button', { name: 'Open Settings' }).click());
+    await expect(workspace).toHaveTitle(/MarkuprPlus/);
+    await expect(workspace.getByText(/MarkuprPlus v/)).toBeVisible();
+    const settingsBack = workspace.getByRole('button', { name: 'Back to MarkuprPlus' });
     await expect(settingsBack).toBeVisible();
-    await expectNoLegacyBrandInVisibleCopy(window);
+    await expectNoLegacyBrandInVisibleCopy(workspace);
     await settingsBack.click();
 
-    await window.getByRole('button', { name: 'Open Session History' }).click();
-    const historyBack = window.getByRole('button', { name: 'Back to MarkuprPlus' });
+    await showWorkspaceView(workspace, 'History');
+    const historyBack = workspace.getByRole('button', { name: 'Back to MarkuprPlus' });
     await expect(historyBack).toBeVisible();
-    await expectNoLegacyBrandInVisibleCopy(window);
+    await expectNoLegacyBrandInVisibleCopy(workspace);
     await historyBack.click();
 
     await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
-    const shortcuts = window.getByRole('region', {
+    const shortcuts = workspace.getByRole('region', {
       name: 'Keyboard Shortcuts',
       exact: true,
     });
     await expect(shortcuts).toBeVisible();
     await expect(shortcuts.getByText('Exit MarkuprPlus', { exact: true })).toBeVisible();
-    await expectNoLegacyBrandInVisibleCopy(window);
+    await expectNoLegacyBrandInVisibleCopy(workspace);
   });
 
   test('presents MarkuprPlus as the public desktop brand throughout onboarding', async () => {
@@ -1404,7 +1521,7 @@ test.describe('MarkuprPlus desktop application', () => {
     harness = await createElectronHarnessEnvironment({ showOnboarding: true });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const window = await waitForWorkspaceWindow(application);
     const wizard = await expectContainedDialog(window, 'Setup wizard');
 
     await expect(window.getByRole('heading', { name: 'Welcome to MarkuprPlus' })).toBeVisible();
@@ -1430,14 +1547,16 @@ test.describe('MarkuprPlus desktop application', () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const window = launched.mainWindow;
-    await window.getByRole('button', { name: 'Open Settings' }).click();
-    await window.getByRole('tab', { name: 'Recording', exact: true }).click();
-    const countdownSetting = window.getByRole('combobox', {
+    const workspace = await openWorkspaceSurface(application, () =>
+      window.getByRole('button', { name: 'Open Settings' }).click());
+    await workspace.getByRole('tab', { name: 'Recording', exact: true }).click();
+    const countdownSetting = workspace.getByRole('combobox', {
       name: 'Countdown Before Recording',
     });
     await countdownSetting.selectOption('5');
     await expect(countdownSetting).toHaveValue('5');
-    await window.getByRole('button', { name: 'Back to MarkuprPlus' }).click();
+    await workspace.close();
+    await showPopover(application, window);
     const startAction = window.getByRole('button', { name: /start session/i });
     await expect(startAction).toBeEnabled();
     await startAction.click();
@@ -1512,18 +1631,18 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(helpMenuLabels).not.toContain('Report Issue...');
     expect(helpMenuLabels).not.toContain('Feature Request...');
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
-    await window.getByRole('tab', { name: 'General', exact: true }).click();
-    await expect(window.getByText('Software Update', { exact: true })).toHaveCount(0);
-    await expect(window.getByRole('button', { name: 'Check for Updates' })).toHaveCount(0);
+    const workspace = await openWorkspaceSurface(application, () =>
+      window.getByRole('button', { name: 'Open Settings' }).click());
+    await workspace.getByRole('tab', { name: 'General', exact: true }).click();
+    await expect(workspace.getByText('Software Update', { exact: true })).toHaveCount(0);
+    await expect(workspace.getByRole('button', { name: 'Check for Updates' })).toHaveCount(0);
   });
 
   test('renders Session History as a scrollable portrait surface', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-
-    await window.getByRole('button', { name: 'Open Session History' }).click();
+    const window = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Session History' }).click());
     await expectPortraitWindow(application, window);
     await expect(window.getByRole('dialog', { name: 'Session History' })).toHaveCount(0);
     const history = window.getByRole('region', { name: 'Session History' });
@@ -1544,10 +1663,9 @@ test.describe('MarkuprPlus desktop application', () => {
     pinPublicScreenshotEnvironment(harness);
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const window = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Session History' }).click());
     await setRendererTheme(window, 'light');
-
-    await window.getByRole('button', { name: 'Open Session History' }).click();
     await expectPortraitWindow(application, window);
     const history = window.getByRole('region', { name: 'Session History' });
     const scroller = await expectSinglePortraitScroller(window, 'Session History');
@@ -1572,7 +1690,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expectPublicPortraitScreenshot(
       window,
       'session-history.png',
-      'history-portrait.png',
+      'history-workspace.png',
     );
 
     const newestSession = history.getByRole('listitem').filter({
@@ -1616,9 +1734,8 @@ test.describe('MarkuprPlus desktop application', () => {
     });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-
-    await window.getByRole('button', { name: 'Open Session History' }).click();
+    const window = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Session History' }).click());
     await expectPortraitWindow(application, window);
     const history = window.getByRole('region', { name: 'Session History' });
     const session = history.getByRole('listitem').filter({ hasText: sourceName });
@@ -1640,23 +1757,6 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(cancel).toBeFocused();
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
 
-    await clickApplicationMenuItem(application, 'File', 'Export...');
-    const stackedExport = await expectContainedDialog(window, 'Export Feedback');
-    await expect(stackedExport.getByRole('button', { name: 'Close export dialog' })).toBeFocused();
-    await expect(confirmation.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '0');
-    await expect(stackedExport.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '1');
-    expect(await stackedExport.locator('..').evaluate((exportLayer) => {
-      const confirmationLayer = document.querySelector<HTMLElement>(
-        '.ff-contained-dialog-layer[data-contained-dialog-stack-index="0"]',
-      );
-      return Number(getComputedStyle(exportLayer).zIndex)
-        > Number(getComputedStyle(confirmationLayer!).zIndex);
-    })).toBe(true);
-    await window.keyboard.press('Escape');
-    await expect(stackedExport).toBeHidden();
-    await expect(confirmation).toBeVisible();
-    await expect(cancel).toBeFocused();
-
     await window.keyboard.press('Escape');
     await expect(confirmation).toBeHidden();
     await expect(session).toBeFocused();
@@ -1668,7 +1768,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(session).toHaveCount(0);
   });
 
-  test('blocks every History shortcut while Export owns the topmost modal layer', async () => {
+  test('opens Export in the popover without touching the workspace History selection', async () => {
     await seedPortraitSession(harness.outputRoot, {
       id: 'history-shortcut-first',
       sourceName: 'History Shortcut First',
@@ -1679,8 +1779,9 @@ test.describe('MarkuprPlus desktop application', () => {
     });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-    await window.getByRole('button', { name: 'Open Session History' }).click();
+    const popover = launched.mainWindow;
+    const window = await openWorkspaceSurface(application, () =>
+      popover.getByRole('button', { name: 'Open Session History' }).click());
     const history = window.getByRole('region', { name: 'Session History' });
     const rows = history.getByRole('listitem');
     await expect(rows).toHaveCount(2);
@@ -1691,20 +1792,15 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(first).toHaveAttribute('aria-current', 'true');
     await expect(history.getByText('1 selected', { exact: true })).toBeVisible();
 
+    await showPopover(application, popover);
     await clickApplicationMenuItem(application, 'File', 'Export...');
-    const exportDialog = await expectContainedDialog(window, 'Export Feedback');
-    const preview = exportDialog.getByLabel('MARKDOWN export preview');
-    await preview.focus();
-    for (const key of ['ArrowDown', 'ArrowUp', 'Space', 'Delete', 'Backspace', 'Enter', 'ControlOrMeta+A']) {
-      await window.keyboard.press(key);
-      await expect(exportDialog).toBeVisible();
-      await expect(history).toBeVisible();
-      await expect(preview).toBeFocused();
-      await expect(first).toHaveAttribute('aria-current', 'true');
-      await expect(second).not.toHaveAttribute('aria-current', 'true');
-      await expect(history.getByText('1 selected', { exact: true })).toBeVisible();
-      await expect(window.getByRole('dialog', { name: /Delete .* session/ })).toHaveCount(0);
-    }
+    const exportDialog = await expectContainedDialog(popover, 'Export Feedback');
+    await expect(exportDialog).toBeVisible();
+    await expect(window.getByRole('dialog', { name: 'Export Feedback' })).toHaveCount(0);
+    await expect(first).toHaveAttribute('aria-current', 'true');
+    await expect(second).not.toHaveAttribute('aria-current', 'true');
+    await expect(history.getByText('1 selected', { exact: true })).toBeVisible();
+    await expect(window.getByRole('dialog', { name: /Delete .* session/ })).toHaveCount(0);
   });
 
   test('restores More-action deletion focus on cancel, Escape, surviving rows, and empty history', async () => {
@@ -1718,8 +1814,8 @@ test.describe('MarkuprPlus desktop application', () => {
     });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-    await window.getByRole('button', { name: 'Open Session History' }).click();
+    const window = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Session History' }).click());
     const history = window.getByRole('region', { name: 'Session History' });
     const first = history.getByRole('listitem').filter({ hasText: 'Delete Focus First' });
     const second = history.getByRole('listitem').filter({ hasText: 'Delete Focus Second' });
@@ -1794,7 +1890,7 @@ test.describe('MarkuprPlus desktop application', () => {
     pinPublicScreenshotEnvironment(harness);
     let launched = await launchApplication(harness);
     application = launched.application;
-    let window = launched.mainWindow;
+    let window = await waitForWorkspaceWindow(application);
 
     await expectPortraitWindow(application, window);
     const wizard = await expectContainedDialog(window, 'Setup wizard');
@@ -1836,7 +1932,7 @@ test.describe('MarkuprPlus desktop application', () => {
     const onboardingScroller = await expectSingleContainedDialogScroller(wizard);
     await onboardingScroller.evaluate((element) => { element.scrollTop = 0; });
     await expect.poll(() => onboardingScroller.evaluate((element) => element.scrollTop)).toBe(0);
-    await expectPublicPortraitScreenshot(window, 'onboarding.png', 'onboarding-portrait.png');
+    await expectPublicPortraitScreenshot(window, 'onboarding.png', 'onboarding-workspace.png');
 
     await getStarted.click();
     await expect(window.getByRole('heading', { name: 'Microphone Access' })).toBeVisible();
@@ -1890,47 +1986,43 @@ test.describe('MarkuprPlus desktop application', () => {
     launched = await launchApplication(harness);
     application = launched.application;
     window = launched.mainWindow;
-    await expect(window.getByRole('dialog', { name: 'Setup wizard' })).toBeHidden();
     await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
+    await window.waitForTimeout(500);
+    expect(application.windows().filter(isWorkspacePage)).toHaveLength(0);
   });
 
-  test('keeps focus in only the topmost contained dialog when transient dialogs stack', async () => {
+  test('keeps focus in the contained dialog of each window when onboarding and Export are open', async () => {
     await harness.cleanup();
     harness = await createElectronHarnessEnvironment({ showOnboarding: true });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
+    const workspace = await waitForWorkspaceWindow(application);
 
-    const wizard = await expectContainedDialog(window, 'Setup wizard');
+    const wizard = await expectContainedDialog(workspace, 'Setup wizard');
     const getStarted = wizard.getByRole('button', { name: 'Get Started' });
-    await expect(getStarted).toBeFocused();
-    await expect(wizard.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '0');
-
-    await clickApplicationMenuItem(application, 'File', 'Export...');
-    const exportDialog = await expectContainedDialog(window, 'Export Feedback');
-    const closeExport = exportDialog.getByRole('button', { name: 'Close export dialog' });
-    await expect(closeExport).toBeFocused();
-    await expect(wizard.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '0');
-    await expect(exportDialog.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '1');
-    const paintOrder = await window.evaluate(() => {
-      const layers = Array.from(document.querySelectorAll<HTMLElement>(
-        '.ff-contained-dialog-layer[data-contained-dialog-stack-index]',
-      ));
-      return layers.map((layer) => Number(getComputedStyle(layer).zIndex));
-    });
-    expect(paintOrder).toEqual([200, 201]);
-
-    await getStarted.focus();
-    await expect(closeExport).toBeFocused();
-    await window.keyboard.press('Escape');
-    await expect(exportDialog).toBeHidden();
     await expect(getStarted).toBeFocused();
     await expect(wizard.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '0');
     await expect(wizard.locator('..')).toHaveCSS('z-index', '200');
 
-    const startAction = window.getByRole('button', { name: /start session/i });
+    await showPopover(application, popover);
+    await clickApplicationMenuItem(application, 'File', 'Export...');
+    const exportDialog = await expectContainedDialog(popover, 'Export Feedback');
+    const closeExport = exportDialog.getByRole('button', { name: 'Close export dialog' });
+    await expect(closeExport).toBeFocused();
+    await expect(exportDialog.locator('..')).toHaveAttribute('data-contained-dialog-stack-index', '0');
+    await expect(exportDialog.locator('..')).toHaveCSS('z-index', '200');
+
+    const startAction = popover.getByRole('button', { name: /start session/i });
     await startAction.focus();
+    await expect(closeExport).toBeFocused();
+    await popover.keyboard.press('Escape');
+    await expect(exportDialog).toBeHidden();
+
+    const navigation = workspace.getByRole('navigation', { name: 'Workspace' });
+    await navigation.getByRole('button', { name: 'History', exact: true }).focus();
     await expect(getStarted).toBeFocused();
+    await expect(wizard).toBeVisible();
   });
 
   test('contains Export, explains the no-session state, and restores focus on close', async () => {
@@ -2381,11 +2473,14 @@ test.describe('MarkuprPlus desktop application', () => {
   test('has no serious accessibility violations on the home and settings surfaces', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    expect(await seriousAccessibilityViolations(window)).toEqual([]);
+    expect(await seriousAccessibilityViolations(popover)).toEqual([]);
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await expect(window.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await expect(window.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
     await window.waitForTimeout(500);
@@ -2442,13 +2537,16 @@ test.describe('MarkuprPlus desktop application', () => {
   test('reveals an automatically selected Advanced tab without stealing heading focus', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-    await window.evaluate(() => window.markuprx.settings.set(
+    const popover = launched.mainWindow;
+    await popover.evaluate(() => window.markuprx.settings.set(
       'analysisProvider',
       'anthropic-api',
     ));
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     const settings = window.getByRole('region', { name: 'Settings', exact: true });
     const heading = settings.getByRole('heading', { name: 'Settings', exact: true });
     await expect(settings.getByRole('tab', { name: 'Advanced', exact: true }))
@@ -2460,9 +2558,12 @@ test.describe('MarkuprPlus desktop application', () => {
   test('refreshes report-provider availability without clearing provider statuses', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await window.getByRole('tab', { name: 'Advanced', exact: true }).click();
     const refresh = window.getByRole('button', { name: 'Refresh providers' });
     const checkingStatuses = window.getByText('Checking availability…', { exact: true });
@@ -2477,13 +2578,16 @@ test.describe('MarkuprPlus desktop application', () => {
   test('reveals AI Setup selection while leaving focus on its initiating control', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-    await window.evaluate(() => window.markuprx.settings.set(
+    const popover = launched.mainWindow;
+    await popover.evaluate(() => window.markuprx.settings.set(
       'analysisProvider',
       'anthropic-api',
     ));
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     const settings = window.getByRole('region', { name: 'Settings', exact: true });
     await expect(settings.getByRole('tab', { name: 'Advanced', exact: true }))
       .toHaveAttribute('aria-selected', 'true');
@@ -2498,14 +2602,16 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(aiSetup).toBeFocused();
   });
 
-  test('renders Settings as the approved portrait surface @public-screenshot', async () => {
+  test('renders Settings as the approved workspace surface @public-screenshot', async () => {
     pinPublicScreenshotEnvironment(harness);
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await setRendererTheme(window, 'light');
-
-    await window.getByRole('button', { name: 'Open Settings' }).click();
     await expectPortraitWindow(application, window);
     await expect(window.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
 
@@ -2570,7 +2676,8 @@ test.describe('MarkuprPlus desktop application', () => {
     await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
 
     await settings.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }).click();
-    await window.getByRole('button', { name: 'Open Settings', exact: true }).click();
+    await expect(settings).toBeHidden();
+    await showWorkspaceView(window, 'Settings');
     await expect(settings).toBeVisible();
     const generalBeforeScreenshot = rail.getByRole('tab', { name: 'General', exact: true });
     await expect(settings.getByRole('button', {
@@ -2611,7 +2718,7 @@ test.describe('MarkuprPlus desktop application', () => {
       settings.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }),
       window.getByLabel('Theme Mode'),
     ]);
-    await expectPublicPortraitScreenshot(window, 'settings.png', 'settings-portrait.png');
+    await expectPublicPortraitScreenshot(window, 'settings.png', 'settings-workspace.png');
 
     const general = rail.getByRole('tab', { name: 'General', exact: true });
     await general.focus();
@@ -2623,15 +2730,18 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
   });
 
-  test('renders Keyboard Shortcuts as a portrait surface @public-screenshot', async () => {
+  test('renders Keyboard Shortcuts as a workspace surface @public-screenshot', async () => {
     pinPublicScreenshotEnvironment(harness);
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
-    await setRendererTheme(window, 'light');
+    const popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
+    await setRendererTheme(window, 'light');
     await expectPortraitWindow(application, window);
     await expect(window.getByRole('dialog', { name: 'Keyboard Shortcuts' })).toHaveCount(0);
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
@@ -2667,7 +2777,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expectPublicPortraitScreenshot(
       window,
       'keyboard-shortcuts.png',
-      'shortcuts-portrait.png',
+      'shortcuts-workspace.png',
     );
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
   });
@@ -2675,10 +2785,13 @@ test.describe('MarkuprPlus desktop application', () => {
   test('makes customizable shortcut rows keyboard accessible', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     const rebind = shortcuts.getByRole('button', {
@@ -2717,10 +2830,13 @@ test.describe('MarkuprPlus desktop application', () => {
   test('Escape cancels active shortcut capture without closing Shortcuts', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     const recordingRow = shortcuts.locator('.ff-shortcut-row')
@@ -2741,11 +2857,14 @@ test.describe('MarkuprPlus desktop application', () => {
   test('registers and persists a shortcut rebind from the app surface', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    const homeAction = window.getByRole('button', { name: /start session/i });
+    const homeAction = popover.getByRole('button', { name: /start session/i });
     await expect(homeAction).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     let shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     let recordingRow = shortcuts.locator('.ff-shortcut-row')
@@ -2774,7 +2893,7 @@ test.describe('MarkuprPlus desktop application', () => {
       .toEqual([primaryKey, '⌥', 'J']);
 
     await window.keyboard.press('Escape');
-    await expect(homeAction).toBeVisible();
+    await expect(shortcuts).toBeHidden();
     await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
     shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     recordingRow = shortcuts.locator('.ff-shortcut-row')
@@ -2788,10 +2907,13 @@ test.describe('MarkuprPlus desktop application', () => {
     harness = await createElectronHarnessEnvironment({ initializeHotkeys: true });
     let launched = await launchApplication(harness);
     application = launched.application;
-    let window = launched.mainWindow;
+    let popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
+    let window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
     let shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     let recordingRow = shortcuts.locator('.ff-shortcut-row')
       .filter({ hasText: 'Start/Stop Recording' });
@@ -2815,10 +2937,10 @@ test.describe('MarkuprPlus desktop application', () => {
     application = null;
     launched = await launchApplication(harness);
     application = launched.application;
-    window = launched.mainWindow;
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
+    popover = launched.mainWindow;
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
 
-    const restored = await window.evaluate(async () => ({
+    const restored = await popover.evaluate(async () => ({
       live: (await window.markuprx.hotkeys.getConfig()).toggleRecording,
       persisted: (await window.markuprx.settings.get('hotkeys')).toggleRecording,
     }));
@@ -2830,7 +2952,10 @@ test.describe('MarkuprPlus desktop application', () => {
       globalShortcut.isRegistered(accelerator)
     ), expectedAccelerator)).toBe(true);
 
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
     shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     recordingRow = shortcuts.locator('.ff-shortcut-row')
       .filter({ hasText: 'Start/Stop Recording' });
@@ -2879,14 +3004,17 @@ test.describe('MarkuprPlus desktop application', () => {
   test('reports and displays the actual fallback when a requested shortcut is unavailable', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
     const reserved = await application.evaluate(({ globalShortcut }) => (
       globalShortcut.register('CommandOrControl+Alt+J', () => {})
     ));
     expect(reserved).toBe(true);
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     const recordingRow = shortcuts.locator('.ff-shortcut-row')
@@ -2925,22 +3053,25 @@ test.describe('MarkuprPlus desktop application', () => {
     });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await expect(window.getByRole('button', { name: /start session/i })).toBeVisible();
-    await expect.poll(() => window.evaluate(async () => {
+    await expect(popover.getByRole('button', { name: /start session/i })).toBeVisible();
+    await expect.poll(() => popover.evaluate(async () => {
       const config = await window.markuprx.hotkeys.getConfig();
       return window.markuprx.settings.get('hotkeys').then((stored) => (
         stored.toggleRecording === config.toggleRecording
       ));
     })).toBe(true);
-    const priorAccelerator = await window.evaluate(async () => (
+    const priorAccelerator = await popover.evaluate(async () => (
       (await window.markuprx.hotkeys.getConfig()).toggleRecording
     ));
     expect(await application.evaluate(({ globalShortcut }, accelerator) => (
       globalShortcut.isRegistered(accelerator)
     ), priorAccelerator)).toBe(true);
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     const recordingRow = shortcuts.locator('.ff-shortcut-row')
@@ -2980,14 +3111,17 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(registrations).toEqual({ prior: true, requested: false });
   });
 
-  test('preserves shortcut search in the portrait surface', async () => {
+  test('preserves shortcut search in the workspace surface', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    const homeAction = window.getByRole('button', { name: /start session/i });
+    const homeAction = popover.getByRole('button', { name: /start session/i });
     await expect(homeAction).toBeVisible();
-    await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
+    const window = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'Help', 'Keyboard Shortcuts'),
+    );
 
     const shortcuts = window.getByRole('region', { name: 'Keyboard Shortcuts', exact: true });
     const search = shortcuts.getByPlaceholder('Search shortcuts...');
@@ -3011,7 +3145,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(shortcuts.getByText('Press keys...', { exact: true })).toHaveCount(0);
 
     await window.keyboard.press('Escape');
-    await expect(homeAction).toBeVisible();
+    await expect(shortcuts).toBeHidden();
   });
 
   test('keeps recording and processing HUDs matched to their compact windows', async () => {
@@ -3053,10 +3187,13 @@ test.describe('MarkuprPlus desktop application', () => {
     harness = await createElectronHarnessEnvironment({ failSettingsKey: 'outputDirectory' });
     const launched = await launchApplication(harness);
     application = launched.application;
-    const window = launched.mainWindow;
+    const popover = launched.mainWindow;
 
-    await window.evaluate(() => window.markuprx.settings.set('theme', 'dark'));
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    await popover.evaluate(() => window.markuprx.settings.set('theme', 'dark'));
+    const window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await expect(window.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
     await window.getByRole('button', { name: 'Reset All to Defaults', exact: true }).click();
 
@@ -3067,9 +3204,12 @@ test.describe('MarkuprPlus desktop application', () => {
   test('applies custom appearance settings immediately and restores them from app settings', async () => {
     let launched = await launchApplication(harness);
     application = launched.application;
-    let window = launched.mainWindow;
+    let popover = launched.mainWindow;
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    let window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await window.getByRole('tab', { name: 'Appearance', exact: true }).click();
     await window.getByLabel('Theme Mode').selectOption('dark');
     await expect.poll(() => window.evaluate(() =>
@@ -3103,15 +3243,18 @@ test.describe('MarkuprPlus desktop application', () => {
 
     launched = await launchApplication(harness);
     application = launched.application;
-    window = launched.mainWindow;
-    await expect.poll(() => window.evaluate(() => ({
+    popover = launched.mainWindow;
+    await expect.poll(() => popover.evaluate(() => ({
       theme: document.documentElement.getAttribute('data-theme'),
       accent: getComputedStyle(document.documentElement)
         .getPropertyValue('--accent-default')
         .trim(),
     }))).toEqual({ theme: 'dark', accent: customAccent });
 
-    await window.getByRole('button', { name: 'Open Settings' }).click();
+    window = await openWorkspaceSurface(
+      application,
+      () => popover.getByRole('button', { name: 'Open Settings' }).click(),
+    );
     await window.getByRole('tab', { name: 'Appearance', exact: true }).click();
     await window.getByTitle('Reset section to defaults').click();
     await expect.poll(() => window.evaluate(async () => ({
@@ -3640,12 +3783,19 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(mainWindow.getByText('Latest Report Path')).toBeVisible();
     await expect(mainWindow.getByText(reportPath, { exact: true })).toBeVisible();
 
-    await mainWindow.getByRole('button', { name: 'Open Settings' }).click();
-    await mainWindow.getByRole('tab', { name: 'Appearance', exact: true }).click();
-    await mainWindow.getByLabel('Theme Mode').selectOption('light');
+    const settingsWorkspace = await openWorkspaceSurface(
+      application,
+      () => mainWindow.getByRole('button', { name: 'Open Settings' }).click(),
+    );
+    await settingsWorkspace.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await settingsWorkspace.getByLabel('Theme Mode').selectOption('light');
+    await expect.poll(() => settingsWorkspace.evaluate(() =>
+      document.documentElement.getAttribute('data-theme'))).toBe('light');
+    // The popover follows the theme chosen in the workspace window.
     await expect.poll(() => mainWindow.evaluate(() =>
       document.documentElement.getAttribute('data-theme'))).toBe('light');
-    await mainWindow.getByRole('button', { name: 'Back to MarkuprPlus' }).click();
+    await settingsWorkspace.close();
+    await showPopover(application, mainWindow);
     await expect(mainWindow.getByRole('heading', { name: 'Report Ready' })).toBeVisible();
 
     // Exercise the completed-session editor against the already-saved report.
@@ -3721,14 +3871,17 @@ test.describe('MarkuprPlus desktop application', () => {
     draftEditor = mainWindow.getByPlaceholder('Enter feedback text...');
     await draftEditor.fill(inlineDraftComment);
 
-    await clickApplicationMenuItem(application, 'File', 'Session History');
-    const historyFromReview = mainWindow.getByRole('region', { name: 'Session History' });
+    // History opens in the workspace window and leaves the review draft untouched.
+    const historyWorkspace = await openWorkspaceSurface(
+      application,
+      () => clickApplicationMenuItem(application!, 'File', 'Session History'),
+    );
+    const historyFromReview = historyWorkspace.getByRole('region', { name: 'Session History' });
     await expect(historyFromReview).toBeVisible();
-    await expect(review).toHaveCount(0);
-    await expect(mainWindow.locator('.ff-portrait-surface')).toHaveCount(1);
-    await expect(mainWindow.getByRole('region', { name: 'Keyboard Shortcuts', exact: true }))
+    await expect(historyWorkspace.getByRole('region', { name: 'Keyboard Shortcuts', exact: true }))
       .toHaveCount(0);
-    await historyFromReview.getByRole('button', { name: 'Back to MarkuprPlus' }).click();
+    await historyWorkspace.close();
+    await showPopover(application, mainWindow);
     await expect(review).toBeVisible();
     await expect(mainWindow.locator('.ff-portrait-surface')).toHaveCount(1);
     await expect(mainWindow.getByText(navigationDraftComment, { exact: true })).toBeVisible();
@@ -4103,8 +4256,11 @@ test.describe('MarkuprPlus desktop application', () => {
       .toHaveCount(3);
     await mainWindow.getByRole('button', { name: 'Close', exact: true }).click();
 
-    await mainWindow.getByRole('button', { name: 'Open Session History' }).click();
-    const history = mainWindow.getByRole('region', { name: 'Session History' });
+    const historyWindow = await openWorkspaceSurface(
+      application,
+      () => mainWindow.getByRole('button', { name: 'Open Session History' }).click(),
+    );
+    const history = historyWindow.getByRole('region', { name: 'Session History' });
     await expect(history).toBeVisible();
     await expect(history.getByText('1 session', { exact: true })).toBeVisible();
     const historyRow = history.getByRole('listitem').filter({
@@ -4117,8 +4273,8 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(history.getByText('1 selected', { exact: true })).toBeVisible();
     const moreActions = historyRow.getByRole('button', { name: 'More actions for session' });
     await moreActions.focus();
-    await mainWindow.keyboard.press('Enter');
-    const actionMenu = mainWindow.getByRole('menu', { name: 'Session actions' });
+    await historyWindow.keyboard.press('Enter');
+    const actionMenu = historyWindow.getByRole('menu', { name: 'Session actions' });
     await expect(history).toBeVisible();
     await expect(actionMenu.getByRole('menuitem', { name: 'Open', exact: true })).toBeFocused();
     await expect(actionMenu.getByRole('menuitem', { name: 'Open Folder' })).toBeVisible();
@@ -4126,25 +4282,26 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(actionMenu.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
     const menuBox = await actionMenu.boundingBox();
     expect(menuBox).not.toBeNull();
-    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(460);
-    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(680);
-    await mainWindow.keyboard.press('ArrowDown');
+    const historyViewport = await viewportSize(historyWindow);
+    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(historyViewport.width);
+    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(historyViewport.height);
+    await historyWindow.keyboard.press('ArrowDown');
     await expect(actionMenu.getByRole('menuitem', { name: 'Open Folder' })).toBeFocused();
-    await mainWindow.keyboard.press('ArrowUp');
+    await historyWindow.keyboard.press('ArrowUp');
     await expect(actionMenu.getByRole('menuitem', { name: 'Open', exact: true })).toBeFocused();
-    await mainWindow.keyboard.press('ArrowDown');
+    await historyWindow.keyboard.press('ArrowDown');
     await expect(actionMenu.getByRole('menuitem', { name: 'Open Folder' })).toBeFocused();
-    await mainWindow.keyboard.press('End');
+    await historyWindow.keyboard.press('End');
     await expect(actionMenu.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
-    await mainWindow.keyboard.press('Home');
+    await historyWindow.keyboard.press('Home');
     await expect(actionMenu.getByRole('menuitem', { name: 'Open', exact: true })).toBeFocused();
-    await mainWindow.keyboard.press('Escape');
+    await historyWindow.keyboard.press('Escape');
     await expect(actionMenu).toBeHidden();
     await expect(history).toBeVisible();
     await expect(moreActions).toBeFocused();
     await historyRow.focus();
-    await mainWindow.keyboard.press('Delete');
-    const deleteConfirmation = mainWindow.getByRole('dialog', { name: /Delete 1 session/ });
+    await historyWindow.keyboard.press('Delete');
+    const deleteConfirmation = historyWindow.getByRole('dialog', { name: /Delete 1 session/ });
     await expect(deleteConfirmation).toBeVisible();
     await deleteConfirmation.getByRole('button', { name: 'Cancel' }).click();
 
@@ -4153,7 +4310,7 @@ test.describe('MarkuprPlus desktop application', () => {
       ipcMain.handle(channel, () => ({ success: false, error: 'Folder unavailable for test.' }));
     }, 'markuprx:output:open-folder');
     await moreActions.focus();
-    await mainWindow.keyboard.press('Enter');
+    await historyWindow.keyboard.press('Enter');
     await actionMenu.getByRole('menuitem', { name: 'Open Folder' }).click();
     const actionError = history.getByRole('alert');
     await expect(actionError).toContainText('Folder unavailable for test.');
@@ -4163,7 +4320,7 @@ test.describe('MarkuprPlus desktop application', () => {
       ipcMain.handle(channel, () => ({ success: true }));
     }, 'markuprx:output:open-folder');
     await moreActions.focus();
-    await mainWindow.keyboard.press('Enter');
+    await historyWindow.keyboard.press('Enter');
     await actionMenu.getByRole('menuitem', { name: 'Open Folder' }).click();
     await expect(actionError).toBeHidden();
 
@@ -4177,11 +4334,12 @@ test.describe('MarkuprPlus desktop application', () => {
       exportSessions: 'markuprx:output:export-sessions',
     });
     await moreActions.focus();
-    await mainWindow.keyboard.press('Enter');
+    await historyWindow.keyboard.press('Enter');
     await actionMenu.getByRole('menuitem', { name: 'Export' }).click();
     await expect(actionError).toContainText('Export folder unavailable for test.');
 
-    await mainWindow.getByRole('button', { name: 'Back to MarkuprPlus' }).click();
+    await historyWindow.close();
+    await showPopover(application, mainWindow);
     await mainWindow.getByRole('button', { name: 'Open Review Editor' }).click();
     await rm(sessionDir, { recursive: true, force: true });
     await mainWindow.locator('p').filter({ hasText: newerComment }).first().dblclick();
@@ -4197,7 +4355,7 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await seriousAccessibilityViolations(mainWindow)).toEqual([]);
   });
 
-  test('writes five MarkuprPlus README screenshots at portrait dimensions @public-screenshot', async () => {
+  test('writes five MarkuprPlus README screenshots at their window dimensions @public-screenshot', async () => {
     const entries = await readdir(publicScreenshotRoot).catch(() => []);
     expect(entries).toEqual(expect.arrayContaining([...publicScreenshotNames]));
     const proofEntries = await readdir(publicScreenshotProofRoot).catch(() => []);
@@ -4211,23 +4369,28 @@ test.describe('MarkuprPlus desktop application', () => {
     for (const name of publicScreenshotNames) {
       const path = join(publicScreenshotRoot, name);
       const metadata = await sharp(path).metadata();
+      // The review editor is captured in the popover; the other surfaces
+      // live in the larger workspace window.
+      const popoverCapture = name === 'review-editor.png';
       expect({
         comments: metadata.comments,
         exif: metadata.exif,
         format: metadata.format,
-        height: metadata.height,
         iptc: metadata.iptc,
-        width: metadata.width,
         xmp: metadata.xmp,
       }).toEqual({
         comments: undefined,
         exif: undefined,
         format: 'png',
-        height: 680,
         iptc: undefined,
-        width: 460,
         xmp: undefined,
       });
+      if (popoverCapture) {
+        expect({ width: metadata.width, height: metadata.height }).toEqual({ width: 460, height: 680 });
+      } else {
+        expect(metadata.width).toBeGreaterThanOrEqual(760);
+        expect(metadata.height).toBeGreaterThanOrEqual(480);
+      }
       const expectedDigest = (await readFile(
         join(publicScreenshotProofRoot, `${name}.sha256`),
         'utf8',

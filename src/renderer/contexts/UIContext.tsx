@@ -16,7 +16,7 @@ import type {
   SessionState,
 } from '../../shared/types';
 import { DEFAULT_SETTINGS } from '../../shared/types';
-import { getPopoverSizeForView } from '../../shared/popoverLayout';
+import type { WorkspaceSettingsTab, WorkspaceView } from '../../shared/workspaceNavigation';
 import { getAnalysisProviderViewState, type AnalysisProviderViewState } from '../components/settings/analysisProviderViewState';
 import { useRecording } from './RecordingContext';
 import { useProcessing } from './ProcessingContext';
@@ -25,17 +25,11 @@ import { useProcessing } from './ProcessingContext';
 // Types
 // ============================================================================
 
-export type AppView = 'main' | 'settings' | 'history' | 'shortcuts';
-
 export interface UIContextValue {
-  // Navigation
-  currentView: AppView;
-  setCurrentView: (view: AppView) => void;
-  closeOverlay: () => void;
+  // Navigation: history, settings and shortcuts live in the workspace window.
+  openWorkspaceView: (view: WorkspaceView, settingsTab?: WorkspaceSettingsTab) => void;
 
   // Dialog state
-  showOnboarding: boolean;
-  setShowOnboarding: (show: boolean) => void;
   showCountdown: boolean;
   setShowCountdown: (show: boolean) => void;
   showExportDialog: boolean;
@@ -59,8 +53,6 @@ export interface UIContextValue {
   manualCaptureDisabled: boolean;
 
   // Handlers
-  handleOnboardingComplete: () => void;
-  handleOnboardingSkip: () => void;
   handleExport: (
     session: ReviewSession,
     options: ReviewExportOptions,
@@ -89,9 +81,11 @@ function mapPopoverState(state: SessionState): 'idle' | 'recording' | 'processin
   return 'idle';
 }
 
-async function resizeForView(view: Exclude<AppView, 'main'>): Promise<void> {
-  const size = getPopoverSizeForView(view);
-  await window.markuprx.popover.resize(size.width, size.height);
+function openWorkspaceView(view: WorkspaceView, settingsTab?: WorkspaceSettingsTab): void {
+  const request = window.markuprx?.window?.openWorkspace(settingsTab ? { view, settingsTab } : { view });
+  void request?.catch((error: unknown) => {
+    console.error('[UI] Failed to open the workspace:', error);
+  });
 }
 
 // ============================================================================
@@ -105,8 +99,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   // Navigation state
   // ---------------------------------------------------------------------------
-  const [currentView, setCurrentView] = useState<AppView>('main');
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const [showCountdown, setShowCountdown] = useState(false);
   const [showExportDialog, setShowExportDialog] = useState(false);
   const [isExportInFlight, setIsExportInFlight] = useState(false);
@@ -117,7 +109,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [analysisProviderStatuses, setAnalysisProviderStatuses] = useState<AnalysisProviderStatus[]>([]);
-  const hasEvaluatedInitialOnboarding = useRef(false);
 
   const refreshSettings = useCallback(async (): Promise<AppSettings | null> => {
     if (!window.markuprx?.settings) {
@@ -146,26 +137,21 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     }
   }, []);
 
-  // Refresh settings independently on every view transition. Native menu
-  // navigation is delivered only after main-process IPC registration, making
-  // it a stable retry point if eager renderer hydration raced startup.
+  // Load settings on mount and again whenever the window gets focus: settings
+  // are edited in the workspace window, and a focus refresh is also a stable
+  // retry point if eager renderer hydration raced main-process IPC startup.
   useEffect(() => {
     if (!window.markuprx?.settings) return;
-    const hydrateSettings = async () => {
-      const loadedSettings = await refreshSettings();
-      if (loadedSettings && !hasEvaluatedInitialOnboarding.current) {
-        hasEvaluatedInitialOnboarding.current = true;
-        if (!loadedSettings.hasCompletedOnboarding) {
-          setShowOnboarding(true);
-        }
-      }
-    };
-
-    void hydrateSettings();
-    if (currentView === 'main') {
+    const hydrate = () => {
+      void refreshSettings();
       void refreshAnalysisProviderStatus();
-    }
-  }, [currentView, refreshAnalysisProviderStatus, refreshSettings]);
+    };
+    hydrate();
+    window.addEventListener('focus', hydrate);
+    return () => {
+      window.removeEventListener('focus', hydrate);
+    };
+  }, [refreshAnalysisProviderStatus, refreshSettings]);
 
   const applyHotkeyConfig = useCallback((hotkeys: HotkeyConfig) => {
     setSettings((current) => ({ ...(current ?? DEFAULT_SETTINGS), hotkeys }));
@@ -189,14 +175,13 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
     const nav = window.markuprx?.navigation;
     if (!nav) return;
 
-    const unsubSettings = nav.onShowSettings(() => setCurrentView('settings'));
-    const unsubHistory = nav.onShowHistory(() => setCurrentView('history'));
-    const unsubShortcuts = nav.onShowShortcuts(() => setCurrentView('shortcuts'));
+    // Requests that still reach this window (for example from the error
+    // handler) are forwarded to the workspace window.
+    const unsubSettings = nav.onShowSettings(() => openWorkspaceView('settings'));
+    const unsubHistory = nav.onShowHistory(() => openWorkspaceView('history'));
+    const unsubShortcuts = nav.onShowShortcuts(() => openWorkspaceView('shortcuts'));
     const recoveryOwnsTransientUi = Boolean(recording.incompleteSession)
       && !recording.isCheckingRecovery;
-    const unsubOnboarding = nav.onShowOnboarding(() => {
-      if (!recoveryOwnsTransientUi) setShowOnboarding(true);
-    });
     const unsubExport = nav.onShowExport(() => {
       if (!recoveryOwnsTransientUi) setShowExportDialog(true);
     });
@@ -205,7 +190,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       unsubSettings();
       unsubHistory();
       unsubShortcuts();
-      unsubOnboarding();
       unsubExport();
     };
   }, [recording.incompleteSession, recording.isCheckingRecovery]);
@@ -215,7 +199,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (recording.state === 'recording') {
-      setCurrentView('main');
       setShowCountdown(false);
     }
   }, [recording.state]);
@@ -230,24 +213,19 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   }, [recording.incompleteSession, recording.isCheckingRecovery]);
 
   // ---------------------------------------------------------------------------
-  // Popover resize on state/view change
+  // Popover resize on state change
   // ---------------------------------------------------------------------------
   useEffect(() => {
     if (!window.markuprx?.popover) return;
-    if (currentView !== 'main') {
-      void resizeForView(currentView).catch(() => {});
-      return;
-    }
-
     window.markuprx.popover.resizeToState(mapPopoverState(recording.state)).catch(() => {});
-  }, [recording.state, currentView]);
+  }, [recording.state]);
 
   // ---------------------------------------------------------------------------
   // Derived state
   // ---------------------------------------------------------------------------
   const showRecordingStatus = recording.state === 'recording';
   const showProcessingProgress = recording.state === 'stopping' || recording.state === 'processing';
-  const isHudMode = (showRecordingStatus || showProcessingProgress) && currentView === 'main';
+  const isHudMode = showRecordingStatus || showProcessingProgress;
   const countdownDuration = settings?.defaultCountdown ?? 0;
   const analysisProviderViewState = getAnalysisProviderViewState(
     settings?.analysisProvider ?? DEFAULT_SETTINGS.analysisProvider,
@@ -308,26 +286,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   // Handlers
   // ---------------------------------------------------------------------------
-  const closeOverlay = useCallback(() => {
-    setCurrentView('main');
-  }, []);
-
-  const handleOnboardingComplete = useCallback(() => {
-    setShowOnboarding(false);
-    window.markuprx?.setSettings({ hasCompletedOnboarding: true }).catch(() => {});
-    void refreshSettings();
-    void refreshAnalysisProviderStatus();
-    window.markuprx?.whisper
-      ?.hasTranscriptionCapability()
-      .then(() => {})
-      .catch(() => {});
-  }, [refreshAnalysisProviderStatus, refreshSettings]);
-
-  const handleOnboardingSkip = useCallback(() => {
-    setShowOnboarding(false);
-    window.markuprx.setSettings({ hasCompletedOnboarding: true }).catch(() => {});
-  }, []);
-
   const handleExport = useCallback(async (
     session: ReviewSession,
     options: ReviewExportOptions,
@@ -358,11 +316,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   const value = useMemo(
     (): UIContextValue => ({
-      currentView,
-      setCurrentView,
-      closeOverlay,
-      showOnboarding,
-      setShowOnboarding,
+      openWorkspaceView,
       showCountdown,
       setShowCountdown,
       showExportDialog,
@@ -380,14 +334,9 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       primaryActionDisabled,
       pauseActionDisabled,
       manualCaptureDisabled,
-      handleOnboardingComplete,
-      handleOnboardingSkip,
       handleExport,
     }),
     [
-      currentView,
-      closeOverlay,
-      showOnboarding,
       showCountdown,
       showExportDialog,
       isExportInFlight,
@@ -403,8 +352,6 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
       primaryActionDisabled,
       pauseActionDisabled,
       manualCaptureDisabled,
-      handleOnboardingComplete,
-      handleOnboardingSkip,
       handleExport,
     ]
   );
