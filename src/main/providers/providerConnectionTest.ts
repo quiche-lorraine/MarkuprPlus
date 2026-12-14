@@ -15,6 +15,8 @@ import {
   providerSchema,
   type ProviderConnectionTestResult,
   type ProviderKind,
+  type ReportProviderConfig,
+  type TranscriptionProviderConfig,
 } from '../../shared/providerConfig';
 import { ConfiguredReportProvider } from '../ai/providers/ConfiguredReportProvider';
 import { transcribeWithProvider } from '../transcription/cloudTranscription';
