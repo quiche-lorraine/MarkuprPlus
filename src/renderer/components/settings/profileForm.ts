@@ -4,7 +4,13 @@
  * free of React so it can be tested on its own.
  */
 
-import type { ProviderConfig, ReportFormat, ReportProfileConfig } from '../../../shared/providerConfig';
+import {
+  modelsFor,
+  providersFor,
+  type ProviderConfig,
+  type ReportFormat,
+  type ReportProfileConfig,
+} from '../../../shared/providerConfig';
 import { ANALYSIS_PROVIDERS } from '../../../shared/types';
 import {
   DEFAULT_PROFILE_ID,
@@ -17,8 +23,9 @@ export interface ProfileDraft {
   /** Empty for a new profile: derived from the name when saved. */
   id: string;
   name: string;
-  /** Empty: the provider chosen when the report is written. */
+  /** Empty: the report service chooses when the report is written. */
   reportProvider: string;
+  /** Empty: the provider's default (or first report) model. */
   model: string;
   format: ReportFormat;
   language: string;
@@ -57,8 +64,8 @@ export function draftFromProfile(
   return {
     id: profile.id,
     name: profile.name,
-    reportProvider: profile.reportProvider ?? '',
-    model: profile.model ?? '',
+    reportProvider: profile.model?.provider ?? '',
+    model: profile.model?.model ?? '',
     format: profile.format,
     language: profile.language,
     prompt: profile.prompt?.trim() || fallback,
@@ -79,8 +86,9 @@ export function profileFromDraft(draft: ProfileDraft, config: ProviderConfig): R
     id,
     name: draft.name.trim(),
     ...(prompt && prompt !== inherited.trim() ? { prompt } : {}),
-    ...(draft.reportProvider ? { reportProvider: draft.reportProvider } : {}),
-    ...(draft.model.trim() ? { model: draft.model.trim() } : {}),
+    ...(draft.reportProvider
+      ? { model: { provider: draft.reportProvider, ...(draft.model.trim() ? { model: draft.model.trim() } : {}) } }
+      : {}),
     format: draft.format,
     language: draft.language.trim(),
   };
@@ -112,17 +120,23 @@ export function profileDraftProblem(draft: ProfileDraft): string | null {
 export interface ProfileProviderOption {
   value: string;
   label: string;
+  /** Suggested models: a declared provider's report models. */
+  models: string[];
 }
 
-/** Providers a profile can name: the built-in ones, then the file's. */
+/** Providers a profile can name: the declared ones, then the built-in ones. */
 export function profileProviderOptions(
-  config: Pick<ProviderConfig, 'reportProviders'>,
+  config: Pick<ProviderConfig, 'providers'>,
   builtInNames: Record<string, string>,
 ): ProfileProviderOption[] {
   return [
-    { value: '', label: 'Chosen when writing the report' },
-    ...ANALYSIS_PROVIDERS.map((id) => ({ value: id, label: builtInNames[id] ?? id })),
-    ...config.reportProviders.map((provider) => ({ value: provider.id, label: `${provider.name} (provider file)` })),
+    { value: '', label: 'Report service (Providers > Services)', models: [] },
+    ...providersFor(config, 'report').map((provider) => ({
+      value: provider.id,
+      label: provider.name,
+      models: modelsFor(provider, 'report').map((model) => model.id),
+    })),
+    ...ANALYSIS_PROVIDERS.map((id) => ({ value: id, label: builtInNames[id] ?? id, models: [] })),
   ];
 }
 
@@ -131,12 +145,13 @@ export function profileSummary(
   profile: ReportProfileConfig,
   options: readonly ProfileProviderOption[],
 ): string {
-  const provider = profile.reportProvider
-    ? options.find((option) => option.value === profile.reportProvider)?.label ?? profile.reportProvider
-    : 'Provider chosen when writing';
+  const ref = profile.model;
+  const provider = ref
+    ? options.find((option) => option.value === ref.provider)?.label ?? ref.provider
+    : 'Report service';
   return [
     provider,
-    profile.model,
+    ref?.model,
     `language ${profile.language}`,
     profile.format === 'json' ? 'JSON too' : null,
     instructionsLabel(profile),

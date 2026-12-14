@@ -36,7 +36,7 @@ export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeS
       const [models, providers] = await Promise.all([
         window.markuprx.whisper.getAvailableModels().catch((): WhisperModelInfoPayload[] => []),
         window.markuprx.providers.getConfig()
-          .then((state) => state.config.transcriptionProviders)
+          .then((state) => state.config.providers)
           .catch(() => []),
       ]);
       if (cancelled) return;

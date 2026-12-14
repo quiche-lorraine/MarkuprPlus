@@ -76,7 +76,7 @@ export const ReportProfilesSection: React.FC<ReportProfilesSectionProps> = ({ st
   const [listError, setListError] = useState<string | null>(null);
 
   const options = useMemo(
-    () => profileProviderOptions(state?.config ?? { reportProviders: [] }, BUILT_IN_PROVIDER_NAMES),
+    () => profileProviderOptions(state?.config ?? { providers: [] }, BUILT_IN_PROVIDER_NAMES),
     [state],
   );
 
@@ -165,7 +165,7 @@ export const ReportProfilesSection: React.FC<ReportProfilesSectionProps> = ({ st
             <select
               style={{ ...styles.select, flex: 'none' }}
               value={draft.reportProvider}
-              onChange={(event) => set('reportProvider', event.target.value)}
+              onChange={(event) => setEditing({ ...current, draft: { ...draft, reportProvider: event.target.value, model: '' }, error: null })}
             >
               {options.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -178,9 +178,16 @@ export const ReportProfilesSection: React.FC<ReportProfilesSectionProps> = ({ st
               style={inputStyle}
               value={draft.model}
               spellCheck={false}
-              placeholder="The provider's model"
+              list="profile-model-suggestions"
+              disabled={!draft.reportProvider}
+              placeholder={draft.reportProvider ? "The provider's default model" : 'Set by the report service'}
               onChange={(event) => set('model', event.target.value)}
             />
+            <datalist id="profile-model-suggestions">
+              {(options.find((option) => option.value === draft.reportProvider)?.models ?? []).map((model) => (
+                <option key={model} value={model} />
+              ))}
+            </datalist>
           </label>
           <label style={fieldLabel}>
             Format

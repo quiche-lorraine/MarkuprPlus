@@ -990,7 +990,7 @@ export interface SessionReportContent {
 /** Engine chosen to transcribe a saved session again. */
 export type RetranscriptionEngine =
   | { kind: 'whisper'; model: LocalWhisperModel }
-  | { kind: 'provider'; providerId: string };
+  | { kind: 'provider'; providerId: string; /** A transcription model of the provider; its first one when absent. */ model?: string };
 
 /** Kept in metadata.json after a session is transcribed again. */
 export interface RetranscriptionRecord {

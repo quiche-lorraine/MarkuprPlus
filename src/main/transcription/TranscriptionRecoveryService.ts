@@ -94,6 +94,8 @@ export interface TranscriptionRecoveryDependencies {
    * service's models up to the first local Whisper entry.
    */
   resolveProviders(): Promise<ProviderResolution[]>;
+  /** The providers listed after local Whisper, tried when Whisper finds nothing. */
+  resolveProvidersAfterWhisper?(): Promise<ProviderResolution[]>;
   /** One provider, or null for local Whisper (tests and older callers). */
   resolveProvider?(): Promise<ProviderResolution | null>;
   recoverWithProvider(
@@ -220,6 +222,22 @@ export async function resolveTranscriptionProviders(
 }
 
 /**
+ * The providers listed after local Whisper in the chain: tried, in order,
+ * when local Whisper cannot transcribe the session.
+ */
+export async function resolveTranscriptionProvidersAfterWhisper(
+  sources: ProviderResolverSources,
+): Promise<ProviderResolution[]> {
+  const chain = chainOf(sources);
+  const whisperAt = chain.findIndex((ref) => ref.provider === LOCAL_WHISPER_PROVIDER_ID);
+  if (whisperAt === -1) return [];
+  const after = chain.slice(whisperAt + 1).filter((ref) => ref.provider !== LOCAL_WHISPER_PROVIDER_ID);
+  const resolutions: ProviderResolution[] = [];
+  for (const ref of after) resolutions.push(await resolveOne(ref, sources));
+  return resolutions;
+}
+
+/**
  * The first provider to try, with its API key. Returns null when local
  * Whisper comes first.
  */
@@ -233,14 +251,22 @@ export async function resolveTranscriptionProvider(
   return first ?? null;
 }
 
-/** The transcription service of this app's provider file. */
-function resolveSelectedProviders(): Promise<ProviderResolution[]> {
+function selectedSources(): ProviderResolverSources {
   const settings = getSettingsManager();
-  return resolveTranscriptionProviders({
+  return {
     getLanguage: () => settings.get('language'),
     store: getProviderConfigStore(),
     secrets: settings,
-  });
+  };
+}
+
+/** The transcription service of this app's provider file. */
+function resolveSelectedProviders(): Promise<ProviderResolution[]> {
+  return resolveTranscriptionProviders(selectedSources());
+}
+
+function resolveSelectedProvidersAfterWhisper(): Promise<ProviderResolution[]> {
+  return resolveTranscriptionProvidersAfterWhisper(selectedSources());
 }
 
 // =============================================================================
@@ -404,6 +430,7 @@ export async function recoverTranscript(
           return resolution ? [resolution] : [];
         }
       : resolveSelectedProviders,
+    resolveProvidersAfterWhisper: legacyResolve ? async () => [] : resolveSelectedProvidersAfterWhisper,
     recoverWithProvider,
     recoverWithWhisper,
     isLocalModelAvailable: () => whisperService.isModelAvailable(),
@@ -443,40 +470,46 @@ export async function recoverTranscript(
     console.warn(`[TranscriptionRecovery] ${failure.providerName} failed (${failure.message}).`);
   };
 
-  for (const resolution of resolutions) {
-    if (resolution.error) {
-      noteFailure(resolution.error);
-      continue;
-    }
-    const { provider } = resolution.selected;
-    if (!hasEncodedAudio || !audioData.capturedAudioAsset) {
+  const tryProviders = async (list: ProviderResolution[]): Promise<TranscriptRecoveryResult | undefined> => {
+    for (const resolution of list) {
+      if (resolution.error) {
+        noteFailure(resolution.error);
+        continue;
+      }
+      const { provider } = resolution.selected;
+      if (!hasEncodedAudio || !audioData.capturedAudioAsset) {
+        noteFailure({
+          providerId: provider.id,
+          providerName: provider.name,
+          message: 'the captured audio format cannot be sent to a provider',
+        });
+        return undefined;
+      }
+      providerAttempt = await dependencies.recoverWithProvider(
+        resolution.selected,
+        audioData.capturedAudioAsset,
+        sessionStartSec,
+        2,
+      );
+      if (providerAttempt.events.length > 0) {
+        const result: TranscriptRecoveryResult = {
+          events: providerAttempt.events,
+          source: { kind: 'provider', providerId: provider.id, providerName: provider.name },
+        };
+        return providerFailure ? { ...result, providerFailure } : result;
+      }
+      if (providerAttempt.outcome === 'no-speech') return undefined;
       noteFailure({
         providerId: provider.id,
         providerName: provider.name,
-        message: 'the captured audio format cannot be sent to a provider',
+        message: providerAttempt.error || 'request failed',
       });
-      break;
     }
-    providerAttempt = await dependencies.recoverWithProvider(
-      resolution.selected,
-      audioData.capturedAudioAsset,
-      sessionStartSec,
-      2,
-    );
-    if (providerAttempt.events.length > 0) {
-      const result: TranscriptRecoveryResult = {
-        events: providerAttempt.events,
-        source: { kind: 'provider', providerId: provider.id, providerName: provider.name },
-      };
-      return providerFailure ? { ...result, providerFailure } : result;
-    }
-    if (providerAttempt.outcome === 'no-speech') break;
-    noteFailure({
-      providerId: provider.id,
-      providerName: provider.name,
-      message: providerAttempt.error || 'request failed',
-    });
-  }
+    return undefined;
+  };
+
+  const fromProviders = await tryProviders(resolutions);
+  if (fromProviders) return fromProviders;
   if (providerFailure) {
     console.warn(
       `[TranscriptionRecovery] ${providerFailure.providerName} failed (${providerFailure.message}); trying local Whisper.`,
@@ -506,6 +539,18 @@ export async function recoverTranscript(
         error: `session is too long for local recovery (${Math.round(audioDurationSec)}s)`,
       };
     }
+  }
+
+  // Providers listed after local Whisper, when it found nothing.
+  if (localAttempt?.outcome !== 'no-speech' && providerAttempt?.outcome !== 'no-speech') {
+    let after: ProviderResolution[] = [];
+    try {
+      after = await (dependencies.resolveProvidersAfterWhisper?.() ?? Promise.resolve([]));
+    } catch (error) {
+      console.warn('[TranscriptionRecovery] Could not read the transcription fallbacks:', error);
+    }
+    const fromFallbacks = await tryProviders(after);
+    if (fromFallbacks) return fromFallbacks;
   }
 
   if (localAttempt?.outcome === 'no-speech' || providerAttempt?.outcome === 'no-speech') {

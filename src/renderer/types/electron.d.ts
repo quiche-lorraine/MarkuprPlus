@@ -452,7 +452,7 @@ interface ProvidersAPI {
    * Sends the smallest real request to a provider as written in a form,
    * saved or not; the key must already be stored or in the environment.
    */
-  testConnection(kind: ProviderKind, provider: unknown): Promise<ProviderConnectionTestResult>;
+  testConnection(kind: ProviderKind, provider: unknown, modelId?: string): Promise<ProviderConnectionTestResult>;
 }
 
 interface WhisperAPI {

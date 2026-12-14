@@ -1,30 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type {
-  AnalysisProviderStatus,
-  AppSettings,
-  ModelAnalysisProvider,
-  WhisperModelCheckResult,
-} from '../../../shared/types';
+import type { AppSettings, WhisperModelCheckResult } from '../../../shared/types';
 import { useTheme } from '../../hooks/useTheme';
 import { SettingsSection, ToggleSetting, ApiKeyInput, DangerButton } from '../primitives';
 import type { ApiKeyState } from '../primitives';
 import { styles } from './settingsStyles';
-import { AnalysisProviderSelector } from './AnalysisProviderSelector';
 import { WhisperModelList } from './WhisperModelList';
-import { TranscriptionProviderSelect } from './TranscriptionProviderSelect';
 
 export const AdvancedTab: React.FC<{
   settings: AppSettings;
   openAiApiKey: ApiKeyState;
   anthropicApiKey: ApiKeyState;
-  analysisProviderStatuses: AnalysisProviderStatus[];
-  isScanningProviders: boolean;
   whisperModelStatus: WhisperModelCheckResult | null;
   isRepairingLocalTranscription: boolean;
   localTranscriptionError: string | null;
   onSettingChange: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
-  onAnalysisModelChange: (provider: ModelAnalysisProvider, modelId: string) => void;
-  onRefreshAnalysisProviders: () => void;
   onRepairLocalTranscription: () => void;
   onOpenAiApiKeyChange: (value: string) => void;
   onToggleOpenAiApiKeyVisibility: () => void;
@@ -40,14 +29,10 @@ export const AdvancedTab: React.FC<{
   settings,
   openAiApiKey,
   anthropicApiKey,
-  analysisProviderStatuses,
-  isScanningProviders,
   whisperModelStatus,
   isRepairingLocalTranscription,
   localTranscriptionError,
   onSettingChange,
-  onAnalysisModelChange,
-  onRefreshAnalysisProviders,
   onRepairLocalTranscription,
   onOpenAiApiKeyChange,
   onToggleOpenAiApiKeyVisibility,
@@ -94,21 +79,6 @@ export const AdvancedTab: React.FC<{
   const downloadError = localTranscriptionError || downloadStatus?.error;
   return (
   <div style={styles.tabContent}>
-    <AnalysisProviderSelector
-      provider={settings.analysisProvider}
-      modelSelections={settings.analysisModelsByProvider}
-      statuses={analysisProviderStatuses}
-      isScanning={isScanningProviders}
-      onSelect={(provider) => onSettingChange('analysisProvider', provider)}
-      onModelChange={onAnalysisModelChange}
-      onRefresh={onRefreshAnalysisProviders}
-    />
-
-    <TranscriptionProviderSelect
-      value={settings.transcriptionProvider}
-      onChange={(providerId) => onSettingChange('transcriptionProvider', providerId)}
-    />
-
     <SettingsSection
       title="Local Transcription"
       description="Whisper runs automatically after recording and does not generate the report."

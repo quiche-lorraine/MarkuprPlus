@@ -102,10 +102,10 @@ export function registerProviderConfigHandlers(
 
   ipcMain.handle(
     IPC_CHANNELS.PROVIDERS_TEST,
-    async (_event, kind: unknown, provider: unknown): Promise<ProviderConnectionTestResult> => {
+    async (_event, kind: unknown, provider: unknown, modelId?: unknown): Promise<ProviderConnectionTestResult> => {
       const storage = getSecretStorage();
       if (!storage) return { ok: false, message: 'Secure key storage is not available.' };
-      return testProviderConnection(kind, provider, { secrets: storage });
+      return testProviderConnection(kind, provider, { secrets: storage }, modelId);
     },
   );
 

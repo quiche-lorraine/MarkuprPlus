@@ -1,20 +1,35 @@
 /**
- * Form logic of the Providers tab: turns a provider of providers.json into
- * form fields and back, and edits the configuration. Kept free of React so it
- * can be tested on its own.
+ * Form logic of Settings > Providers: turns a provider of providers.json (with
+ * its models) into form fields and back, and edits the configuration. Kept
+ * free of React so it can be tested on its own.
  */
 
-import type {
-  ApiKeyReference,
-  ProviderConfig,
-  ProviderKind,
-  ReportProviderConfig,
-  TranscriptionProviderConfig,
+import {
+  BUILT_IN_REPORT_PROVIDERS,
+  BUILT_IN_TRANSCRIPTION_PROVIDERS,
+  DEFAULT_SERVICES,
+  modelRefProblem,
+  type ApiKeyReference,
+  type ModelCapability,
+  type ProviderConfig,
+  type ProviderEntryConfig,
+  type ProviderModelConfig,
+  type ProviderType,
+  type ServiceConfig,
+  type ServiceKind,
 } from '../../../shared/providerConfig';
 
-export type ProviderEntry = TranscriptionProviderConfig | ReportProviderConfig;
-export type ProviderType = ProviderEntry['type'];
+export type { ProviderType };
+export type ProviderEntry = ProviderEntryConfig;
 export type KeySource = 'keychain' | 'env' | 'none';
+
+export interface ModelDraft {
+  id: string;
+  transcription: boolean;
+  report: boolean;
+  /** For transcription: whether the model returns timestamps. */
+  timestamps: boolean;
+}
 
 export interface ProviderDraft {
   /** Empty for a new provider: derived from the name when saved. */
@@ -22,7 +37,7 @@ export interface ProviderDraft {
   name: string;
   type: ProviderType;
   baseUrl: string;
-  model: string;
+  models: ModelDraft[];
   keySource: KeySource;
   /** The keychain name, kept from the file when editing. */
   keychainName: string;
@@ -32,7 +47,12 @@ export interface ProviderDraft {
 }
 
 export const PROVIDER_TYPE_LABELS: Record<ProviderType, string> = {
-  'openai-compatible': 'OpenAI-compatible (OpenRouter, OpenAI, LM Studio…)',
+  'openai-compatible': 'OpenAI-compatible (OpenRouter, OpenAI, Groq, Mistral, LM Studio…)',
+  'eden-ai': 'Eden AI',
+};
+
+export const PROVIDER_TYPE_SHORT_LABELS: Record<ProviderType, string> = {
+  'openai-compatible': 'OpenAI-compatible',
   'eden-ai': 'Eden AI',
 };
 
@@ -41,21 +61,17 @@ export const DEFAULT_BASE_URLS: Record<ProviderType, string> = {
   'eden-ai': 'https://api.edenai.run',
 };
 
-const MODEL_PLACEHOLDERS: Record<ProviderKind, Record<ProviderType, string>> = {
-  transcription: { 'openai-compatible': 'whisper-1', 'eden-ai': 'openai' },
-  report: { 'openai-compatible': 'openai/gpt-4o-mini', 'eden-ai': 'openai/gpt-4o' },
+const MODEL_PLACEHOLDERS: Record<ProviderType, string> = {
+  'openai-compatible': 'anthropic/claude-sonnet-4 or whisper-1',
+  'eden-ai': 'openai/gpt-4o or openai',
 };
 
-export function modelPlaceholder(kind: ProviderKind, type: ProviderType): string {
-  return MODEL_PLACEHOLDERS[kind][type];
+export function modelPlaceholder(type: ProviderType): string {
+  return MODEL_PLACEHOLDERS[type];
 }
 
-export function listKey(kind: ProviderKind): 'transcriptionProviders' | 'reportProviders' {
-  return kind === 'transcription' ? 'transcriptionProviders' : 'reportProviders';
-}
-
-export function providersOf(config: ProviderConfig, kind: ProviderKind): ProviderEntry[] {
-  return config[listKey(kind)];
+export function emptyModelDraft(): ModelDraft {
+  return { id: '', transcription: false, report: true, timestamps: true };
 }
 
 export function emptyDraft(): ProviderDraft {
@@ -64,11 +80,20 @@ export function emptyDraft(): ProviderDraft {
     name: '',
     type: 'openai-compatible',
     baseUrl: DEFAULT_BASE_URLS['openai-compatible'],
-    model: '',
+    models: [emptyModelDraft()],
     keySource: 'keychain',
     keychainName: '',
     envName: '',
     keyValue: '',
+  };
+}
+
+function modelDraftFrom(model: ProviderModelConfig): ModelDraft {
+  return {
+    id: model.id,
+    transcription: model.capabilities.includes('transcription'),
+    report: model.capabilities.includes('report'),
+    timestamps: model.timestamps !== false,
   };
 }
 
@@ -79,7 +104,7 @@ export function draftFromEntry(entry: ProviderEntry): ProviderDraft {
     name: entry.name,
     type: entry.type,
     baseUrl: entry.baseUrl,
-    model: entry.model,
+    models: entry.models.map(modelDraftFrom),
     keySource: !reference ? 'none' : 'env' in reference ? 'env' : 'keychain',
     keychainName: reference && 'keychain' in reference ? reference.keychain : '',
     envName: reference && 'env' in reference ? reference.env : '',
@@ -100,7 +125,7 @@ export function slugify(name: string): string {
   return slug || 'provider';
 }
 
-/** An id not used by any other provider of the same list. */
+/** An id not used by any other entry. */
 export function uniqueId(base: string, taken: ReadonlySet<string>): string {
   if (!taken.has(base)) return base;
   for (let n = 2; ; n += 1) {
@@ -109,15 +134,32 @@ export function uniqueId(base: string, taken: ReadonlySet<string>): string {
   }
 }
 
+function modelFromDraft(model: ModelDraft): ProviderModelConfig {
+  const capabilities: ModelCapability[] = [];
+  if (model.transcription) capabilities.push('transcription');
+  if (model.report) capabilities.push('report');
+  return {
+    id: model.id.trim(),
+    capabilities,
+    ...(model.transcription && !model.timestamps ? { timestamps: false } : {}),
+  };
+}
+
 /**
  * The entry written to the file for a draft. A new provider gets an id from
- * its name, and its key is saved in the keychain under that id.
+ * its name (never a built-in provider's), and its key is saved in the
+ * keychain under that id.
  */
 export function entryFromDraft(
   draft: ProviderDraft,
   existing: readonly ProviderEntry[],
 ): ProviderEntry {
-  const id = draft.id || uniqueId(slugify(draft.name), new Set(existing.map((entry) => entry.id)));
+  const taken = new Set([
+    ...existing.map((entry) => entry.id),
+    ...BUILT_IN_REPORT_PROVIDERS,
+    ...BUILT_IN_TRANSCRIPTION_PROVIDERS,
+  ]);
+  const id = draft.id || uniqueId(slugify(draft.name), taken);
   let apiKey: ApiKeyReference | undefined;
   if (draft.keySource === 'keychain') apiKey = { keychain: draft.keychainName || id };
   if (draft.keySource === 'env') apiKey = { env: draft.envName.trim() };
@@ -126,50 +168,81 @@ export function entryFromDraft(
     name: draft.name.trim(),
     type: draft.type,
     baseUrl: draft.baseUrl.trim(),
-    model: draft.model.trim(),
     ...(apiKey ? { apiKey } : {}),
+    models: draft.models.filter((model) => model.id.trim()).map(modelFromDraft),
   };
 }
 
-/** Adds the entry, or replaces the one with the same id. */
-export function withProvider(
-  config: ProviderConfig,
-  kind: ProviderKind,
-  entry: ProviderEntry,
-): ProviderConfig {
-  const key = listKey(kind);
-  const list = config[key] as ProviderEntry[];
-  const index = list.findIndex((candidate) => candidate.id === entry.id);
-  const next = index === -1
-    ? [...list, entry]
-    : list.map((candidate, position) => (position === index ? entry : candidate));
-  return { ...config, [key]: next };
+/**
+ * The service with every reference that no longer works removed. A broken
+ * primary is replaced by the first working fallback, or the default.
+ */
+function prunedService(
+  providers: ProviderConfig['providers'],
+  service: ServiceKind,
+  entry: ServiceConfig | undefined,
+): ServiceConfig | undefined {
+  if (!entry) return undefined;
+  const works = (ref: ServiceConfig['primary']) => modelRefProblem(providers, service, ref) === null;
+  const fallbacks = entry.fallbacks.filter(works);
+  if (works(entry.primary)) {
+    return fallbacks.length === entry.fallbacks.length ? entry : { ...entry, fallbacks };
+  }
+  const [primary, ...rest] = fallbacks;
+  return primary ? { primary, fallbacks: rest } : DEFAULT_SERVICES[service];
 }
 
-export function withoutProvider(
-  config: ProviderConfig,
-  kind: ProviderKind,
-  id: string,
-): ProviderConfig {
-  const key = listKey(kind);
-  const list = config[key] as ProviderEntry[];
-  return { ...config, [key]: list.filter((entry) => entry.id !== id) };
+/** Drops the service and profile references a provider change broke. */
+export function withPrunedReferences(config: ProviderConfig): ProviderConfig {
+  const services: ProviderConfig['services'] = {};
+  for (const service of ['transcription', 'report'] as const) {
+    const pruned = prunedService(config.providers, service, config.services[service]);
+    if (pruned) services[service] = pruned;
+  }
+  const profiles = config.profiles.map((profile) => {
+    if (!profile.model || modelRefProblem(config.providers, 'report', profile.model) === null) return profile;
+    const rest = { ...profile };
+    delete rest.model;
+    return rest;
+  });
+  return { ...config, services, profiles };
+}
+
+/** Adds the entry, or replaces the one with the same id. */
+export function withProvider(config: ProviderConfig, entry: ProviderEntry): ProviderConfig {
+  const index = config.providers.findIndex((candidate) => candidate.id === entry.id);
+  const providers = index === -1
+    ? [...config.providers, entry]
+    : config.providers.map((candidate, position) => (position === index ? entry : candidate));
+  return withPrunedReferences({ ...config, providers });
+}
+
+export function withoutProvider(config: ProviderConfig, id: string): ProviderConfig {
+  return withPrunedReferences({ ...config, providers: config.providers.filter((entry) => entry.id !== id) });
 }
 
 /** Keychain names still used by a provider of the configuration. */
-export function keychainNamesInUse(config: ProviderConfig): Set<string> {
+export function keychainNamesInUse(config: Pick<ProviderConfig, 'providers'>): Set<string> {
   const names = new Set<string>();
-  for (const entry of [...config.transcriptionProviders, ...config.reportProviders]) {
+  for (const entry of config.providers) {
     if (entry.apiKey && 'keychain' in entry.apiKey) names.add(entry.apiKey.keychain);
   }
   return names;
 }
 
-/** Report profiles that would lose their provider if it were removed. */
-export function profilesUsingReportProvider(config: ProviderConfig, id: string): string[] {
+/** Report profiles that name the provider. */
+export function profilesUsingProvider(config: Pick<ProviderConfig, 'profiles'>, id: string): string[] {
   return config.profiles
-    .filter((profile) => profile.reportProvider === id)
+    .filter((profile) => profile.model?.provider === id)
     .map((profile) => profile.name);
+}
+
+/** The services that use the provider: "transcription", "report". */
+export function servicesUsingProvider(config: Pick<ProviderConfig, 'services'>, id: string): ServiceKind[] {
+  return (['transcription', 'report'] as const).filter((service) => {
+    const entry = config.services[service];
+    return entry ? [entry.primary, ...entry.fallbacks].some((ref) => ref.provider === id) : false;
+  });
 }
 
 export function hostOf(url: string): string {
@@ -189,11 +262,31 @@ export function keyDescription(entry: ProviderEntry, keySaved: boolean | undefin
   return keySaved ? 'Key saved in the system keychain' : `No key saved under "${reference.keychain}"`;
 }
 
+/** Short label of what a model does: "report", "transcription, no timestamps"… */
+export function modelCapabilityLabel(model: ProviderModelConfig): string {
+  const parts: string[] = [];
+  if (model.capabilities.includes('transcription')) {
+    parts.push(model.timestamps === false ? 'transcription without timestamps' : 'transcription');
+  }
+  if (model.capabilities.includes('report')) parts.push('report');
+  return parts.join(' + ');
+}
+
 /** What is wrong with a draft before it is sent, or null. */
 export function draftProblem(draft: ProviderDraft, isNew: boolean): string | null {
   if (!draft.name.trim()) return 'Give the provider a name.';
   if (!draft.baseUrl.trim()) return 'Give the address of the API.';
-  if (!draft.model.trim()) return 'Give the model to use.';
+  const models = draft.models.filter((model) => model.id.trim());
+  if (models.length === 0) return 'Add at least one model.';
+  const seen = new Set<string>();
+  for (const model of models) {
+    const id = model.id.trim();
+    if (seen.has(id)) return `The model "${id}" is listed twice.`;
+    seen.add(id);
+    if (!model.transcription && !model.report) {
+      return `Say what the model "${id}" is for: transcription, report or both.`;
+    }
+  }
   if (draft.keySource === 'env' && !/^[A-Za-z_][A-Za-z0-9_]{0,127}$/.test(draft.envName.trim())) {
     return 'Give the name of the environment variable that holds the key.';
   }

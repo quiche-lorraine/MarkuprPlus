@@ -8,10 +8,10 @@ import {
   type RetranscriptionEngine,
   type WhisperModelInfoPayload,
 } from '../../shared/types';
-import type { TranscriptionProviderConfig } from '../../shared/providerConfig';
+import { modelsFor, type ProviderEntryConfig } from '../../shared/providerConfig';
 
 export interface RetranscriptionOption {
-  /** Value of the select: "whisper:<model>" or "provider:<id>". */
+  /** Value of the select: "whisper:<model>" or "provider:<id>:<model>". */
   value: string;
   label: string;
   engine: RetranscriptionEngine;
@@ -19,7 +19,7 @@ export interface RetranscriptionOption {
 
 export function retranscriptionOptions(
   models: readonly WhisperModelInfoPayload[],
-  providers: readonly Pick<TranscriptionProviderConfig, 'id' | 'name'>[],
+  providers: readonly Pick<ProviderEntryConfig, 'id' | 'name' | 'models'>[],
 ): RetranscriptionOption[] {
   const whisper = models.flatMap((model): RetranscriptionOption[] => {
     const name = model.name;
@@ -30,11 +30,12 @@ export function retranscriptionOptions(
       engine: { kind: 'whisper', model: name },
     }];
   });
-  const configured = providers.map((provider): RetranscriptionOption => ({
-    value: `provider:${provider.id}`,
-    label: provider.name,
-    engine: { kind: 'provider', providerId: provider.id },
-  }));
+  const configured = providers.flatMap((provider) => modelsFor(provider as ProviderEntryConfig, 'transcription')
+    .map((model): RetranscriptionOption => ({
+      value: `provider:${provider.id}:${model.id}`,
+      label: `${provider.name} (${model.name ?? model.id})`,
+      engine: { kind: 'provider', providerId: provider.id, model: model.id },
+    })));
   return [...whisper, ...configured];
 }
 

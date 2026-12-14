@@ -38,7 +38,10 @@ export function isRetranscriptionEngine(value: unknown): value is Retranscriptio
   const engine = value as Record<string, unknown>;
   if (engine.kind === 'whisper') return isLocalWhisperModel(engine.model);
   if (engine.kind === 'provider') {
-    return typeof engine.providerId === 'string' && engine.providerId.length > 0 && engine.providerId.length <= 128;
+    const modelOk = engine.model === undefined
+      || (typeof engine.model === 'string' && engine.model.trim().length > 0 && engine.model.length <= 200);
+    return typeof engine.providerId === 'string' && engine.providerId.length > 0 && engine.providerId.length <= 128
+      && modelOk;
   }
   return false;
 }
@@ -72,7 +75,7 @@ export async function transcribeSessionAudio(
   }
 
   const resolution = await resolveTranscriptionProvider({
-    getSelectedId: () => engine.providerId,
+    getChain: () => [{ provider: engine.providerId, ...(engine.model ? { model: engine.model } : {}) }],
     getLanguage: deps.getLanguage,
     store: deps.store,
     secrets: deps.secrets,
@@ -99,7 +102,7 @@ export async function transcribeSessionAudio(
     throw new Error(`${provider.name}: ${message}`);
   }
   return {
-    engine: provider.name,
+    engine: `${provider.name} (${provider.model})`,
     segments: segments.map((segment) => ({ text: segment.text, startSec: segment.start })),
   };
 }

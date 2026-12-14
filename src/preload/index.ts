@@ -1081,8 +1081,8 @@ const markuprxApi = {
       ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_HAS, name),
     deleteSecret: (name: string): Promise<boolean> =>
       ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_SECRET_DELETE, name),
-    testConnection: (kind: ProviderKind, provider: unknown): Promise<ProviderConnectionTestResult> =>
-      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_TEST, kind, provider),
+    testConnection: (kind: ProviderKind, provider: unknown, modelId?: string): Promise<ProviderConnectionTestResult> =>
+      ipcRenderer.invoke(IPC_CHANNELS.PROVIDERS_TEST, kind, provider, modelId),
   },
 
   whisper: {

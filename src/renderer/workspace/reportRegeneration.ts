@@ -40,8 +40,8 @@ export function reportProviderOptions(
 }
 
 /** The provider ref a profile names: a built-in id or a providers.json entry. */
-export function profileProviderRef(profile: Pick<ReportProfileConfig, 'reportProvider'>): AnalysisProvider | null {
-  const provider = profile.reportProvider;
+export function profileProviderRef(profile: Pick<ReportProfileConfig, 'model'>): AnalysisProvider | null {
+  const provider = profile.model?.provider;
   if (!provider) return null;
   if ((ANALYSIS_PROVIDERS as readonly string[]).includes(provider) && isAnalysisProvider(provider)) {
     return provider;
@@ -51,12 +51,13 @@ export function profileProviderRef(profile: Pick<ReportProfileConfig, 'reportPro
 
 /** Provider and model to select when a profile is chosen. */
 export function selectionForProfile(
-  profile: Pick<ReportProfileConfig, 'reportProvider' | 'model'>,
+  profile: Pick<ReportProfileConfig, 'model'>,
   options: readonly ReportProviderOption[],
   current: { provider: AnalysisProvider; model: string },
 ): { provider: AnalysisProvider; model: string } {
   const ref = profileProviderRef(profile);
   const provider = ref && options.some((option) => option.value === ref) ? ref : current.provider;
-  const model = profile.model ?? (provider === current.provider ? current.model : '');
+  const model = (ref && provider === ref ? profile.model?.model : undefined)
+    ?? (provider === current.provider ? current.model : '');
   return { provider, model };
 }
