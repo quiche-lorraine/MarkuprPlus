@@ -338,6 +338,7 @@ without a restart. Changes made in the app are written back to the same file.
 - A profile's `reportProvider` is either an `id` from `reportProviders` or a built-in
   provider such as `claude-cli`, `codex-cli`, `ollama` or `anthropic-api`.
   `format` is `markdown` (default) or `json`; `language` defaults to `en`.
+  See [Report Profiles](#report-profiles).
 
 **API keys are never written in this file.** `apiKey` only says where the key is:
 
@@ -402,6 +403,41 @@ The app asks for a structured JSON answer and retries once without that option w
 provider refuses it (HTTP 400 or 422). The request times out after 3 minutes. When the
 provider fails, or when the selected provider is no longer in the file, the report is
 built with Local Rules and the session shows why.
+
+### Report Profiles
+
+A report profile holds what the model is told and how the report is written:
+
+| Field | Meaning |
+|---|---|
+| `prompt` | The rules given to the model. Without it, the profile uses the rules of the default profile. |
+| `reportProvider`, `model` | Picked when the profile is chosen to write a report again. Without them, the provider chosen at that moment is used. |
+| `format` | `markdown`, or `json` to also write `feedback-report.json` with the structured analysis. |
+| `language` | The language of the report, such as `fr`. The user's quotes stay in the language they spoke. |
+
+The app always has a **Default** profile. Its rules are the ones the app has always
+used, and it writes the report of every new session (with the provider chosen in
+Report Generation). To change it, add a profile with the id `default`; remove that
+entry, or click **Reset** in the app, to get the built-in one back:
+
+```json
+{ "id": "default", "name": "Default", "language": "fr", "format": "json" }
+```
+
+Whatever the rules say, the app asks the model for its JSON result format (the
+categories, priorities and screenshot indexes the report is built from), so a
+profile can change the content of the report but not break it.
+
+`feedback-report.json` holds the profile, language, provider and model, and the
+`analysis` returned by the model (summary, items, themes, positive notes). With
+Local Rules there is no structured analysis: `analysis` is `null` and a note points
+to `feedback-report.md`. Writing a report again with a markdown profile removes a
+`feedback-report.json` left by an earlier run.
+
+**Settings > Providers > Report Profiles** lists the profiles, Default first. From
+there you can add, edit and remove a profile, and reset the default one. A new
+profile starts with the rules of the default profile; left unchanged, they are not
+copied to the file, so the profile keeps following the default one.
 
 ## Reset to Defaults
 

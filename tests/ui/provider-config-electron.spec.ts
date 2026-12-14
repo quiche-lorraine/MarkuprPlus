@@ -161,3 +161,68 @@ test('adds, tests, edits and removes a report provider from the Providers tab', 
     await new Promise<void>((done) => server.close(() => done()));
   }
 });
+
+test('adds, edits and removes report profiles, and resets the default one', async () => {
+  const harness = await createElectronHarnessEnvironment();
+  const application = await electron.launch({ args: [root], env: harness.env });
+  try {
+    const page = await showProvidersTab(application);
+    const filePath = resolve(harness.userDataDir, 'providers.json');
+    const profilesInFile = async () => {
+      try {
+        return JSON.parse(await readFile(filePath, 'utf8')).profiles ?? [];
+      } catch {
+        return [];
+      }
+    };
+
+    const defaultRow = page.getByRole('group', { name: 'Default report profile' });
+    await expect(defaultRow).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reset the default profile' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add report profile' }).click();
+    const form = page.getByRole('form', { name: 'New report profile' });
+    await form.getByLabel('Language').fill('');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(form.getByRole('alert')).toHaveText('Give the profile a name.');
+
+    await form.getByLabel('Name').fill('Playtest FR');
+    await form.getByLabel('Language').fill('fr');
+    await form.getByLabel('Format').selectOption('json');
+    await form.getByLabel('Instructions').fill('Group the items by game screen.');
+    await form.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('group', { name: 'Playtest FR report profile' })).toBeVisible();
+    expect(await profilesInFile()).toEqual([{
+      id: 'playtest-fr', name: 'Playtest FR', prompt: 'Group the items by game screen.', format: 'json', language: 'fr',
+    }]);
+
+    await page.getByRole('group', { name: 'Playtest FR report profile' }).getByRole('button', { name: 'Edit' }).click();
+    const edit = page.getByRole('form', { name: 'Edit report profile Playtest FR' });
+    await edit.getByLabel('Model').fill('test-model');
+    await edit.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('group', { name: 'Playtest FR report profile' })).toContainText('test-model');
+    expect((await profilesInFile())[0]).toMatchObject({ id: 'playtest-fr', model: 'test-model', language: 'fr' });
+
+    await defaultRow.getByRole('button', { name: 'Edit' }).click();
+    const editDefault = page.getByRole('form', { name: 'Edit report profile Default' });
+    await editDefault.getByLabel('Language').fill('fr');
+    await editDefault.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: 'Reset the default profile' })).toBeVisible();
+    const withDefault = await profilesInFile();
+    expect(withDefault.find((profile: { id: string }) => profile.id === 'default')).toMatchObject({ language: 'fr' });
+    expect(withDefault.find((profile: { id: string }) => profile.id === 'default')).not.toHaveProperty('prompt');
+
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Reset the default profile' }).click();
+    await expect(page.getByRole('button', { name: 'Reset the default profile' })).toHaveCount(0);
+    expect((await profilesInFile()).map((profile: { id: string }) => profile.id)).toEqual(['playtest-fr']);
+
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.getByRole('button', { name: 'Remove Playtest FR' }).click();
+    await expect(page.getByRole('group', { name: 'Playtest FR report profile' })).toHaveCount(0);
+    expect(await profilesInFile()).toEqual([]);
+  } finally {
+    await application.close();
+    await harness.cleanup();
+  }
+});

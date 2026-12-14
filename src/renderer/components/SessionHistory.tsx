@@ -848,31 +848,45 @@ export function SessionHistory({ isOpen, onClose, onOpenSession }: SessionHistor
     setDeleteConfirm({ isOpen: true, sessionIds });
   }, [filteredSessions]);
 
+  // Focus moves once the confirmation dialog has left the page: restoring it
+  // from the click handler could run before React commits, while the dialog's
+  // button still held focus, and the focus was then lost with the dialog.
+  const pendingDeleteFocusRef = useRef<{
+    plan: { origin: HTMLElement | null; preferredIndex: number } | null;
+    deletedAny: boolean;
+  } | null>(null);
+
   const focusAfterDeleteDialog = useCallback((deletedAny: boolean) => {
-    const plan = deleteFocusPlanRef.current;
+    pendingDeleteFocusRef.current = { plan: deleteFocusPlanRef.current, deletedAny };
     deleteFocusPlanRef.current = null;
-    requestAnimationFrame(() => {
-      const currentFocus = document.activeElement;
-      if (
-        currentFocus instanceof HTMLElement
-        && currentFocus !== document.body
-        && currentFocus.isConnected
-      ) {
-        return;
-      }
-      if (!deletedAny && plan?.origin?.isConnected) {
-        plan.origin.focus();
-        return;
-      }
-      const rows = Array.from(
-        listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]') ?? [],
-      );
-      const nearest = rows.length > 0
-        ? rows[Math.min(plan?.preferredIndex ?? 0, rows.length - 1)]
-        : null;
-      (nearest ?? searchInputRef.current)?.focus();
-    });
   }, []);
+
+  useEffect(() => {
+    if (deleteConfirm.isOpen) return;
+    const pending = pendingDeleteFocusRef.current;
+    if (!pending) return;
+    pendingDeleteFocusRef.current = null;
+    const { plan, deletedAny } = pending;
+    const currentFocus = document.activeElement;
+    if (
+      currentFocus instanceof HTMLElement
+      && currentFocus !== document.body
+      && currentFocus.isConnected
+    ) {
+      return;
+    }
+    if (!deletedAny && plan?.origin?.isConnected) {
+      plan.origin.focus();
+      return;
+    }
+    const rows = Array.from(
+      listRef.current?.querySelectorAll<HTMLElement>('[role="listitem"]') ?? [],
+    );
+    const nearest = rows.length > 0
+      ? rows[Math.min(plan?.preferredIndex ?? 0, rows.length - 1)]
+      : null;
+    (nearest ?? searchInputRef.current)?.focus();
+  }, [deleteConfirm.isOpen, sessions]);
 
   const handleCancelDelete = useCallback(() => {
     setDeleteConfirm({ isOpen: false, sessionIds: [] });

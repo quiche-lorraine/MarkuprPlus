@@ -79,7 +79,7 @@ test('writes the report of a saved session again with a profile, after confirmin
     }],
     profiles: [{
       id: 'playtest-fr', name: 'Playtest FR', reportProvider: 'report-server',
-      prompt: 'Group the items by game screen.', language: 'fr',
+      prompt: 'Group the items by game screen.', language: 'fr', format: 'json',
     }],
   }), 'utf8');
 
@@ -114,6 +114,9 @@ test('writes the report of a saved session again with a profile, after confirmin
     expect(requests.every((entry) => entry.url === '/v1/chat/completions')).toBe(true);
     expect(requests[0].system).toContain('in French (fr)');
     expect(requests[0].system).toContain('Group the items by game screen.');
+    // The profile's instructions replace the built-in rules; the result format is still asked for.
+    expect(requests[0].system).toContain('## Output');
+    expect(requests[0].system).not.toContain("Preserve the user's voice.");
 
     const report = await readFile(join(sessionDir, 'feedback-report.md'), 'utf8');
     expect(report).toContain('Le total du panier est faux');
@@ -123,6 +126,11 @@ test('writes the report of a saved session again with a profile, after confirmin
       reportRun?: { provider: string; model: string | null; profile: string | null };
       reviewFeedbackItems: Array<{ transcription: string }>;
     };
+    const jsonReport = JSON.parse(await readFile(join(sessionDir, 'feedback-report.json'), 'utf8')) as {
+      profile: string; language: string; provider: string; analysis: unknown;
+    };
+    expect(jsonReport).toMatchObject({ profile: 'Playtest FR', language: 'fr', provider: 'Report Server' });
+    expect(jsonReport.analysis).not.toBeNull();
     expect(metadata.reportRun).toMatchObject({ provider: 'Report Server', model: 'report-model', profile: 'Playtest FR' });
     expect(metadata.reviewedAt).toBe('2026-12-01T10:00:00.000Z');
     expect(metadata.reviewFeedbackItems.map((item) => item.transcription))
