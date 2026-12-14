@@ -135,9 +135,12 @@ describe('public packaging identity', () => {
   });
 
   it('adds a current MarkuprPlus release section without rewriting release history', () => {
-    expect(read('CHANGELOG.md')).toMatch(
-      /^# Changelog\n\nAll notable changes to QA Assistant will be documented in this file\./,
-    );
+    // release-please inserts each release right under the title, so only the
+    // title is guaranteed to stay first.
+    const ownChangelog = read('CHANGELOG.md');
+    expect(ownChangelog).toMatch(/^# Changelog\n/);
+    expect(ownChangelog).toContain('All notable changes to QA Assistant will be documented in this file.');
+    expect(ownChangelog).toContain('[UPSTREAM_CHANGELOG.md](UPSTREAM_CHANGELOG.md)');
     const changelog = read('UPSTREAM_CHANGELOG.md');
 
     expect(changelog).toMatch(/^# MarkuprPlus changelog \(upstream\)\n/);
