@@ -41,7 +41,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.2.0-f59e0b?style=flat-square" alt="Version 3.2.0">
+  <img src="https://img.shields.io/badge/version-3.2.0-f59e0b?style=flat-square" alt="Version 3.2.0"> <!-- x-release-please-version -->
   <img src="https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-lightgrey?style=flat-square" alt="Desktop app for Windows and macOS">
   <a href="#cli"><img src="https://img.shields.io/badge/CLI-markuprplus-blue?style=flat-square" alt="MarkuprPlus CLI"></a>
   <a href="#mcp-server"><img src="https://img.shields.io/badge/MCP-server-blue?style=flat-square" alt="MCP server for AI agents"></a>

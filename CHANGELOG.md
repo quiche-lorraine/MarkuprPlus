@@ -5,7 +5,7 @@ All notable changes to MarkuprPlus will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased — MarkuprPlus
+## Upstream changes after 3.2.0 (shipped in the first release of this fork)
 
 - Rebranded the public desktop experience and documentation as MarkuprPlus.
 - Published the CLI and MCP server as `markuprplus`, with `markuprplus` and `markuprplus-mcp` binaries.

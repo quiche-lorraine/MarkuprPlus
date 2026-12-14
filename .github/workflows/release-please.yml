@@ -1,0 +1,54 @@
+# =============================================================================
+# release-please
+# =============================================================================
+# On every push to main, release-please keeps a release pull request up to
+# date (version in package.json, README.md and CLAUDE.md, CHANGELOG.md) from
+# the Conventional Commits merged since the last release. Merging that pull
+# request creates the v* tag and the GitHub Release; this workflow then calls
+# release.yml, which builds the Windows, Linux and CLI/MCP packages and
+# attaches them to the release.
+# =============================================================================
+
+name: release-please
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # The default token creates the tag without starting `push: tags`
+  # workflows, so the build is called from here.
+  release:
+    name: Build and Attach Packages
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
+    secrets: inherit

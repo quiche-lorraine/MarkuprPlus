@@ -11,7 +11,7 @@ MarkuprPlus also ships as:
 - **MCP server** (`markuprplus-mcp`) -- standalone Model Context Protocol server for AI coding agents (capture screenshots, analyze video, start/stop recordings); macOS capture only, kept as-is
 - **GitHub Action** (`markuprx-action/`, upstream `eddiesanjuan/markuprx-action@v1`) -- CI/CD visual feedback on PRs; installs the upstream npm package
 
-**Version:** 3.2.0
+**Version:** 3.2.0 <!-- x-release-please-version -->
 **License:** MIT (Open Source)
 
 ## Tech Stack
