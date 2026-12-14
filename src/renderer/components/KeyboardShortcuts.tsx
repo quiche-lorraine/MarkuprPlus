@@ -675,8 +675,6 @@ export function KeyboardShortcuts({
     <PortraitSurface
       title="Keyboard Shortcuts"
       titleId="shortcuts-title"
-      backLabel={`Back to ${PUBLIC_BRAND_NAME}`}
-      onBack={onClose}
       subtitle="Select a customizable shortcut to rebind it"
       contentLabel="Keyboard shortcuts list"
     >

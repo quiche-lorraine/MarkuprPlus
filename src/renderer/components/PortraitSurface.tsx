@@ -4,8 +4,9 @@ import '../styles/portrait-surface.css';
 export interface PortraitSurfaceProps {
   title: string;
   titleId: string;
-  backLabel: string;
-  onBack: () => void;
+  /** Shown only when the surface can be left with a back button. */
+  backLabel?: string;
+  onBack?: () => void;
   subtitle?: React.ReactNode;
   headerActions?: React.ReactNode;
   navigation?: React.ReactNode;
@@ -40,28 +41,30 @@ export function PortraitSurface({
       aria-labelledby={titleId}
     >
       <header className="ff-portrait-surface__header">
-        <button
-          type="button"
-          className="ff-portrait-surface__back"
-          onClick={onBack}
-          aria-label={backLabel}
-        >
-          <svg
-            aria-hidden="true"
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
+        {onBack && (
+          <button
+            type="button"
+            className="ff-portrait-surface__back"
+            onClick={onBack}
+            aria-label={backLabel}
           >
-            <path
-              d="m12.5 4.5-5 5.5 5 5.5"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+            >
+              <path
+                d="m12.5 4.5-5 5.5 5 5.5"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        )}
         <div className="ff-portrait-surface__heading">
           <h1 id={titleId} ref={headingRef} tabIndex={-1}>{title}</h1>
           {subtitle && <div className="ff-portrait-surface__subtitle">{subtitle}</div>}

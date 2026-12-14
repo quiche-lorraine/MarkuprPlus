@@ -137,8 +137,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
     <PortraitSurface
       title="Settings"
       titleId="markuprx-settings-title"
-      backLabel={`Back to ${PUBLIC_BRAND_NAME}`}
-      onBack={onClose}
       subtitle={
         <span
           aria-live="polite"
