@@ -52,6 +52,11 @@ export function connectServiceSelection(settings: SettingsManager, configStore: 
 }
 
 /** The provider configuration file of this app, in the user data directory. */
+/** The store if the app has already loaded it, without creating it. */
+export function peekProviderConfigStore(): ProviderConfigStore | null {
+  return store;
+}
+
 export function getProviderConfigStore(): ProviderConfigStore {
   if (!store) {
     const settings = getSettingsManager();

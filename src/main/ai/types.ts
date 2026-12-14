@@ -264,6 +264,15 @@ export interface AIPipelineOutput {
   providerLabel?: string;
   /** Error info if AI failed and fell back to free tier. */
   fallbackReason?: string;
+  /** Models of the report service that failed before the one that wrote the report. */
+  failedAttempts?: AIPipelineFailedAttempt[];
+}
+
+export interface AIPipelineFailedAttempt {
+  provider: AnalysisProvider;
+  model: string | null;
+  label: string;
+  reason: string;
 }
 
 // =============================================================================

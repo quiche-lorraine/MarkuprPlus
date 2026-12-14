@@ -7,6 +7,7 @@ import type {
   AppSettings,
 } from '../../../src/shared/types';
 import type { AIAnalysisResult } from '../../../src/main/ai/types';
+import type { ModelRefConfig } from '../../../src/shared/providerConfig';
 import {
   processSession,
   type PipelineDependencies,
@@ -98,9 +99,13 @@ function adapter(
   };
 }
 
-function dependencies(adapters: AnalysisProviderAdapter[]): PipelineDependencies {
+function dependencies(
+  adapters: AnalysisProviderAdapter[],
+  chain: ModelRefConfig[] = [],
+): PipelineDependencies {
   return {
     createProviderRegistry: () => new AnalysisProviderRegistry(adapters),
+    getReportChain: () => chain,
   };
 }
 
@@ -261,5 +266,116 @@ describe('AIPipelineManager provider routing', () => {
       fallbackReason: 'Unsupported analysis provider: codex-cli',
     });
     expect(result.document.content).toContain('AI analysis unavailable; Local Rules used');
+  });
+});
+
+describe('AIPipelineManager report service fallbacks', () => {
+  const failing = (id: AnalysisProviderAdapter['id'], name: string, message: string) =>
+    adapter(id, name, 'cli', async () => { throw new Error(message); });
+
+  it('tries the next model of the report service when the primary fails', async () => {
+    const claude = failing('claude-cli', 'Claude Code CLI', 'usage limit reached');
+    const router = adapter(
+      'report:openrouter',
+      'OpenRouter',
+      'cloud',
+      async () => analysis('OpenRouter wrote the report.'),
+    );
+
+    const result = await processSession(sessionFixture, {
+      settingsManager: settings('claude-cli', { 'claude-cli': 'sonnet' }),
+      dependencies: dependencies([claude, router], [
+        { provider: 'claude-cli', model: 'sonnet' },
+        { provider: 'openrouter', model: 'anthropic/claude-sonnet' },
+      ]),
+    });
+
+    expect(claude.analyze).toHaveBeenCalledWith(sessionFixture, 'sonnet');
+    expect(router.analyze).toHaveBeenCalledWith(sessionFixture, 'anthropic/claude-sonnet');
+    expect(result.document.content).toContain('OpenRouter wrote the report.');
+    expect(result.pipelineOutput).toMatchObject({
+      aiEnhanced: true,
+      requestedProvider: 'claude-cli',
+      requestedModel: 'sonnet',
+      actualProvider: 'report:openrouter',
+      actualModel: 'anthropic/claude-sonnet',
+      providerLabel: 'OpenRouter',
+      failedAttempts: [
+        { provider: 'claude-cli', model: 'sonnet', label: 'Claude Code CLI', reason: 'usage limit reached' },
+      ],
+    });
+    expect(result.pipelineOutput.fallbackReason).toBeUndefined();
+  });
+
+  it('uses Local Rules with every reason when all the models fail', async () => {
+    const claude = failing('claude-cli', 'Claude Code CLI', 'usage limit reached');
+    const ollama = failing('ollama', 'Ollama', 'not running');
+
+    const result = await processSession(sessionFixture, {
+      settingsManager: settings('claude-cli'),
+      dependencies: dependencies([claude, ollama], [
+        { provider: 'claude-cli' },
+        { provider: 'ollama', model: 'qwen2.5:7b' },
+      ]),
+    });
+
+    expect(ollama.analyze).toHaveBeenCalledWith(sessionFixture, 'qwen2.5:7b');
+    expect(result.pipelineOutput).toMatchObject({
+      aiEnhanced: false,
+      requestedProvider: 'claude-cli',
+      actualProvider: 'rules',
+      fallbackReason: 'Claude Code CLI: usage limit reached Ollama: not running',
+    });
+    expect(result.pipelineOutput.failedAttempts).toHaveLength(2);
+    expect(result.document.content).toContain('AI analysis unavailable; Local Rules used');
+  });
+
+  it('stops at Local Rules in the chain', async () => {
+    const claude = failing('claude-cli', 'Claude Code CLI', 'usage limit reached');
+    const ollama = adapter('ollama', 'Ollama', 'local', async () => analysis('must not run'));
+
+    const result = await processSession(sessionFixture, {
+      settingsManager: settings('claude-cli'),
+      dependencies: dependencies([claude, ollama], [
+        { provider: 'claude-cli' },
+        { provider: 'rules' },
+        { provider: 'ollama' },
+      ]),
+    });
+
+    expect(ollama.analyze).not.toHaveBeenCalled();
+    expect(result.pipelineOutput).toMatchObject({ aiEnhanced: false, actualProvider: 'rules' });
+  });
+
+  it('tries only the chosen model when a report is written again', async () => {
+    const claude = failing('claude-cli', 'Claude Code CLI', 'usage limit reached');
+    const ollama = adapter('ollama', 'Ollama', 'local', async () => analysis('must not run'));
+
+    const result = await processSession(sessionFixture, {
+      settingsManager: settings('ollama'),
+      selection: { provider: 'claude-cli', modelId: 'opus' },
+      dependencies: dependencies([claude, ollama], [{ provider: 'ollama' }]),
+    });
+
+    expect(claude.analyze).toHaveBeenCalledWith(sessionFixture, 'opus');
+    expect(ollama.analyze).not.toHaveBeenCalled();
+    expect(result.pipelineOutput).toMatchObject({
+      aiEnhanced: false,
+      requestedProvider: 'claude-cli',
+      fallbackReason: 'usage limit reached',
+    });
+  });
+
+  it('ignores a chain that does not start with the selected provider', async () => {
+    const codex = adapter('codex-cli', 'Codex CLI', 'cli', async () => analysis('Codex report.'));
+    const ollama = adapter('ollama', 'Ollama', 'local', async () => analysis('must not run'));
+
+    const result = await processSession(sessionFixture, {
+      settingsManager: settings('codex-cli'),
+      dependencies: dependencies([codex, ollama], [{ provider: 'ollama' }]),
+    });
+
+    expect(ollama.analyze).not.toHaveBeenCalled();
+    expect(result.pipelineOutput.actualProvider).toBe('codex-cli');
   });
 });
