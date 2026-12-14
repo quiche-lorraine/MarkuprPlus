@@ -5,7 +5,6 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import type { SessionReportContent } from '../../shared/types';
 import {
   normalizeSessionStatus,
@@ -15,6 +14,7 @@ import {
   type SessionStatus,
 } from '../../shared/sessionStatus';
 import { localPathToFileUrl } from './fileUrl';
+import { Icon } from './icons';
 import { SessionEditor } from './SessionEditor';
 import { RetranscribeSection } from './RetranscribeSection';
 import { RegenerateReportSection } from './RegenerateReportSection';
@@ -27,6 +27,17 @@ import {
   type WorkspaceSessionSummary,
 } from './sessionList';
 import './workspace.css';
+
+function countOf(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+function formatSessionDate(startTime: number): string {
+  return new Date(startTime).toLocaleString(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -215,29 +226,33 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     <div className="ws-sessions">
       <aside className="ws-sidebar" aria-label="Sessions">
         <header className="ws-sidebar__header">
-          <div>
-            <p className="ws-eyebrow">{PUBLIC_BRAND_NAME}</p>
-            <h1 className="ws-sidebar__title">Sessions</h1>
-          </div>
+          <h1 className="ws-sidebar__title">
+            Sessions
+            {listState === 'ready' && <span className="ws-count">{sessions.length}</span>}
+          </h1>
           <button
             type="button"
-            className="ws-btn ws-btn--quiet"
+            className="ws-btn ws-btn--icon ws-btn--quiet"
             onClick={() => { void refreshSessions(); }}
+            aria-label="Refresh"
             title="Refresh"
           >
-            Refresh
+            <Icon name="refresh" />
           </button>
         </header>
-        <input
-          className="ws-search"
-          type="search"
-          placeholder="Search sessions"
-          aria-label="Search sessions"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <label className="ws-field">
+          <Icon name="search" />
+          <input
+            className="ws-field__input"
+            type="search"
+            placeholder="Search sessions"
+            aria-label="Search sessions"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
         <select
-          className="ws-search ws-status-filter"
+          className="ws-select ws-status-filter"
           aria-label="Filter by status"
           value={statusFilter}
           onChange={(event) => {
@@ -256,9 +271,10 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
           {listState === 'loading' && <p className="ws-muted ws-pad">Loading sessions…</p>}
           {listState === 'error' && <p className="ws-error ws-pad">Unable to load sessions.</p>}
           {listState === 'ready' && visibleSessions.length === 0 && (
-            <p className="ws-muted ws-pad">
-              {sessions.length === 0 ? 'No sessions yet. Record one from the small window.' : 'No session matches these filters.'}
-            </p>
+            <div className="ws-placeholder">
+              <Icon name="empty" size={28} />
+              <p>{sessions.length === 0 ? 'No sessions yet. Record one from the small window.' : 'No session matches these filters.'}</p>
+            </div>
           )}
           {visibleSessions.map((session) => (
             <div key={session.id} className="ws-list__entry">
@@ -282,10 +298,16 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                   </span>
                 </span>
                 <span className="ws-list__meta">
-                  {new Date(session.startTime).toLocaleString()} · {formatSessionDuration(session.startTime, session.endTime)}
+                  <span className="ws-meta"><Icon name="calendar" size={13} />{formatSessionDate(session.startTime)}</span>
+                  <span className="ws-meta"><Icon name="clock" size={13} />{formatSessionDuration(session.startTime, session.endTime)}</span>
                 </span>
                 <span className="ws-list__meta">
-                  {session.itemCount} items · {session.screenshotCount} screenshots
+                  <span className="ws-meta" title={countOf(session.itemCount, 'item')}>
+                    <Icon name="items" size={13} />{countOf(session.itemCount, 'item')}
+                  </span>
+                  <span className="ws-meta" title={countOf(session.screenshotCount, 'screenshot')}>
+                    <Icon name="image" size={13} />{countOf(session.screenshotCount, 'screenshot')}
+                  </span>
                 </span>
               </button>
             </div>
@@ -300,10 +322,12 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
               disabled={exporting}
               onClick={() => { void exportForAgent([...checkedIds]); }}
             >
-              Export for Agent
+              <Icon name="agent" />
+              <span>Export for Agent</span>
             </button>
             <button type="button" className="ws-btn ws-btn--quiet" onClick={() => setCheckedIds(new Set())}>
-              Clear
+              <Icon name="close" />
+              <span>Clear</span>
             </button>
           </footer>
         )}
@@ -312,7 +336,10 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
       <main className="ws-main">
         {!selected && listState === 'ready' && (
           <div className="ws-empty">
-            <p className="ws-muted">Select a session to see its report.</p>
+            <div className="ws-placeholder">
+              <Icon name="report" size={32} />
+              <p>Select a session to see its report.</p>
+            </div>
           </div>
         )}
 
@@ -329,17 +356,19 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
         {selected && !(editing && editableReport) && (
           <>
             <header className="ws-main__header">
-              <div>
-                <h2 className="ws-main__title">{selected.sourceName}</h2>
-                <p className="ws-muted">
-                  {new Date(selected.startTime).toLocaleString()} · {formatSessionDuration(selected.startTime, selected.endTime)}
-                  {' · '}{selected.itemCount} items · {selected.screenshotCount} screenshots
+              <div className="ws-main__heading">
+                <h2 className="ws-main__title" title={selected.sourceName}>{selected.sourceName}</h2>
+                <p className="ws-main__meta">
+                  <span className="ws-meta"><Icon name="calendar" size={14} />{formatSessionDate(selected.startTime)}</span>
+                  <span className="ws-meta"><Icon name="clock" size={14} />{formatSessionDuration(selected.startTime, selected.endTime)}</span>
+                  <span className="ws-meta"><Icon name="items" size={14} />{countOf(selected.itemCount, 'item')}</span>
+                  <span className="ws-meta"><Icon name="image" size={14} />{countOf(selected.screenshotCount, 'screenshot')}</span>
                 </p>
               </div>
               <div className="ws-actions">
-                {notice && <span className="ws-notice" role="status">{notice}</span>}
+                {notice && <span className="ws-toast" role="status">{notice}</span>}
                 <select
-                  className="ws-btn ws-status-select"
+                  className={`ws-select ws-status-select ws-status-select--${normalizeSessionStatus(selected.status)}`}
                   aria-label="Session status"
                   value={normalizeSessionStatus(selected.status)}
                   onChange={(event) => {
@@ -360,10 +389,13 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                     ? 'This session was saved before editing was available.'
                     : 'Edit the feedback items of this session'}
                 >
-                  Edit
+                  <Icon name="edit" />
+                  <span>Edit</span>
                 </button>
+                <span className="ws-actions__divider" aria-hidden="true" />
                 <button type="button" className="ws-btn" onClick={() => { void copyReportPath(); }} disabled={!report}>
-                  Copy Report Path
+                  <Icon name="copy" />
+                  <span>Copy Report Path</span>
                 </button>
                 <button
                   type="button"
@@ -372,10 +404,12 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                   onClick={() => { void exportForAgent([selected.id]); }}
                   title="Write this session in one Markdown file for an AI agent and copy its path"
                 >
-                  Export for Agent
+                  <Icon name="agent" />
+                  <span>Export for Agent</span>
                 </button>
                 <button type="button" className="ws-btn" onClick={() => { void openFolder(); }}>
-                  Open Folder
+                  <Icon name="folder" />
+                  <span>Open Folder</span>
                 </button>
               </div>
             </header>
@@ -389,7 +423,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                 <RegenerateReportSection sessionId={selected.id} report={report} onDone={handleSaved} />
                 {report.screenshots.length > 0 && (
                   <section className="ws-section" aria-label="Screenshots">
-                    <h3 className="ws-section__title">Screenshots</h3>
+                    <h3 className="ws-section__title"><Icon name="image" />Screenshots</h3>
                     <div className="ws-shots">
                       {report.screenshots.map((shot) => (
                         <img key={shot} className="ws-shots__img" src={localPathToFileUrl(shot)} alt="" loading="lazy" />
@@ -397,8 +431,8 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                     </div>
                   </section>
                 )}
-                <section className="ws-section" aria-label="Report">
-                  <h3 className="ws-section__title">Report</h3>
+                <section className="ws-section" aria-label="Report file">
+                  <h3 className="ws-section__title"><Icon name="report" />Report File</h3>
                   {report.markdown === null
                     ? <p className="ws-muted">This session has no report file.</p>
                     : <pre className="ws-report">{report.markdown}</pre>}

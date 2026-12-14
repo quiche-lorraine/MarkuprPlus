@@ -16,7 +16,6 @@ import type {
 } from '../../../shared/types';
 import { DEFAULT_SETTINGS, DEFAULT_HOTKEY_CONFIG } from '../../../shared/types';
 import type { ApiKeyState } from '../primitives';
-import type { SettingsTab } from './tabConfig';
 import { getAnalysisProviderViewState } from './analysisProviderViewState';
 
 // ============================================================================
@@ -53,9 +52,8 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutMes
 // Hook
 // ============================================================================
 
-export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTab: SettingsTab = 'general') {
+export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   // State
-  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
   const [openAiApiKey, setOpenAiApiKey] = useState<ApiKeyState>({
@@ -149,7 +147,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTa
         const loadedSettings = { ...DEFAULT_SETTINGS, ...allSettings };
         setSettings(loadedSettings);
 
-        const [devices, providerStatuses, { hasOpenAiKey, hasAnthropicKey }] = await Promise.all([
+        const [devices, , { hasOpenAiKey, hasAnthropicKey }] = await Promise.all([
           window.markuprx.audio.getDevices(),
           refreshAnalysisProviders(false),
           getApiKeyPresence(),
@@ -161,14 +159,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTa
         if (hasAnthropicKey) {
           setAnthropicApiKey((prev) => ({ ...prev, value: MASKED_API_KEY_PLACEHOLDER, valid: true }));
         }
-        if (!getAnalysisProviderViewState(
-          loadedSettings.analysisProvider,
-          providerStatuses,
-          loadedSettings.analysisModelsByProvider,
-        ).ready && initialTab === 'general') {
-          setActiveTab('advanced');
-        }
-
         try {
           const ver = await window.markuprx.version();
           setAppVersion(ver);
@@ -181,7 +171,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTa
     };
 
     loadSettings();
-  }, [isOpen, initialTab, getApiKeyPresence, refreshAnalysisProviders]);
+  }, [isOpen, getApiKeyPresence, refreshAnalysisProviders]);
 
   // ---------------------------------------------------------------------------
   // Setting change handlers
@@ -634,8 +624,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void, initialTa
 
   return {
     // State
-    activeTab,
-    setActiveTab,
     settings,
     audioDevices,
     openAiApiKey,

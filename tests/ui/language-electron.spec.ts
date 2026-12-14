@@ -27,7 +27,7 @@ async function showSettings(application: ElectronApplication): Promise<Page> {
   await workspace.getByRole('navigation', { name: /Workspace|工作區/ })
     .getByRole('button', { name: /^(Settings|設定)$/ })
     .click();
-  await workspace.locator('#markuprx-settings-tab-general').click();
+  await workspace.locator('#markuprx-settings-general').scrollIntoViewIfNeeded();
   return workspace;
 }
 
@@ -36,7 +36,7 @@ test('defaults to English and switches languages without reloading or changing u
   const application = await electron.launch({ args: [root], env: harness.env });
   try {
     const page = await showSettings(application);
-    await expect(page.getByRole('tab', { name: 'General', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     const language = page.getByRole('combobox', { name: /Interface language|介面語言/ });
     await expect(language).toHaveValue('en');
@@ -52,7 +52,7 @@ test('defaults to English and switches languages without reloading or changing u
     });
     await language.selectOption('zh-TW');
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-TW');
-    await expect(page.getByRole('tab', { name: '一般', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '一般', exact: true })).toBeVisible();
     await expect(page.locator('#translated-copy')).toHaveText('設定');
     await expect(page.locator('#translated-copy')).toHaveAttribute('title', '開啟設定');
     await expect(page.locator('#language-fixture textarea')).toHaveValue('Settings');
@@ -74,7 +74,7 @@ test('defaults to English and switches languages without reloading or changing u
     await expect(page.locator('#new-label')).toHaveText('開啟設定');
     await language.selectOption('en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expect(page.getByRole('tab', { name: 'General', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
     await expect(page.locator('#translated-copy')).toHaveText('Recording ActiveOpen Settings');
     await expect(page.locator('#translated-copy')).toHaveAttribute('title', 'Stop Session');
     await expect(page.locator('#language-fixture textarea')).toHaveAttribute('placeholder', 'Open Settings');

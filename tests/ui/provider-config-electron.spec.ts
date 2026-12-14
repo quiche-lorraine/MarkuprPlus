@@ -88,7 +88,7 @@ async function showProvidersTab(application: ElectronApplication): Promise<Page>
   const workspace = await opened;
   await workspace.waitForLoadState('domcontentloaded');
   await workspace.getByRole('navigation', { name: 'Workspace' }).getByRole('button', { name: 'Settings', exact: true }).click();
-  await workspace.locator('#markuprx-settings-tab-providers').click();
+  await workspace.locator('#markuprx-settings-providers').scrollIntoViewIfNeeded();
   return workspace;
 }
 

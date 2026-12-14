@@ -18,6 +18,7 @@ import {
   selectionForProfile,
   type ReportProviderOption,
 } from './reportRegeneration';
+import { Icon } from './icons';
 
 export interface RegenerateReportSectionProps {
   sessionId: string;
@@ -121,8 +122,8 @@ export function RegenerateReportSection({
     : '';
 
   return (
-    <section className="ws-section" aria-label="Report">
-      <h3 className="ws-section__title">Report</h3>
+    <section className="ws-section ws-card" aria-label="Report">
+      <h3 className="ws-section__title"><Icon name="report" />Report</h3>
       {last && (
         <p className="ws-muted ws-regenerate__last">
           Last report written with {last.provider}{lastDetails ? ` (${lastDetails})` : ''} on{' '}
@@ -136,7 +137,7 @@ export function RegenerateReportSection({
       ) : (
         <div className="ws-retranscribe ws-regenerate">
           <select
-            className="ws-btn ws-retranscribe__engine"
+            className="ws-select ws-retranscribe__engine"
             aria-label="Report profile"
             value={profileId}
             disabled={busy}
@@ -147,7 +148,7 @@ export function RegenerateReportSection({
             ))}
           </select>
           <select
-            className="ws-btn ws-retranscribe__engine"
+            className="ws-select ws-retranscribe__engine"
             aria-label="Report provider"
             value={provider}
             disabled={busy || !providers}
@@ -162,7 +163,7 @@ export function RegenerateReportSection({
           </select>
           {providerOption.models.length > 0 && (
             <select
-              className="ws-btn ws-retranscribe__engine"
+              className="ws-select ws-retranscribe__engine"
               aria-label="Report model"
               value={model}
               disabled={busy}
@@ -184,7 +185,8 @@ export function RegenerateReportSection({
             onClick={start}
             title="Write the report again from the feedback items"
           >
-            {busy ? 'Writing…' : 'Write Report Again'}
+            <Icon name="refresh" />
+            <span>{busy ? 'Writing…' : 'Write Report Again'}</span>
           </button>
         </div>
       )}
