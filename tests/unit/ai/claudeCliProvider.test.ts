@@ -5,6 +5,7 @@ import type { AnalysisProviderStatus } from '../../../src/shared/types';
 import type { CliProcessOptions, CliProcessResult } from '../../../src/main/ai/CliProcessRunner';
 import {
   ClaudeCliDiscovery,
+  describeClaudeBilling,
   type ClaudeCliDiscoveryDependencies,
 } from '../../../src/main/ai/providers/ClaudeCliDiscovery';
 import {
@@ -135,6 +136,35 @@ describe('ClaudeCliDiscovery', () => {
       authenticated: false,
       ready: false,
       diagnostic: 'Claude Code CLI is installed but not authenticated. Run claude auth login, then scan again.',
+    });
+  });
+});
+
+describe('describeClaudeBilling', () => {
+  it('names an API key from the environment, which wins over the login', () => {
+    expect(describeClaudeBilling(JSON.stringify({
+      loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', apiKeySource: 'ANTHROPIC_API_KEY',
+    }))).toBe('API key from ANTHROPIC_API_KEY, billed per use');
+  });
+
+  it('names the Claude login, a cloud provider, or nothing when unknown', () => {
+    expect(describeClaudeBilling(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' })))
+      .toBe('Claude login (your plan)');
+    expect(describeClaudeBilling(JSON.stringify({ loggedIn: true, authMethod: 'none', apiProvider: 'bedrock' })))
+      .toBe('bedrock account');
+    expect(describeClaudeBilling('Logged in as someone')).toBeUndefined();
+    expect(describeClaudeBilling(JSON.stringify({ loggedIn: true }))).toBeUndefined();
+  });
+
+  it('is part of the discovered status', async () => {
+    const discovery = new ClaudeCliDiscovery(discoveryDependencies({
+      run: async ({ args }) => args.includes('--version')
+        ? success('2.1.185 (Claude Code)\n')
+        : success(JSON.stringify({ loggedIn: true, authMethod: 'oauth_token', apiKeySource: 'ANTHROPIC_API_KEY' })),
+    }));
+    await expect(discovery.discover()).resolves.toMatchObject({
+      ready: true,
+      billing: 'API key from ANTHROPIC_API_KEY, billed per use',
     });
   });
 });

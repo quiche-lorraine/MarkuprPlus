@@ -259,6 +259,8 @@ export interface AnalysisProviderStatus {
   endpoint?: string;
   version?: string;
   authenticated?: boolean;
+  /** How the provider pays for requests, when it says (e.g. a CLI's login or an API key). */
+  billing?: string;
   ready: boolean;
   diagnostic?: string;
   models?: AnalysisModelOption[];

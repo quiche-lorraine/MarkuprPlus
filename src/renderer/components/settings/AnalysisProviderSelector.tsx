@@ -18,7 +18,7 @@ function describeStatus(provider: AnalysisProvider, status?: AnalysisProviderSta
   if (provider === 'rules') return 'Ready · no credentials required';
   if (!status) return 'Checking availability…';
   if (status.ready) {
-    const details = [status.version, status.endpoint, status.executablePath]
+    const details = [status.billing, status.version, status.endpoint, status.executablePath]
       .filter(Boolean)
       .join(' · ');
     return details ? `Ready · ${details}` : 'Ready';
