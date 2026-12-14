@@ -469,6 +469,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                     <div
                       className="ws-report-doc"
                       translate="no"
+                      role="document"
                       aria-label="Formatted report"
                       dangerouslySetInnerHTML={{ __html: reportHtml }}
                     />
