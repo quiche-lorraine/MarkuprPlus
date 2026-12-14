@@ -162,6 +162,11 @@ html[data-theme='light'] {
   border-inline: 1px solid var(--ws-border);
 }
 
+/* Settings: room for the section menu beside the cards. */
+.ws-panel--settings {
+  max-width: 1080px;
+}
+
 /* History lists sessions on dense rows: use the whole window width. */
 .ws-panel--wide {
   max-width: none;

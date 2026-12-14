@@ -191,7 +191,7 @@ export function WorkspaceApp(): React.ReactElement {
         )}
 
         {view === 'settings' && (
-          <div className="ws-panel">
+          <div className="ws-panel ws-panel--settings">
             <SettingsPanel
               key={settingsKey}
               isOpen

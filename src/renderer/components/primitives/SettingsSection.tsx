@@ -27,6 +27,6 @@ export const SettingsSection: React.FC<{
         </button>
       )}
     </div>
-    <div className="ff-portrait-card" style={styles.sectionContent}>{children}</div>
+    <div className="ff-settings-card" style={styles.sectionContent}>{children}</div>
   </div>
 );

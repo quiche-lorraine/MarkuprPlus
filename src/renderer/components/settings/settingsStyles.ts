@@ -28,7 +28,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   group: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 20,
+    gap: 12,
     minWidth: 0,
     scrollMarginTop: 12,
   },
@@ -38,9 +38,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
     alignItems: 'center',
     gap: 10,
     margin: 0,
-    paddingBottom: 10,
-    borderBottom: '1px solid var(--border-subtle)',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: 650,
     color: 'var(--text-primary)',
   },
@@ -48,19 +46,24 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   groupIcon: {
     display: 'inline-grid',
     placeItems: 'center',
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 26,
+    height: 26,
+    borderRadius: 7,
     background: 'var(--accent-subtle)',
     color: 'var(--text-link)',
     flex: 'none',
   },
 
   portraitPanel: {
-    display: 'grid',
-    gap: 40,
     minWidth: 0,
-    padding: 'var(--ff-portrait-inline-inset)',
+    padding: '12px var(--ff-portrait-inline-inset) 16px',
+  },
+
+  // The sections, one after the other, beside the section menu.
+  sectionStack: {
+    display: 'grid',
+    gap: 28,
+    minWidth: 0,
   },
 
   portraitEndActions: {
@@ -76,7 +79,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   tabContent: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 32,
+    gap: 14,
     minWidth: 0,
   },
 
@@ -84,47 +87,46 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   section: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 16,
+    gap: 6,
     minWidth: 0,
   },
 
   sectionHeader: {
     display: 'flex',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'flex-end',
     gap: 12,
     minWidth: 0,
+    paddingInline: 2,
   },
 
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: 600,
     color: 'var(--text-secondary)',
     margin: 0,
-    textTransform: 'uppercase',
-    letterSpacing: '0.05em',
   },
 
   sectionDescription: {
-    fontSize: 13,
+    fontSize: 12,
     color: 'var(--text-tertiary)',
-    marginTop: 2,
+    margin: '1px 0 0',
   },
 
   sectionContent: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--ff-portrait-item-gap)',
+    gap: 10,
     backgroundColor: 'var(--bg-secondary)',
-    borderRadius: 'var(--ff-portrait-card-radius)',
-    padding: 'var(--ff-portrait-card-padding)',
+    borderRadius: 10,
+    padding: '10px 14px',
     border: '1px solid var(--border-default)',
     minWidth: 0,
   },
 
   resetSectionButton: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -143,14 +145,14 @@ export const styles: Record<string, ExtendedCSSProperties> = {
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 16,
-    minHeight: 40,
+    minHeight: 32,
     flexWrap: 'wrap',
   },
 
   settingRowVertical: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 12,
+    gap: 8,
   },
 
   settingInfo: {
@@ -162,7 +164,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   },
 
   settingLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: 500,
     color: 'var(--text-primary)',
   },
@@ -377,10 +379,8 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   apiKeyContainer: {
     display: 'flex',
     gap: 8,
-    flexWrap: 'wrap',
     width: '100%',
     maxWidth: '100%',
-    flex: '1 1 190px',
   },
 
   apiKeyInputWrapper: {
@@ -393,7 +393,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
 
   apiKeyInput: {
     width: '100%',
-    padding: '10px 40px 10px 12px',
+    padding: '8px 40px 8px 12px',
     backgroundColor: 'var(--bg-tertiary)',
     border: '1px solid var(--border-default)',
     borderRadius: 8,
@@ -423,7 +423,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    padding: '10px 16px',
+    padding: '8px 14px',
     backgroundColor: 'var(--accent-default)',
     border: 'none',
     borderRadius: 8,
@@ -433,7 +433,7 @@ export const styles: Record<string, ExtendedCSSProperties> = {
     cursor: 'pointer',
     transition: 'all 0.15s ease',
     whiteSpace: 'nowrap',
-    flex: '1 1 190px',
+    flex: 'none',
   },
 
   apiKeyError: {
