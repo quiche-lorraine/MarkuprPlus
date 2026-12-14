@@ -10,12 +10,11 @@
  */
 
 import {
-  reportProviderSchema,
-  transcriptionProviderSchema,
+  endpointOf,
+  modelsFor,
+  providerSchema,
   type ProviderConnectionTestResult,
   type ProviderKind,
-  type ReportProviderConfig,
-  type TranscriptionProviderConfig,
 } from '../../shared/providerConfig';
 import { ConfiguredReportProvider } from '../ai/providers/ConfiguredReportProvider';
 import { transcribeWithProvider } from '../transcription/cloudTranscription';
@@ -144,28 +143,41 @@ async function testReport(
 }
 
 /**
- * Tests a provider as written in a form, saved or not. The entry is checked
- * against the file format first, so the test never sends a request the file
- * would refuse.
+ * Tests one model of a provider as written in a form, saved or not, for a
+ * service. The entry is checked against the file format first, so the test
+ * never sends a request the file would refuse. Without a model, the first
+ * model able to do the service is tested.
  */
 export async function testProviderConnection(
   kind: unknown,
   entry: unknown,
   deps: ProviderConnectionTestDeps,
+  modelId?: unknown,
 ): Promise<ProviderConnectionTestResult> {
   if (kind !== 'transcription' && kind !== 'report') {
     return { ok: false, message: 'Unknown provider kind.' };
   }
-  const schema = (kind satisfies ProviderKind) === 'transcription'
-    ? transcriptionProviderSchema
-    : reportProviderSchema;
-  const parsed = schema.safeParse(entry);
+  const service: ProviderKind = kind;
+  const parsed = providerSchema.safeParse(entry);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     const field = issue?.path.join('.') || 'provider';
     return { ok: false, message: `${field}: ${issue?.message ?? 'invalid value'}` };
   }
-  return kind === 'transcription'
-    ? testTranscription(parsed.data as TranscriptionProviderConfig, deps)
-    : testReport(parsed.data as ReportProviderConfig, deps);
+  const models = modelsFor(parsed.data, service);
+  const model = typeof modelId === 'string' && modelId
+    ? models.find((candidate) => candidate.id === modelId)
+    : models[0];
+  if (!model) {
+    return {
+      ok: false,
+      message: typeof modelId === 'string' && modelId
+        ? `The model "${modelId}" of ${parsed.data.name} is not marked for ${service}.`
+        : `${parsed.data.name} has no model marked for ${service}.`,
+    };
+  }
+  const endpoint = endpointOf(parsed.data, model.id);
+  return service === 'transcription'
+    ? testTranscription(endpoint, deps)
+    : testReport(endpoint, deps);
 }

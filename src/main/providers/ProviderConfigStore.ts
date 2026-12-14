@@ -6,6 +6,8 @@
  *   one stays active, and the problems are reported with their location.
  * - Saving validates first, then writes atomically (temporary file + rename).
  * - Edits made to the file by hand are picked up and announced to listeners.
+ * - A version 1 file is converted to version 2 and written back; the original
+ *   is kept next to it as providers.v1.json.
  */
 
 import * as fs from 'fs';
@@ -15,6 +17,7 @@ import {
   createDefaultProviderConfig,
   parseProviderConfigText,
   validateProviderConfig,
+  type LegacyServiceSelection,
   type ProviderConfig,
   type ProviderConfigIssue,
   type ProviderConfigSaveResult,
@@ -26,7 +29,14 @@ export type ProviderConfigListener = (state: ProviderConfigState) => void;
 export interface ProviderConfigStoreOptions {
   /** Delay before a change on disk is read, so a burst of writes is read once. */
   debounceMs?: number;
+  /**
+   * The selections of an install that predates version 2 (its settings), used
+   * to fill in the services when a version 1 file, or no file, is found.
+   */
+  legacySelection?: () => LegacyServiceSelection;
 }
+
+export const PROVIDER_CONFIG_V1_BACKUP_NAME = 'providers.v1.json';
 
 export function serializeProviderConfig(config: ProviderConfig): string {
   return `${JSON.stringify(config, null, 2)}\n`;
@@ -41,16 +51,19 @@ export class ProviderConfigStore {
   private debounceTimer: NodeJS.Timeout | null = null;
   private lastWrittenText: string | null = null;
   private readonly debounceMs: number;
+  private readonly legacySelection?: () => LegacyServiceSelection;
 
   constructor(directory: string, options: ProviderConfigStoreOptions = {}) {
     this.filePath = path.join(directory, PROVIDER_CONFIG_FILE_NAME);
     this.debounceMs = options.debounceMs ?? 200;
+    this.legacySelection = options.legacySelection;
   }
 
   /** Loads the file, creating it when it does not exist. */
   load(): ProviderConfigState {
     if (!fs.existsSync(this.filePath)) {
-      const config = createDefaultProviderConfig();
+      const initial = validateProviderConfig({ version: 1 }, this.readLegacySelection());
+      const config = initial.ok ? initial.config : createDefaultProviderConfig();
       this.writeFile(config);
       this.config = config;
       this.issues = [];
@@ -161,7 +174,7 @@ export class ProviderConfigStore {
       return false;
     }
 
-    const result = parseProviderConfigText(text);
+    const result = parseProviderConfigText(text, this.readLegacySelection());
     if (!result.ok) {
       console.warn(
         '[ProviderConfigStore] The provider file is invalid; keeping the last valid configuration:',
@@ -175,7 +188,33 @@ export class ProviderConfigStore {
     this.config = result.config;
     this.issues = [];
     this.lastWrittenText = text;
+    if (result.migrated) {
+      this.writeMigrated(text, result.config);
+    }
     return hadIssues || before !== serializeProviderConfig(result.config);
+  }
+
+  private readLegacySelection(): LegacyServiceSelection | undefined {
+    try {
+      return this.legacySelection?.();
+    } catch (error) {
+      console.warn('[ProviderConfigStore] Could not read the earlier selections:', error);
+      return undefined;
+    }
+  }
+
+  /** Keeps the version 1 text as a backup and writes the converted file. */
+  private writeMigrated(original: string, config: ProviderConfig): void {
+    try {
+      const backup = path.join(path.dirname(this.filePath), PROVIDER_CONFIG_V1_BACKUP_NAME);
+      if (!fs.existsSync(backup)) {
+        fs.writeFileSync(backup, original, { encoding: 'utf8', mode: 0o600 });
+      }
+      this.writeFile(config);
+      console.log('[ProviderConfigStore] Converted the provider file to version 2.');
+    } catch (error) {
+      console.warn('[ProviderConfigStore] Could not write the converted provider file:', error);
+    }
   }
 
   private setIssues(issues: ProviderConfigIssue[]): boolean {

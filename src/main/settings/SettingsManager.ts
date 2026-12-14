@@ -223,8 +223,20 @@ const SETTINGS_SCHEMA = {
 // Implementation
 // ============================================================================
 
+/**
+ * Settings whose value lives elsewhere (the services of providers.json):
+ * read() overlays them on the stored settings, write() saves a change and
+ * returns true when nothing is left to store in the settings themselves.
+ */
+export interface SettingsOverlay {
+  handles(key: string): boolean;
+  read(stored: AppSettings): Partial<AppSettings>;
+  write(key: keyof AppSettings, value: unknown, stored: AppSettings): boolean;
+}
+
 export class SettingsManager implements ISettingsManager {
   private store: Store<AppSettings>;
+  private overlay: SettingsOverlay | null = null;
   private secureStore: Store<Record<string, string>>;
   private changeCallbacks: Set<SettingsChangeCallback> = new Set();
   private ipcRegistered = false;
@@ -278,14 +290,27 @@ export class SettingsManager implements ISettingsManager {
    * Get a single setting value
    */
   get<K extends keyof AppSettings>(key: K): AppSettings[K] {
+    if (this.overlay?.handles(key)) {
+      return this.getAll()[key];
+    }
     return this.store.get(key);
+  }
+
+  /** A value as saved in the settings file, without the overlay. */
+  getStored<K extends keyof AppSettings>(key: K): AppSettings[K] {
+    return this.store.get(key);
+  }
+
+  /** Lets another source hold some settings (see SettingsOverlay). */
+  setOverlay(overlay: SettingsOverlay | null): void {
+    this.overlay = overlay;
   }
 
   /**
    * Set a single setting value
    */
   set<K extends keyof AppSettings>(key: K, value: AppSettings[K]): void {
-    const oldValue = this.store.get(key);
+    const oldValue = this.get(key);
 
     // Validate before setting
     if (!this.validateSetting(key, value)) {
@@ -293,7 +318,12 @@ export class SettingsManager implements ISettingsManager {
       return;
     }
 
-    this.store.set(key, value);
+    const handled = this.overlay?.handles(key)
+      ? this.overlay.write(key, value, this.store.store)
+      : false;
+    if (!handled) {
+      this.store.set(key, value);
+    }
     this.emitChange(key, value, oldValue);
 
     console.log(`[SettingsManager] Set ${key}:`, value);
@@ -303,7 +333,14 @@ export class SettingsManager implements ISettingsManager {
    * Get all settings
    */
   getAll(): AppSettings {
-    return this.store.store;
+    const stored = this.store.store;
+    if (!this.overlay) return stored;
+    try {
+      return { ...stored, ...this.overlay.read(stored) };
+    } catch (error) {
+      console.warn('[SettingsManager] Could not read the provider services:', error);
+      return stored;
+    }
   }
 
   /**
