@@ -69,6 +69,7 @@ function discoveryDependencies(
     env: { PATH: '/custom/bin:/usr/bin' },
     homeDirectory: '/Users/tester',
     shell: '/bin/zsh',
+    platform: 'linux',
     isExecutable: async (path) => path === '/custom/bin/claude',
     realpath: async (path) => path,
     run: async ({ args }) => args.includes('--version')
@@ -136,6 +137,42 @@ describe('ClaudeCliDiscovery', () => {
       authenticated: false,
       ready: false,
       diagnostic: 'Claude Code CLI is installed but not authenticated. Run claude auth login, then scan again.',
+    });
+  });
+
+  it('finds the native Windows install in .local\\bin even when it is not on Path', async () => {
+    const checked: string[] = [];
+    const discovery = new ClaudeCliDiscovery(discoveryDependencies({
+      platform: 'win32',
+      env: { Path: 'C:\\Windows\\System32', PATHEXT: '.COM;.EXE;.BAT;.CMD' },
+      homeDirectory: 'C:\\Users\\tester',
+      shell: 'cmd.exe',
+      isExecutable: async (path) => {
+        checked.push(path);
+        return path === 'C:\\Users\\tester\\.local\\bin\\claude.exe';
+      },
+    }));
+
+    await expect(discovery.discover()).resolves.toMatchObject({
+      installed: true,
+      ready: true,
+      executablePath: 'C:\\Users\\tester\\.local\\bin\\claude.exe',
+    });
+    expect(checked).toContain('C:\\Windows\\System32\\claude.exe');
+  });
+
+  it('finds an npm claude.cmd shim on the Windows Path', async () => {
+    const discovery = new ClaudeCliDiscovery(discoveryDependencies({
+      platform: 'win32',
+      env: { Path: 'C:\\Users\\tester\\AppData\\Roaming\\npm;C:\\Windows', PATHEXT: '.COM;.EXE;.BAT;.CMD' },
+      homeDirectory: 'C:\\Users\\tester',
+      shell: 'cmd.exe',
+      isExecutable: async (path) => path === 'C:\\Users\\tester\\AppData\\Roaming\\npm\\claude.cmd',
+    }));
+
+    await expect(discovery.discover()).resolves.toMatchObject({
+      installed: true,
+      executablePath: 'C:\\Users\\tester\\AppData\\Roaming\\npm\\claude.cmd',
     });
   });
 });

@@ -1,7 +1,7 @@
 import { constants as fsConstants } from 'node:fs';
 import { access, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute, join, posix, win32 } from 'node:path';
 import { z } from 'zod';
 import type { AnalysisModelOption, AnalysisProviderStatus } from '../../../shared/types';
 import type { Session } from '../../SessionController';
@@ -12,6 +12,7 @@ import {
   parseAnalysisResult,
   toRelativeTimestamp,
 } from '../analysisContract';
+import { cliExecutableCandidates } from '../cliExecutableCandidates';
 import { buildCliEnvironment } from '../CodexCliDiscovery';
 import { runCliProcess } from '../CliProcessRunner';
 import type { CliProcessOptions, CliProcessResult } from '../CliProcessRunner';
@@ -613,27 +614,13 @@ export class ProfiledCliProvider implements AnalysisProviderAdapter {
   }
 
   private async resolveExecutable(): Promise<string | null> {
-    const pathDirectories = (this.dependencies.env.PATH || '').split(delimiter).filter(Boolean);
-    const commonDirectories = this.dependencies.platform === 'win32'
-      ? []
-      : [
-          '/opt/homebrew/bin',
-          '/usr/local/bin',
-          join(this.dependencies.homeDirectory, '.local', 'bin'),
-          '/usr/bin',
-          '/bin',
-        ];
     for (const executable of this.profile.executables) {
-      const executableNames = this.dependencies.platform === 'win32'
-        ? [executable, ...(this.dependencies.env.PATHEXT || '.COM;.EXE;.BAT;.CMD')
-            .split(';')
-            .filter(Boolean)
-            .map((extension) => `${executable}${extension.toLowerCase()}`)]
-        : [executable];
-      const candidates = [...new Set([
-        ...pathDirectories.flatMap((directory) => executableNames.map((name) => resolve(directory, name))),
-        ...commonDirectories.flatMap((directory) => executableNames.map((name) => resolve(directory, name))),
-      ])];
+      const candidates = cliExecutableCandidates({
+        name: executable,
+        environment: this.dependencies.env,
+        homeDirectory: this.dependencies.homeDirectory,
+        platform: this.dependencies.platform,
+      });
       for (const candidate of candidates) {
         if (await this.validateCandidate(candidate)) return candidate;
       }
@@ -661,7 +648,8 @@ export class ProfiledCliProvider implements AnalysisProviderAdapter {
     if (!(await this.dependencies.isExecutable(candidate))) return false;
     try {
       const resolved = await this.dependencies.realpath(candidate);
-      return isAbsolute(resolved) && dirname(resolved).length > 0;
+      const path = this.dependencies.platform === 'win32' ? win32 : posix;
+      return path.isAbsolute(resolved) && path.dirname(resolved).length > 0;
     } catch {
       return false;
     }
