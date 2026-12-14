@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* rename the app to QA Assistant ([#24](https://github.com/quiche-lorraine/qa-assistant/issues/24)) ([4478912](https://github.com/quiche-lorraine/qa-assistant/commit/4478912ba7a182af91b03ec78f09f53134a6f7fb))
+
 ## [0.1.0](https://github.com/quiche-lorraine/qa-assistant/compare/v3.2.0...v0.1.0) (2026-12-14)
 
 
