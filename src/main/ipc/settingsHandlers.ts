@@ -348,9 +348,12 @@ export function registerSettingsHandlers(ctx: IpcContext, actions: SessionAction
         await settingsManager.setApiKey(service, key);
         if (service === LEGACY_OPENAI_SECRET && key.trim().length > 0) {
           // The OpenAI key now backs the "openai" transcription provider.
-          await adoptOpenAiKey(getProviderConfigStore(), settingsManager, settingsManager, key).catch((error) => {
-            console.warn('[Main] Could not set up the OpenAI transcription provider:', error);
-          });
+          // A provider file that cannot be opened must not make saving the key fail.
+          await Promise.resolve()
+            .then(() => adoptOpenAiKey(getProviderConfigStore(), settingsManager, settingsManager, key))
+            .catch((error) => {
+              console.warn('[Main] Could not set up the OpenAI transcription provider:', error);
+            });
         }
 
         for (let attempt = 0; attempt < 3; attempt++) {

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   createDefaultProviderConfig,
+  migrateProviderConfigV1,
   parseProviderConfigText,
   validateProviderConfig,
 } from '../../src/shared/providerConfig';
@@ -11,9 +12,45 @@ import { ProviderConfigStore } from '../../src/main/providers/ProviderConfigStor
 import { resolveApiKeyReference } from '../../src/main/providers/providerSecrets';
 
 const validConfig = {
+  version: 2,
+  providers: [{
+    id: 'openrouter',
+    name: 'OpenRouter',
+    type: 'openai-compatible',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    apiKey: { keychain: 'openrouter' },
+    models: [
+      { id: 'openai/whisper-1', capabilities: ['transcription'] },
+      { id: 'anthropic/claude-sonnet', capabilities: ['report'] },
+    ],
+  }, {
+    id: 'local-llm',
+    name: 'Local server',
+    type: 'openai-compatible',
+    baseUrl: 'http://localhost:1234/v1',
+    apiKey: { env: 'LOCAL_LLM_KEY' },
+    models: [{ id: 'qwen', capabilities: ['report'] }],
+  }],
+  services: {
+    transcription: {
+      primary: { provider: 'local-whisper', model: 'medium' },
+      fallbacks: [{ provider: 'openrouter', model: 'openai/whisper-1' }],
+    },
+    report: {
+      primary: { provider: 'claude-cli', model: 'sonnet' },
+      fallbacks: [{ provider: 'openrouter', model: 'anthropic/claude-sonnet' }, { provider: 'rules' }],
+    },
+  },
+  profiles: [
+    { id: 'playtest', name: 'Playtest', model: { provider: 'local-llm', model: 'qwen' }, language: 'fr' },
+    { id: 'cli', name: 'With Claude Code', model: { provider: 'claude-cli' } },
+  ],
+};
+
+const v1Config = {
   version: 1,
   transcriptionProviders: [{
-    id: 'openrouter-stt',
+    id: 'openrouter',
     name: 'OpenRouter',
     type: 'openai-compatible',
     baseUrl: 'https://openrouter.ai/api/v1',
@@ -21,16 +58,22 @@ const validConfig = {
     apiKey: { keychain: 'openrouter' },
   }],
   reportProviders: [{
-    id: 'local-llm',
-    name: 'Local server',
+    id: 'openrouter',
+    name: 'OpenRouter',
+    type: 'openai-compatible',
+    baseUrl: 'https://openrouter.ai/api/v1/',
+    model: 'anthropic/claude-sonnet',
+    apiKey: { keychain: 'openrouter' },
+  }, {
+    id: 'claude-cli',
+    name: 'Clash with a built-in',
     type: 'openai-compatible',
     baseUrl: 'http://localhost:1234/v1',
     model: 'qwen',
-    apiKey: { env: 'LOCAL_LLM_KEY' },
   }],
   profiles: [
-    { id: 'playtest', name: 'Playtest', reportProvider: 'local-llm', language: 'fr' },
-    { id: 'cli', name: 'With Claude Code', reportProvider: 'claude-cli' },
+    { id: 'playtest', name: 'Playtest', reportProvider: 'openrouter', language: 'fr' },
+    { id: 'cli', name: 'With Claude Code', reportProvider: 'claude-cli', model: 'opus' },
   ],
 };
 
@@ -39,19 +82,21 @@ describe('provider configuration schema', () => {
     const result = validateProviderConfig(validConfig);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
+    expect(result.migrated).toBe(false);
     expect(result.config.profiles[0].format).toBe('markdown');
     expect(result.config.profiles[1].language).toBe('en');
+    expect(result.config.services.report?.fallbacks).toHaveLength(2);
   });
 
   it('refuses a key written in clear, with a message that says what to use', () => {
     const result = validateProviderConfig({
       ...validConfig,
-      reportProviders: [{ ...validConfig.reportProviders[0], apiKey: 'sk-secret-value' }],
+      providers: [{ ...validConfig.providers[0], apiKey: 'sk-secret-value' }, validConfig.providers[1]],
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.issues).toHaveLength(1);
-    expect(result.issues[0].location).toBe('reportProviders[0].apiKey');
+    expect(result.issues[0].location).toBe('providers[0].apiKey');
     expect(result.issues[0].message).toContain('never stored in this file');
     expect(result.issues[0].message).toContain('"keychain"');
     expect(JSON.stringify(result.issues)).not.toContain('sk-secret-value');
@@ -60,30 +105,54 @@ describe('provider configuration schema', () => {
   it('refuses unknown fields such as a "key" next to the reference', () => {
     const result = validateProviderConfig({
       ...validConfig,
-      reportProviders: [{ ...validConfig.reportProviders[0], key: 'sk-secret' }],
+      providers: [{ ...validConfig.providers[0], key: 'sk-secret' }, validConfig.providers[1]],
     });
     expect(result.ok).toBe(false);
   });
 
-  it('reports plain http to a remote host, duplicate ids and unknown profile providers', () => {
+  it('reports plain http to a remote host, duplicate ids and broken references', () => {
     const result = validateProviderConfig({
       ...validConfig,
-      transcriptionProviders: [
-        { ...validConfig.transcriptionProviders[0], baseUrl: 'http://example.com/v1' },
-        { ...validConfig.transcriptionProviders[0] },
+      providers: [
+        { ...validConfig.providers[0], baseUrl: 'http://example.com/v1' },
+        { ...validConfig.providers[0] },
+        { ...validConfig.providers[1], id: 'ollama' },
       ],
-      profiles: [{ id: 'p', name: 'P', reportProvider: 'nowhere' }],
+      services: {
+        transcription: { primary: { provider: 'openrouter', model: 'anthropic/claude-sonnet' } },
+        report: { primary: { provider: 'local-whisper' }, fallbacks: [{ provider: 'nowhere' }] },
+      },
+      profiles: [{ id: 'p', name: 'P', model: { provider: 'openrouter', model: 'missing' } }],
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     const locations = result.issues.map((issue) => issue.location);
-    expect(locations).toContain('transcriptionProviders[0].baseUrl');
-    expect(locations).toContain('transcriptionProviders[1].id');
-    expect(locations).toContain('profiles[0].reportProvider');
+    expect(locations).toContain('providers[0].baseUrl');
+    expect(locations).toContain('providers[1].id');
+    expect(locations).toContain('providers[2].id');
+    expect(locations).toContain('services.transcription.primary');
+    expect(locations).toContain('services.report.primary');
+    expect(locations).toContain('services.report.fallbacks[0]');
+    expect(locations).toContain('profiles[0].model');
+  });
+
+  it('refuses a model without capabilities and a provider without models', () => {
+    const result = validateProviderConfig({
+      version: 2,
+      providers: [
+        { ...validConfig.providers[1], models: [{ id: 'qwen', capabilities: [] }] },
+        { ...validConfig.providers[0], models: [] },
+      ],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    const locations = result.issues.map((issue) => issue.location);
+    expect(locations).toContain('providers[0].models[0].capabilities');
+    expect(locations).toContain('providers[1].models');
   });
 
   it('gives the line and column of a JSON syntax error', () => {
-    const result = parseProviderConfigText('{\n  "version": 1,\n  oops\n}');
+    const result = parseProviderConfigText('{\n  "version": 2,\n  oops\n}');
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.issues[0].message).toContain('not valid JSON');
@@ -91,10 +160,50 @@ describe('provider configuration schema', () => {
   });
 
   it('refuses another version', () => {
-    const result = validateProviderConfig({ ...createDefaultProviderConfig(), version: 2 });
+    const result = validateProviderConfig({ ...createDefaultProviderConfig(), version: 3 });
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.issues[0]).toEqual({ location: 'version', message: 'Only version 1 is supported.' });
+    expect(result.issues[0]).toEqual({ location: 'version', message: 'Only versions 1 and 2 are supported.' });
+  });
+});
+
+describe('version 1 migration', () => {
+  it('merges entries with the same endpoint and renames a clash with a built-in id', () => {
+    const result = validateProviderConfig(v1Config);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.migrated).toBe(true);
+    expect(result.config.providers.map((provider) => provider.id)).toEqual(['openrouter', 'claude-cli-report']);
+    expect(result.config.providers[0].models).toEqual([
+      { id: 'openai/whisper-1', capabilities: ['transcription'] },
+      { id: 'anthropic/claude-sonnet', capabilities: ['report'] },
+    ]);
+    expect(result.config.profiles.map((profile) => profile.model)).toEqual([
+      { provider: 'openrouter', model: 'anthropic/claude-sonnet' },
+      { provider: 'claude-cli', model: 'opus' },
+    ]);
+  });
+
+  it('fills the services from the settings of the install', () => {
+    const result = validateProviderConfig(v1Config, {
+      transcriptionProvider: 'openrouter',
+      analysisProvider: 'report:claude-cli',
+      analysisModels: { 'claude-cli': 'sonnet' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.config.services).toEqual({
+      transcription: { primary: { provider: 'openrouter', model: 'openai/whisper-1' }, fallbacks: [] },
+      report: { primary: { provider: 'claude-cli-report', model: 'qwen' }, fallbacks: [] },
+    });
+    const builtIn = migrateProviderConfigV1(
+      { ...v1Config, reportProviders: [], profiles: [] } as Parameters<typeof migrateProviderConfigV1>[0],
+      { transcriptionProvider: 'local-whisper', analysisProvider: 'claude-cli', analysisModels: { 'claude-cli': 'sonnet' } },
+    );
+    expect(builtIn.services).toEqual({
+      transcription: { primary: { provider: 'local-whisper' }, fallbacks: [] },
+      report: { primary: { provider: 'claude-cli', model: 'sonnet' }, fallbacks: [] },
+    });
   });
 });
 
@@ -126,7 +235,7 @@ describe('ProviderConfigStore', () => {
     const result = store.save(validConfig);
     expect(result.success).toBe(true);
     const onDisk = JSON.parse(fs.readFileSync(store.filePath, 'utf8'));
-    expect(onDisk.reportProviders[0].id).toBe('local-llm');
+    expect(onDisk.providers[1].id).toBe('local-llm');
     expect(listener).toHaveBeenCalledTimes(1);
     expect(fs.readdirSync(directory)).toEqual(['providers.json']);
   });
@@ -134,7 +243,7 @@ describe('ProviderConfigStore', () => {
   it('does not write an invalid configuration', () => {
     store.load();
     const before = fs.readFileSync(store.filePath, 'utf8');
-    const result = store.save({ version: 1, reportProviders: [{ id: 'x' }] });
+    const result = store.save({ version: 2, providers: [{ id: 'x' }] });
     expect(result.success).toBe(false);
     expect(fs.readFileSync(store.filePath, 'utf8')).toBe(before);
   });
@@ -142,10 +251,10 @@ describe('ProviderConfigStore', () => {
   it('keeps the last valid configuration when the file is broken by hand', () => {
     store.load();
     store.save(validConfig);
-    fs.writeFileSync(store.filePath, '{ "version": 1, ');
+    fs.writeFileSync(store.filePath, '{ "version": 2, ');
     const state = store.reload();
     expect(state.issues[0].message).toContain('not valid JSON');
-    expect(state.config.reportProviders[0].id).toBe('local-llm');
+    expect(state.config.providers[1].id).toBe('local-llm');
   });
 
   it('picks up an edit made to the file by hand', async () => {
@@ -157,8 +266,23 @@ describe('ProviderConfigStore', () => {
     fs.writeFileSync(store.filePath, JSON.stringify(validConfig));
     const state = await changed;
     expect(state.issues).toEqual([]);
-    expect(state.config.transcriptionProviders[0].id).toBe('openrouter-stt');
+    expect(state.config.providers[0].id).toBe('openrouter');
     expect(store.getState().config.profiles).toHaveLength(2);
+  });
+
+  it('converts a version 1 file once and keeps the original next to it', () => {
+    const original = JSON.stringify(v1Config, null, 2);
+    fs.writeFileSync(path.join(directory, 'providers.json'), original);
+    store.dispose();
+    store = new ProviderConfigStore(directory, {
+      debounceMs: 20,
+      legacySelection: () => ({ transcriptionProvider: 'openrouter' }),
+    });
+    const state = store.load();
+    expect(state.issues).toEqual([]);
+    expect(state.config.services.transcription?.primary).toEqual({ provider: 'openrouter', model: 'openai/whisper-1' });
+    expect(JSON.parse(fs.readFileSync(state.path, 'utf8')).version).toBe(2);
+    expect(fs.readFileSync(path.join(directory, 'providers.v1.json'), 'utf8')).toBe(original);
   });
 
   it('does not announce its own writes twice', async () => {

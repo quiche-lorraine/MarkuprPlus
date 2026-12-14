@@ -11,7 +11,7 @@ import {
 import { providerConfigSchema, type ProviderConfig } from '../../src/shared/providerConfig';
 
 function config(profiles: unknown[]): ProviderConfig {
-  return providerConfigSchema.parse({ version: 1, profiles });
+  return providerConfigSchema.parse({ version: 2, profiles });
 }
 
 describe('report profiles', () => {

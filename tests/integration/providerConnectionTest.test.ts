@@ -81,7 +81,7 @@ describe('testProviderConnection', () => {
       name: 'OpenRouter',
       type: 'openai-compatible',
       baseUrl: `${origin}/api/v1`,
-      model: 'openai/whisper-1',
+      models: [{ id: 'openai/whisper-1', capabilities: ['transcription'] }],
       apiKey: { keychain: 'openrouter' },
     }, { secrets: secrets({ 'provider:openrouter': 'sk-or-test' }) });
 
@@ -110,7 +110,7 @@ describe('testProviderConnection', () => {
       name: 'Eden AI',
       type: 'eden-ai',
       baseUrl: origin,
-      model: 'deepgram',
+      models: [{ id: 'deepgram', capabilities: ['transcription'] }],
       apiKey: { env: 'EDENAI_API_KEY' },
     }, {
       secrets: secrets({}),
@@ -135,7 +135,7 @@ describe('testProviderConnection', () => {
       name: 'OpenRouter',
       type: 'openai-compatible',
       baseUrl: `${origin}/api/v1`,
-      model: 'openai/gpt-4o-mini',
+      models: [{ id: 'openai/gpt-4o-mini', capabilities: ['report'] }],
       apiKey: { keychain: 'openrouter' },
     }, { secrets: secrets({ 'provider:openrouter': 'sk-or-test' }) });
 
@@ -156,7 +156,7 @@ describe('testProviderConnection', () => {
       name: 'Eden AI',
       type: 'eden-ai',
       baseUrl: `${origin}/v2`,
-      model: 'openai/gpt-4o',
+      models: [{ id: 'openai/gpt-4o', capabilities: ['report'] }],
       apiKey: { env: 'EDENAI_API_KEY' },
     }, { secrets: secrets({}), env: { EDENAI_API_KEY: 'eden-test' } });
 
@@ -172,7 +172,7 @@ describe('testProviderConnection', () => {
       name: 'OpenRouter',
       type: 'openai-compatible',
       baseUrl: `${origin}/api/v1`,
-      model: 'openai/gpt-4o-mini',
+      models: [{ id: 'openai/gpt-4o-mini', capabilities: ['report'] }],
       apiKey: { keychain: 'openrouter' },
     }, { secrets: secrets({ 'provider:openrouter': 'sk-or-test' }) });
 
@@ -186,7 +186,7 @@ describe('testProviderConnection', () => {
       name: 'OpenRouter',
       type: 'openai-compatible',
       baseUrl: `${origin}/api/v1`,
-      model: 'openai/whisper-1',
+      models: [{ id: 'openai/whisper-1', capabilities: ['transcription'] }],
       apiKey: { keychain: 'openrouter' },
     }, { secrets: secrets({}) });
 
@@ -200,7 +200,7 @@ describe('testProviderConnection', () => {
       name: 'OpenRouter',
       type: 'openai-compatible',
       baseUrl: `${origin}/api/v1`,
-      model: 'openai/gpt-4o-mini',
+      models: [{ id: 'openai/gpt-4o-mini', capabilities: ['report'] }],
       apiKey: 'sk-or-in-clear',
     }, { secrets: secrets({}) });
 

@@ -15,7 +15,7 @@ import { createDefaultAnalysisProviderRegistry } from '../../src/main/ai/provide
 import { processSession } from '../../src/main/ai/AIPipelineManager';
 import type { ProviderSecretStorage } from '../../src/main/providers';
 import type { ISettingsManager } from '../../src/main/settings/SettingsManager';
-import type { ReportProviderConfig } from '../../src/shared/providerConfig';
+import type { ProviderEntryConfig, ReportProviderConfig } from '../../src/shared/providerConfig';
 
 interface ReceivedRequest {
   url?: string;
@@ -111,6 +111,12 @@ function openRouter(): ReportProviderConfig {
     model: 'anthropic/claude-sonnet-5',
     apiKey: { keychain: 'openrouter' },
   };
+}
+
+/** OpenRouter as declared in providers.json. */
+function declaredOpenRouter(): ProviderEntryConfig {
+  const { model, ...rest } = openRouter();
+  return { ...rest, models: [{ id: model, capabilities: ['report'] }] };
 }
 
 function edenAi(): ReportProviderConfig {
@@ -229,7 +235,7 @@ describe('report providers from the provider file', () => {
       hasApiKey: async (service: string) => service === 'provider:openrouter',
     } as unknown as ISettingsManager;
     const createRegistry = (manager: ISettingsManager) =>
-      createDefaultAnalysisProviderRegistry(manager, [openRouter()]);
+      createDefaultAnalysisProviderRegistry(manager, [declaredOpenRouter()]);
 
     const registry = createRegistry(settingsManager);
     for (const cli of ['claude-cli', 'codex-cli', 'github-copilot-cli', 'opencode-cli'] as const) {

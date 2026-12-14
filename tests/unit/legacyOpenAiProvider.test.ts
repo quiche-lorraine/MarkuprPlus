@@ -44,7 +44,7 @@ describe('OpenAI key as a transcription provider', () => {
     const selection = new Selection();
 
     expect(await migrateLegacyOpenAiTranscription(store, secrets, selection)).toBe(false);
-    expect(store.getState().config.transcriptionProviders).toEqual([]);
+    expect(store.getState().config.providers).toEqual([]);
     expect(selection.value).toBe('local-whisper');
   });
 
@@ -54,14 +54,14 @@ describe('OpenAI key as a transcription provider', () => {
     const selection = new Selection();
 
     expect(await migrateLegacyOpenAiTranscription(store, secrets, selection)).toBe(true);
-    const [provider] = store.getState().config.transcriptionProviders;
+    const [provider] = store.getState().config.providers;
     expect(provider).toEqual({
       id: 'openai',
       name: 'OpenAI',
       type: 'openai-compatible',
       baseUrl: 'https://api.openai.com/v1',
-      model: 'whisper-1',
       apiKey: { keychain: 'openai' },
+      models: [{ id: 'whisper-1', capabilities: ['transcription'], timestamps: true }],
     });
     expect(secrets.values.get('provider:openai')).toBe('sk-legacy');
     expect(selection.value).toBe('openai');
@@ -69,24 +69,24 @@ describe('OpenAI key as a transcription provider', () => {
     expect(fs.readFileSync(store.filePath, 'utf8')).not.toContain('sk-legacy');
 
     // Removed by the user afterwards: not added back at the next start.
-    store.save({ ...store.getState().config, transcriptionProviders: [] });
+    store.save({ ...store.getState().config, providers: [] });
     selection.value = 'local-whisper';
     expect(await migrateLegacyOpenAiTranscription(store, secrets, selection)).toBe(false);
-    expect(store.getState().config.transcriptionProviders).toEqual([]);
+    expect(store.getState().config.providers).toEqual([]);
   });
 
   it('copies a newly typed key to an existing provider without overriding another choice', async () => {
     const secrets = new MemorySecrets();
     store.save({
       ...store.getState().config,
-      transcriptionProviders: [
+      providers: [
         {
           id: 'openai',
           name: 'OpenAI (team)',
           type: 'openai-compatible',
           baseUrl: 'https://api.openai.com/v1',
-          model: 'gpt-4o-transcribe',
           apiKey: { keychain: 'openai' },
+          models: [{ id: 'gpt-4o-transcribe', capabilities: ['transcription'] }],
         },
       ],
     });
@@ -94,7 +94,7 @@ describe('OpenAI key as a transcription provider', () => {
 
     expect(await adoptOpenAiKey(store, secrets, selection, 'sk-new')).toBe(true);
     expect(secrets.values.get('provider:openai')).toBe('sk-new');
-    expect(store.getState().config.transcriptionProviders[0].model).toBe('gpt-4o-transcribe');
+    expect(store.getState().config.providers[0].models[0].id).toBe('gpt-4o-transcribe');
     expect(selection.value).toBe('eden');
   });
 
