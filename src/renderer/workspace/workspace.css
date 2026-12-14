@@ -697,6 +697,9 @@ html[data-theme='light'] {
 
 .ws-report-doc ul,
 .ws-report-doc ol { padding-left: 1.4em; }
+.ws-report-doc ul { list-style: disc; }
+.ws-report-doc ol { list-style: decimal; }
+.ws-report-doc ul ul { list-style: circle; }
 
 .ws-report-doc li + li { margin-top: 2px; }
 
