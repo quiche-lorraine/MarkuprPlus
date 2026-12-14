@@ -828,91 +828,102 @@ async function expectStablePortraitSurface(
   })).toMatchObject({
     // Only the popover wraps its surfaces in the animated shell card.
     ...(isWorkspacePage(page) ? {} : { cardOpacity: '1', cardTransform: 'none' }),
-    icon: {
-      tag: 'svg',
-      pathCount: 1,
-      opacity: '1',
-      visibility: 'visible',
-    },
   });
-
-  const headerGeometry = await surface.evaluate((element) => {
-    const back = element.querySelector<HTMLElement>('.ff-portrait-surface__back')!;
-    const icon = back.querySelector<SVGElement>('svg[aria-hidden="true"]')!;
-    const iconPath = icon.querySelector('path')!;
-    const surfaceBox = element.getBoundingClientRect();
-    const backBox = back.getBoundingClientRect();
-    const iconBox = icon.getBoundingClientRect();
-    return {
-      surfaceBox: {
-        left: surfaceBox.left,
-        top: surfaceBox.top,
-        right: surfaceBox.right,
-        bottom: surfaceBox.bottom,
-      },
-      backBox: { left: backBox.left, right: backBox.right },
-      iconBox: {
-        width: iconBox.width,
-        height: iconBox.height,
-        color: getComputedStyle(icon).color,
-        stroke: getComputedStyle(iconPath).stroke,
-      },
-      palette: {
-        icon: getComputedStyle(iconPath).stroke,
-        button: getComputedStyle(back).backgroundColor,
-        header: getComputedStyle(back.parentElement!).backgroundColor,
-      },
-      width: window.innerWidth,
-      height: window.innerHeight,
-    };
-  });
-  expect(headerGeometry.surfaceBox.left).toBeGreaterThanOrEqual(0);
-  expect(headerGeometry.surfaceBox.right).toBeLessThanOrEqual(headerGeometry.width);
-  expect(headerGeometry.surfaceBox.top).toBeGreaterThanOrEqual(0);
-  expect(headerGeometry.surfaceBox.bottom).toBeLessThanOrEqual(headerGeometry.height);
-  expect(headerGeometry.backBox.left).toBeGreaterThanOrEqual(0);
-  expect(headerGeometry.backBox.right).toBeLessThanOrEqual(headerGeometry.width);
-  expect(headerGeometry.iconBox.width).toBeGreaterThan(0);
-  expect(headerGeometry.iconBox.height).toBeGreaterThan(0);
-  expect(headerGeometry.iconBox.color).not.toBe('rgba(0, 0, 0, 0)');
-  expect(headerGeometry.iconBox.stroke).not.toBe('none');
-  const backBackground = compositeColor(
-    parseCssColor(headerGeometry.palette.button),
-    parseCssColor(headerGeometry.palette.header),
-  );
-  const backIconContrast = colorContrast(
-    parseCssColor(headerGeometry.palette.icon),
-    backBackground,
-  );
-  expect(backIconContrast).toBeGreaterThanOrEqual(3);
-
-  const back = surface.locator('.ff-portrait-surface__back');
-  const backScreenshot = await back.screenshot({ animations: 'disabled' });
-  const { data: backPixels, info: backImage } = await sharp(backScreenshot)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const insetX = Math.floor(backImage.width * 0.22);
-  const insetY = Math.floor(backImage.height * 0.22);
-  let contrastingIconPixels = 0;
-  for (let y = insetY; y < backImage.height - insetY; y += 1) {
-    for (let x = insetX; x < backImage.width - insetX; x += 1) {
-      const offset = (y * backImage.width + x) * backImage.channels;
-      const pixel = {
-        red: backPixels[offset],
-        green: backPixels[offset + 1],
-        blue: backPixels[offset + 2],
-        alpha: backPixels[offset + 3] / 255,
+  // Workspace views are left through the rail, so they have no back arrow;
+  // where one exists, it must be visible and legible.
+  const hasBack = await surface.locator('.ff-portrait-surface__back').count() > 0;
+  if (isWorkspacePage(page)) expect(hasBack).toBe(false);
+  if (hasBack) {
+    await expect.poll(() => surface.evaluate((element) => {
+      const icon = element.querySelector<SVGElement>('.ff-portrait-surface__back svg[aria-hidden="true"]');
+      return icon && {
+        tag: icon.tagName.toLowerCase(),
+        pathCount: icon.querySelectorAll('path').length,
+        opacity: getComputedStyle(icon).opacity,
+        visibility: getComputedStyle(icon).visibility,
       };
-      if (colorContrast(pixel, backBackground) >= 3) contrastingIconPixels += 1;
-    }
+    })).toEqual({ tag: 'svg', pathCount: 1, opacity: '1', visibility: 'visible' });
   }
-  expect(contrastingIconPixels).toBeGreaterThanOrEqual(8);
-  if (process.env.PORTRAIT_VISUAL_DIAGNOSTICS === '1') {
-    console.log(
-      `[portrait-back] ${surfaceName}: contrast=${backIconContrast.toFixed(2)}, `
-      + `paintedPixels=${contrastingIconPixels}`,
+
+  if (hasBack) {
+    const headerGeometry = await surface.evaluate((element) => {
+      const back = element.querySelector<HTMLElement>('.ff-portrait-surface__back')!;
+      const icon = back.querySelector<SVGElement>('svg[aria-hidden="true"]')!;
+      const iconPath = icon.querySelector('path')!;
+      const surfaceBox = element.getBoundingClientRect();
+      const backBox = back.getBoundingClientRect();
+      const iconBox = icon.getBoundingClientRect();
+      return {
+        surfaceBox: {
+          left: surfaceBox.left,
+          top: surfaceBox.top,
+          right: surfaceBox.right,
+          bottom: surfaceBox.bottom,
+        },
+        backBox: { left: backBox.left, right: backBox.right },
+        iconBox: {
+          width: iconBox.width,
+          height: iconBox.height,
+          color: getComputedStyle(icon).color,
+          stroke: getComputedStyle(iconPath).stroke,
+        },
+        palette: {
+          icon: getComputedStyle(iconPath).stroke,
+          button: getComputedStyle(back).backgroundColor,
+          header: getComputedStyle(back.parentElement!).backgroundColor,
+        },
+        width: window.innerWidth,
+        height: window.innerHeight,
+      };
+    });
+    expect(headerGeometry.surfaceBox.left).toBeGreaterThanOrEqual(0);
+    expect(headerGeometry.surfaceBox.right).toBeLessThanOrEqual(headerGeometry.width);
+    expect(headerGeometry.surfaceBox.top).toBeGreaterThanOrEqual(0);
+    expect(headerGeometry.surfaceBox.bottom).toBeLessThanOrEqual(headerGeometry.height);
+    expect(headerGeometry.backBox.left).toBeGreaterThanOrEqual(0);
+    expect(headerGeometry.backBox.right).toBeLessThanOrEqual(headerGeometry.width);
+    expect(headerGeometry.iconBox.width).toBeGreaterThan(0);
+    expect(headerGeometry.iconBox.height).toBeGreaterThan(0);
+    expect(headerGeometry.iconBox.color).not.toBe('rgba(0, 0, 0, 0)');
+    expect(headerGeometry.iconBox.stroke).not.toBe('none');
+    const backBackground = compositeColor(
+      parseCssColor(headerGeometry.palette.button),
+      parseCssColor(headerGeometry.palette.header),
     );
+    const backIconContrast = colorContrast(
+      parseCssColor(headerGeometry.palette.icon),
+      backBackground,
+    );
+    expect(backIconContrast).toBeGreaterThanOrEqual(3);
+
+    const back = surface.locator('.ff-portrait-surface__back');
+    const backScreenshot = await back.screenshot({ animations: 'disabled' });
+    const { data: backPixels, info: backImage } = await sharp(backScreenshot)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const insetX = Math.floor(backImage.width * 0.22);
+    const insetY = Math.floor(backImage.height * 0.22);
+    let contrastingIconPixels = 0;
+    for (let y = insetY; y < backImage.height - insetY; y += 1) {
+      for (let x = insetX; x < backImage.width - insetX; x += 1) {
+        const offset = (y * backImage.width + x) * backImage.channels;
+        const pixel = {
+          red: backPixels[offset],
+          green: backPixels[offset + 1],
+          blue: backPixels[offset + 2],
+          alpha: backPixels[offset + 3] / 255,
+        };
+        if (colorContrast(pixel, backBackground) >= 3) contrastingIconPixels += 1;
+      }
+    }
+    expect(contrastingIconPixels).toBeGreaterThanOrEqual(8);
+    if (process.env.PORTRAIT_VISUAL_DIAGNOSTICS === '1') {
+      console.log(
+        `[portrait-back] ${surfaceName}: contrast=${backIconContrast.toFixed(2)}, `
+        + `paintedPixels=${contrastingIconPixels}`,
+      );
+    }
   }
 
   const palette = await page.evaluate(() => {
@@ -1018,7 +1029,7 @@ async function expectNormalizedPortraitMetrics(
 
   const metrics = await surface.evaluate((element) => {
     const header = element.querySelector<HTMLElement>('.ff-portrait-surface__header')!;
-    const back = header.querySelector<HTMLElement>('.ff-portrait-surface__back')!;
+    const back = header.querySelector<HTMLElement>('.ff-portrait-surface__back');
     const heading = header.querySelector<HTMLElement>('h1')!;
     const scroller = element.querySelector<HTMLElement>('.ff-portrait-surface__scroller')!;
     const contentElement = scroller.querySelector<HTMLElement>('.ff-portrait-content')!;
@@ -1027,7 +1038,7 @@ async function expectNormalizedPortraitMetrics(
     const rootStyle = getComputedStyle(element);
     const surfaceBox = element.getBoundingClientRect();
     const headerBox = header.getBoundingClientRect();
-    const backBox = back.getBoundingClientRect();
+    const backBox = back?.getBoundingClientRect();
     const scrollerBox = scroller.getBoundingClientRect();
     const contentBox = contentElement.getBoundingClientRect();
     const headerStyle = getComputedStyle(header);
@@ -1053,7 +1064,7 @@ async function expectNormalizedPortraitMetrics(
         paddingBottom: headerStyle.paddingBottom,
         paddingLeft: headerStyle.paddingLeft,
       },
-      back: { width: backBox.width, height: backBox.height },
+      back: backBox ? { width: backBox.width, height: backBox.height } : null,
       heading: { fontSize: headingStyle.fontSize, lineHeight: headingStyle.lineHeight },
       scroller: {
         width: scrollerBox.width,
@@ -1103,7 +1114,8 @@ async function expectNormalizedPortraitMetrics(
         paddingBottom: '12px',
         paddingLeft: '14px',
       },
-      back: { width: 36, height: 36 },
+      // The rail leads out of a workspace view: no back arrow.
+      back: null,
       heading: { fontSize: '18px', lineHeight: '22px' },
       scroller: { overflowX: 'hidden', overflowY: 'auto' },
       content: { leftInset: 0, paddingLeft: '14px', paddingRight: '14px' },
@@ -1623,16 +1635,14 @@ test.describe('QA Assistant desktop application', () => {
     const workspace = await openWorkspaceView(application, window, 'Settings');
     await expect(workspace).toHaveTitle(/QA Assistant/);
     await expect(workspace.getByText(/QA Assistant v/)).toBeVisible();
-    const settingsBack = workspace.getByRole('button', { name: 'Back to QA Assistant' });
-    await expect(settingsBack).toBeVisible();
+    // The workspace rail is the way out of a view: no back arrow in its header.
+    await expect(workspace.getByRole('button', { name: 'Back to QA Assistant' })).toHaveCount(0);
     await expectNoLegacyBrandInVisibleCopy(workspace);
-    await settingsBack.click();
 
     await showWorkspaceView(workspace, 'History');
-    const historyBack = workspace.getByRole('button', { name: 'Back to QA Assistant' });
-    await expect(historyBack).toBeVisible();
+    await expect(workspace.getByRole('button', { name: 'Back to QA Assistant' })).toHaveCount(0);
     await expectNoLegacyBrandInVisibleCopy(workspace);
-    await historyBack.click();
+    await showWorkspaceView(workspace, 'Sessions');
 
     await clickApplicationMenuItem(application, 'Help', 'Keyboard Shortcuts');
     const shortcuts = workspace.getByRole('region', {
@@ -2910,7 +2920,8 @@ test.describe('QA Assistant desktop application', () => {
     await expectCompactSettingsPage(settings);
     await expect(settings.getByRole('tablist')).toHaveCount(0);
 
-    await settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }).click();
+    await expect(settings.getByRole('button', { name: 'Back to QA Assistant', exact: true })).toHaveCount(0);
+    await showWorkspaceView(window, 'Sessions');
     await expect(settings).toBeHidden();
     await showWorkspaceView(window, 'Settings');
     await expect(settings).toBeVisible();
@@ -2918,7 +2929,7 @@ test.describe('QA Assistant desktop application', () => {
     await expectStablePortraitSurface(window, 'Settings', 'light');
 
     await expectActionsWithinPortrait([
-      settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
+      settings.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General', exact: true }),
     ]);
     const resetAll = settings.getByRole('button', { name: 'Reset All to Defaults', exact: true });
     await resetAll.scrollIntoViewIfNeeded();
@@ -2930,7 +2941,7 @@ test.describe('QA Assistant desktop application', () => {
     await settingsScroller.evaluate((element) => { element.scrollTop = 0; });
     await expect.poll(() => settingsScroller.evaluate((element) => element.scrollTop)).toBe(0);
     await expectActionsWithinPortrait([
-      settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
+      settings.getByRole('navigation', { name: 'Settings sections' }).getByRole('button', { name: 'General', exact: true }),
     ]);
     // The Providers section, further down the same page, names the harness's
     // temporary providers.json: show the usual location instead.
@@ -2978,7 +2989,6 @@ test.describe('QA Assistant desktop application', () => {
     expect(scrollLayout.scrollHeight).toBeGreaterThan(scrollLayout.clientHeight);
     expect(scrollLayout.scrollWidth).toBeLessThanOrEqual(scrollLayout.clientWidth);
     await expectActionsWithinPortrait([
-      shortcuts.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
       shortcuts.getByRole('button', {
         name: 'Rebind Start/Stop Recording',
         exact: true,
