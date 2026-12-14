@@ -76,7 +76,7 @@ test('transcribes a saved session again with a provider, after confirming the ed
       .getByRole('button', { name: 'Sessions', exact: true }).click();
     await workspace.getByRole('button', { name: /Checkout Page/ }).click();
 
-    await workspace.getByRole('combobox', { name: 'Transcription engine' }).selectOption('provider:local-speech');
+    await workspace.getByRole('combobox', { name: 'Transcription engine' }).selectOption('provider:local-speech:whisper-1');
     await workspace.getByRole('button', { name: 'Transcribe Again' }).click();
 
     // The session was edited by hand: nothing happens before the user confirms.
@@ -102,7 +102,7 @@ test('transcribes a saved session again with a provider, after confirming the ed
       reviewFeedbackItems: Array<{ transcription: string }>;
     };
     expect(metadata.reviewedAt).toBeUndefined();
-    expect(metadata.retranscription?.engine).toBe('Local Speech');
+    expect(metadata.retranscription?.engine).toBe('Local Speech (whisper-1)');
     expect(metadata.reviewFeedbackItems.map((item) => item.transcription)).toEqual([
       'The checkout total is wrong.',
       'The coupon field is hidden.',
