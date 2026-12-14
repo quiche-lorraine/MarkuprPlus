@@ -14,6 +14,7 @@ import {
   type SessionStatus,
 } from '../../shared/sessionStatus';
 import { localPathToFileUrl } from './fileUrl';
+import { renderReportMarkdown } from './reportMarkdown';
 import { Icon } from './icons';
 import { SessionEditor } from './SessionEditor';
 import { RetranscribeSection } from './RetranscribeSection';
@@ -63,6 +64,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [reportRevision, setReportRevision] = useState(0);
+  const [showRawReport, setShowRawReport] = useState(false);
   const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [exporting, setExporting] = useState(false);
 
@@ -221,6 +223,10 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   }, [refreshSessions]);
 
   const editableReport = report?.review ? { ...report, review: report.review } : null;
+  const reportHtml = useMemo(
+    () => (report?.markdown ? renderReportMarkdown(report.markdown, report.folder) : ''),
+    [report?.markdown, report?.folder],
+  );
 
   return (
     <div className="ws-sessions">
@@ -432,10 +438,42 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                   </section>
                 )}
                 <section className="ws-section" aria-label="Report file">
-                  <h3 className="ws-section__title"><Icon name="report" />Report File</h3>
-                  {report.markdown === null
-                    ? <p className="ws-muted">This session has no report file.</p>
-                    : <pre className="ws-report">{report.markdown}</pre>}
+                  <div className="ws-section__head">
+                    <h3 className="ws-section__title"><Icon name="report" />Report File</h3>
+                    {report.markdown !== null && (
+                      <div className="ws-segmented" role="group" aria-label="Report view">
+                        <button
+                          type="button"
+                          className="ws-segmented__btn"
+                          aria-pressed={!showRawReport}
+                          onClick={() => setShowRawReport(false)}
+                        >
+                          Formatted
+                        </button>
+                        <button
+                          type="button"
+                          className="ws-segmented__btn"
+                          aria-pressed={showRawReport}
+                          onClick={() => setShowRawReport(true)}
+                        >
+                          Markdown
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {report.markdown === null && <p className="ws-muted">This session has no report file.</p>}
+                  {report.markdown !== null && showRawReport && (
+                    <pre className="ws-report" translate="no">{report.markdown}</pre>
+                  )}
+                  {report.markdown !== null && !showRawReport && (
+                    <div
+                      className="ws-report-doc"
+                      translate="no"
+                      role="document"
+                      aria-label="Formatted report"
+                      dangerouslySetInnerHTML={{ __html: reportHtml }}
+                    />
+                  )}
                 </section>
               </div>
             )}

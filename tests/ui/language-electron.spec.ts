@@ -24,8 +24,8 @@ async function showSettings(application: ElectronApplication): Promise<Page> {
     workspace = await opened;
     await workspace.waitForLoadState('domcontentloaded');
   }
-  await workspace.getByRole('navigation', { name: /Workspace|工作區/ })
-    .getByRole('button', { name: /^(Settings|設定)$/ })
+  await workspace.getByRole('navigation', { name: /Workspace|工作區|Espace de travail/ })
+    .getByRole('button', { name: /^(Settings|設定|Réglages)$/ })
     .click();
   await workspace.locator('#markuprx-settings-general').scrollIntoViewIfNeeded();
   return workspace;
@@ -80,6 +80,26 @@ test('defaults to English and switches languages without reloading or changing u
     await expect(page.locator('#language-fixture textarea')).toHaveAttribute('placeholder', 'Open Settings');
     await expect(page.locator('html')).toHaveAttribute('data-language-test-session', 'not-reloaded');
     await expect(language).toHaveValue('en');
+  } finally {
+    await application.close();
+    await harness.cleanup();
+  }
+});
+
+test('switches the interface to French', async () => {
+  const harness = await createElectronHarnessEnvironment();
+  const application = await electron.launch({ args: [root], env: harness.env });
+  try {
+    const page = await showSettings(application);
+    const language = page.getByRole('combobox', { name: /Interface language|Langue de l'interface/ });
+    await language.selectOption('fr');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    await expect(page.getByRole('heading', { name: 'Général', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Espace de travail' })
+      .getByRole('button', { name: 'Historique', exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.markuprx.settings.get('uiLanguage'))).toBe('fr');
+    await language.selectOption('en');
+    await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
   } finally {
     await application.close();
     await harness.cleanup();

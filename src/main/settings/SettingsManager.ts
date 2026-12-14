@@ -36,7 +36,7 @@ import {
 } from '../migration/LegacyBrandMigration';
 import { isElectronTestHarnessAllowed } from '../e2e/ElectronTestHarness';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
-import { DEFAULT_WHISPER_INITIAL_PROMPT } from '../../shared/whisperPrompt';
+import { DEFAULT_WHISPER_INITIAL_PROMPT, LEGACY_WHISPER_INITIAL_PROMPTS } from '../../shared/whisperPrompt';
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGES, isUiLanguage } from '../../shared/uiLanguage';
 
 type KeytarModule = Pick<typeof import('keytar'), 'getPassword' | 'setPassword' | 'deletePassword'>;
@@ -264,6 +264,7 @@ export class SettingsManager implements ISettingsManager {
       ...(this.store.get('hotkeys') || {}),
     });
     this.normalizeTranscriptionService();
+    this.normalizeWhisperPrompt();
 
     console.log('[SettingsManager] Initialized with settings version:', SETTINGS_VERSION);
   }
@@ -736,6 +737,17 @@ export class SettingsManager implements ISettingsManager {
 
     // Set current version
     this.store.set('_version' as keyof AppSettings, SETTINGS_VERSION as unknown as AppSettings[keyof AppSettings]);
+  }
+
+  /**
+   * Replace an unedited former default Whisper hint with the current one.
+   */
+  private normalizeWhisperPrompt(): void {
+    const current = this.store.get('localWhisperPrompt') as unknown;
+    if (typeof current === 'string' && LEGACY_WHISPER_INITIAL_PROMPTS.includes(current)) {
+      this.store.set('localWhisperPrompt', DEFAULT_WHISPER_INITIAL_PROMPT);
+      console.log('[SettingsManager] Replaced the former default Whisper vocabulary hint');
+    }
   }
 
   /**

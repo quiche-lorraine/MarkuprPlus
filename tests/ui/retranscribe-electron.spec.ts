@@ -107,7 +107,7 @@ test('transcribes a saved session again with a provider, after confirming the ed
       'The checkout total is wrong.',
       'The coupon field is hidden.',
     ]);
-    await expect(workspace.locator('.ws-report')).toContainText('The coupon field is hidden.');
+    await expect(workspace.getByLabel('Formatted report')).toContainText('The coupon field is hidden.');
     await expect(workspace.getByText(/Last transcribed again with Local Speech/)).toBeVisible();
   } finally {
     await application.close();

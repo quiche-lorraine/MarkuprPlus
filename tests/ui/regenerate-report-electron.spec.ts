@@ -135,7 +135,7 @@ test('writes the report of a saved session again with a profile, after confirmin
     expect(metadata.reviewedAt).toBe('2026-12-01T10:00:00.000Z');
     expect(metadata.reviewFeedbackItems.map((item) => item.transcription))
       .toEqual(['Edited by hand: the checkout total is wrong.']);
-    await expect(workspace.locator('.ws-report')).toContainText('Le total du panier est faux');
+    await expect(workspace.getByLabel('Formatted report')).toContainText('Le total du panier est faux');
     await expect(workspace.getByText(/Last report written with Report Server \(report-model, profile Playtest FR\)/))
       .toBeVisible();
   } finally {

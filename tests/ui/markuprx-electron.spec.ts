@@ -1957,7 +1957,12 @@ test.describe('QA Assistant desktop application', () => {
     expect(metadata.reviewFeedbackItems[0].screenshots[0].imagePath).toBe(screenshotPath);
 
     await workspace.getByRole('button', { name: 'Back to the report' }).click();
-    await expect(workspace.locator('.ws-report')).toContainText(editedText);
+    await expect(workspace.getByLabel('Formatted report')).toContainText(editedText);
+    const reportView = workspace.getByRole('group', { name: 'Report view' });
+    await reportView.getByRole('button', { name: 'Markdown' }).click();
+    await expect(workspace.locator('pre.ws-report')).toContainText(editedText);
+    await reportView.getByRole('button', { name: 'Formatted' }).click();
+    await expect(workspace.getByLabel('Formatted report')).toBeVisible();
     expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
   });
 
@@ -2085,7 +2090,7 @@ test.describe('QA Assistant desktop application', () => {
       launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
     await showWorkspaceView(workspace, 'Sessions');
     await workspace.getByRole('button', { name: /Legacy Session/ }).click();
-    await expect(workspace.locator('.ws-report')).toContainText('Legacy Session');
+    await expect(workspace.getByLabel('Formatted report')).toContainText('Legacy Session');
     await expect(workspace.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
   });
 

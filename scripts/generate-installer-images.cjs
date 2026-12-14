@@ -94,10 +94,13 @@ async function createInstallerSidebar() {
       <circle cx="82" cy="80" r="40" fill="${COLORS.text}" fill-opacity="0.15"/>
       <circle cx="82" cy="80" r="35" fill="${COLORS.text}" fill-opacity="0.1"/>
 
-      <!-- M monogram for QA Assistant -->
-      <text x="82" y="95" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" fill="${COLORS.text}" text-anchor="middle">
-        M
-      </text>
+      <!-- QA mark, the same strokes as the app icon -->
+      <g transform="translate(45.95 43.25) scale(0.07)" fill="none" stroke="${COLORS.text}" stroke-width="74" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="370" cy="500" r="140"/>
+        <path d="M440 580L515 675"/>
+        <path d="M565 690L685 330L805 690"/>
+        <path d="M609 570H761"/>
+      </g>
 
       <!-- App name -->
       <text x="82" y="150" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600" fill="${COLORS.text}" text-anchor="middle">
@@ -106,10 +109,10 @@ async function createInstallerSidebar() {
 
       <!-- Tagline -->
       <text x="82" y="170" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="${COLORS.text}" fill-opacity="0.8" text-anchor="middle">
-        AI-Ready Feedback
+        Screen and voice
       </text>
       <text x="82" y="185" font-family="Segoe UI, Arial, sans-serif" font-size="9" fill="${COLORS.text}" fill-opacity="0.8" text-anchor="middle">
-        Capture Tool
+        QA reports
       </text>
 
       <!-- Decorative elements -->
