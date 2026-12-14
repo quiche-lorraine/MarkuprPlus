@@ -74,7 +74,7 @@ describe('native application menu public brand', () => {
     expect(JSON.stringify(nativeMenuState.template)).not.toContain('MarkuprX');
     click();
     expect(nativeMenuState.openExternal)
-      .toHaveBeenCalledWith('https://github.com/quiche-lorraine/MarkuprPlus');
+      .toHaveBeenCalledWith('https://github.com/quiche-lorraine/qa-assistant');
   });
 
   it.each([

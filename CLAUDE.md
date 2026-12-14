@@ -1,4 +1,6 @@
-# CLAUDE.md - MarkuprPlus
+# CLAUDE.md - QA Assistant (fork of MarkuprPlus)
+
+> QA Assistant is a fork of [MarkuprPlus](https://github.com/hashfunction/MarkuprPlus). The repository is `quiche-lorraine/qa-assistant`; the app, CLI and MCP server still use the MarkuprPlus name.
 
 ## Project Overview
 

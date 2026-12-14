@@ -403,7 +403,7 @@ When reporting an issue:
 
 ### Contact
 
-- **Repository**: [quiche-lorraine/MarkuprPlus](https://github.com/quiche-lorraine/MarkuprPlus)
+- **Repository**: [quiche-lorraine/qa-assistant](https://github.com/quiche-lorraine/qa-assistant)
 - **Documentation**: This documentation
 - **Release Notes**: Check for known issues in release notes
 

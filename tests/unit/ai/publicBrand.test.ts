@@ -34,7 +34,7 @@ describe('AI-generated public attribution', () => {
       },
     );
 
-    expect(markdown).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/MarkuprPlus)');
+    expect(markdown).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/qa-assistant)');
     expect(markdown).not.toContain('MarkuprX');
     expect(markdown).not.toContain('markuprx.com');
   });

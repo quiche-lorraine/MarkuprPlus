@@ -84,13 +84,13 @@ export function findBrandViolations(files, readFile, packageJson) {
   const expectedPackageFields = {
     name: 'markuprplus',
     productName: 'MarkuprPlus',
-    homepage: 'https://github.com/quiche-lorraine/MarkuprPlus',
+    homepage: 'https://github.com/quiche-lorraine/qa-assistant',
     repository: {
       type: 'git',
-      url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
+      url: 'git+https://github.com/quiche-lorraine/qa-assistant.git',
     },
     bugs: {
-      url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
+      url: 'https://github.com/quiche-lorraine/qa-assistant/issues',
     },
     private: true,
   };
