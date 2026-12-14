@@ -120,7 +120,9 @@ test('persists the selected language across renderer reloads and synchronizes ot
     await expect(language).toHaveValue('en');
     await sibling.evaluate(() => window.markuprx.settings.set('uiLanguage', 'zh-TW'));
     await expect(language).toHaveValue('zh-TW');
-    await page.getByRole('button', { name: '將此區段重設為預設值', exact: true }).click();
+    await page.locator('#markuprx-settings-general')
+      .getByRole('button', { name: '將此區段重設為預設值', exact: true })
+      .click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(sibling.locator('html')).toHaveAttribute('lang', 'en');
     await expect(language).toHaveValue('en');

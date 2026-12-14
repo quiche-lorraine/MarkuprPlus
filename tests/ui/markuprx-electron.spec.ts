@@ -657,7 +657,7 @@ function settingsSection(scope: Page | Locator, name: string): Locator {
 
 async function revealSettingsSection(scope: Page | Locator, name: string): Promise<Locator> {
   const section = settingsSection(scope, name);
-  await section.scrollIntoViewIfNeeded();
+  await section.evaluate((element) => element.scrollIntoView({ block: 'start' }));
   return section;
 }
 
@@ -2722,7 +2722,7 @@ test.describe('QA Assistant desktop application', () => {
     expect(await seriousAccessibilityViolations(popover)).toEqual([]);
 
     const window = await openWorkspaceView(application, popover, 'Settings');
-    await expect(window.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     await expect(window.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
     await window.waitForTimeout(500);
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
@@ -2824,6 +2824,12 @@ test.describe('QA Assistant desktop application', () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const popover = launched.mainWindow;
+    // Every section is on one page, so the output folder is always on screen:
+    // show a neutral path instead of the harness's temporary folder.
+    await popover.evaluate(() => window.markuprx.settings.set(
+      'outputDirectory',
+      '/home/tester/Documents/QA Assistant',
+    ));
     const window = await openWorkspaceView(application, popover, 'Settings');
     await setRendererTheme(window, 'light');
     await expectPortraitWindow(application, window);
@@ -2862,6 +2868,11 @@ test.describe('QA Assistant desktop application', () => {
     await expectActionsWithinPortrait([
       settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
     ]);
+    // The Providers section, further down the same page, names the harness's
+    // temporary providers.json: show the usual location instead.
+    await settings.getByText('/user-data/providers.json').evaluate((element) => {
+      element.textContent = '~/.config/…/providers.json';
+    });
     await expectPublicPortraitScreenshot(window, 'settings.png', 'settings-workspace.png');
 
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
@@ -3383,8 +3394,8 @@ test.describe('QA Assistant desktop application', () => {
     }))).toEqual({ theme: 'dark', accent: customAccent });
 
     window = await openWorkspaceView(application, popover, 'Settings');
-    await revealSettingsSection(window, 'Appearance');
-    await window.getByTitle('Reset section to defaults').click();
+    const appearanceSection = await revealSettingsSection(window, 'Appearance');
+    await appearanceSection.getByTitle('Reset section to defaults').click();
     await expect.poll(() => window.evaluate(async () => ({
       theme: await window.markuprx.settings.get('theme'),
       accentColor: await window.markuprx.settings.get('accentColor'),
