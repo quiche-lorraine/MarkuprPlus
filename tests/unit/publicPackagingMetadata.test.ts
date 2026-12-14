@@ -140,7 +140,7 @@ describe('public packaging identity', () => {
     expect(changelog).toMatch(
       /^# Changelog\n\nAll notable changes to MarkuprPlus will be documented in this file\./,
     );
-    expect(changelog).toContain('## Unreleased — MarkuprPlus');
+    expect(changelog).toContain('## Upstream changes after 3.2.0 (shipped in the first release of this fork)');
     expect(changelog).toContain(
       '- Rebranded the public desktop experience and documentation as MarkuprPlus.',
     );
@@ -157,7 +157,7 @@ describe('public packaging identity', () => {
       '- Windows publisher identity is derived from the signing certificate; '
       + 'signed releases must verify the actual certificate subject.',
     );
-    expect(changelog.indexOf('## Unreleased — MarkuprPlus')).toBeLessThan(
+    expect(changelog.indexOf('## Upstream changes after 3.2.0 (shipped in the first release of this fork)')).toBeLessThan(
       changelog.indexOf('## 3.0.0'),
     );
     expect(changelog).toContain('**MarkuprX Initial Public Release**');
