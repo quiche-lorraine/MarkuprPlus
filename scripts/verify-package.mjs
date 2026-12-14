@@ -182,7 +182,7 @@ async function assertPublicPackageLayout(resources) {
   }
 
   if (layout?.startsWith('linux-')) {
-    const executable = join(dirname(resources), 'QA Assistant');
+    const executable = join(dirname(resources), 'qa-assistant');
     if (!(await exists(executable))) {
       throw new Error(`Packaged Linux executable is missing: ${executable}`);
     }

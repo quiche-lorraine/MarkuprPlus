@@ -203,7 +203,7 @@ describe('public package verification', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      `Packaged Linux executable is missing: ${join(unpacked, 'QA Assistant')}`,
+      `Packaged Linux executable is missing: ${join(unpacked, 'qa-assistant')}`,
     );
   });
 
