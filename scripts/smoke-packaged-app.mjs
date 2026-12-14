@@ -8,7 +8,8 @@ import { dirname, join, resolve } from 'node:path';
 
 import { runStartupProbe } from './lib/startup-probe.mjs';
 
-const PUBLIC_PRODUCT_NAME = 'MarkuprPlus';
+const PUBLIC_PRODUCT_NAME = 'QA Assistant';
+const PUBLIC_EXECUTABLE_NAME = 'qa-assistant';
 const { version: expectedVersion } = JSON.parse(
   await readFile(new URL('../package.json', import.meta.url), 'utf8'),
 );
@@ -35,7 +36,7 @@ function defaultPackagedLayout(platform, arch, releaseRoot = resolve('release'))
       `${PUBLIC_PRODUCT_NAME}.app`,
       'Contents',
       'MacOS',
-      PUBLIC_PRODUCT_NAME,
+      PUBLIC_EXECUTABLE_NAME,
     );
     return {
       executablePath,
@@ -51,14 +52,14 @@ function defaultPackagedLayout(platform, arch, releaseRoot = resolve('release'))
   if (platform === 'win32') {
     const outputDirectory = 'win-unpacked';
     return {
-      executablePath: join(releaseRoot, outputDirectory, `${PUBLIC_PRODUCT_NAME}.exe`),
+      executablePath: join(releaseRoot, outputDirectory, `${PUBLIC_EXECUTABLE_NAME}.exe`),
       resourcesPath: join(releaseRoot, outputDirectory, 'resources'),
     };
   }
   if (platform === 'linux') {
     const outputDirectory = arch === 'arm64' ? 'linux-arm64-unpacked' : 'linux-unpacked';
     return {
-      executablePath: join(releaseRoot, outputDirectory, PUBLIC_PRODUCT_NAME),
+      executablePath: join(releaseRoot, outputDirectory, PUBLIC_EXECUTABLE_NAME),
       resourcesPath: join(releaseRoot, outputDirectory, 'resources'),
     };
   }
@@ -117,7 +118,7 @@ try {
     Object.entries(process.env).filter((entry) => entry[1] !== undefined),
   );
   const launchArguments = [
-    '--markuprplus-package-smoke',
+    '--qa-assistant-package-smoke',
     `--user-data-dir=${userDataDir}`,
   ];
   const launchEnvironment = {

@@ -82,8 +82,8 @@ export function findBrandViolations(files, readFile, packageJson) {
   }
 
   const expectedPackageFields = {
-    name: 'markuprplus',
-    productName: 'MarkuprPlus',
+    name: 'qa-assistant',
+    productName: 'QA Assistant',
     homepage: 'https://github.com/quiche-lorraine/qa-assistant',
     repository: {
       type: 'git',
@@ -108,10 +108,10 @@ export function findBrandViolations(files, readFile, packageJson) {
       violations.push(`package.json: script ${name} must not publish to an unconfigured update provider`);
     }
   }
-  if (packageJson.bin?.markuprplus !== 'dist/cli/index.mjs'
-    || packageJson.bin?.['markuprplus-mcp'] !== 'dist/mcp/index.mjs'
+  if (packageJson.bin?.['qa-assistant'] !== 'dist/cli/index.mjs'
+    || packageJson.bin?.['qa-assistant-mcp'] !== 'dist/mcp/index.mjs'
     || Object.keys(packageJson.bin || {}).length !== 2) {
-    violations.push('package.json: public binaries must be exactly markuprplus and markuprplus-mcp');
+    violations.push('package.json: public binaries must be exactly qa-assistant and qa-assistant-mcp');
   }
   for (const requiredPath of requiredPaths) {
     if (!repositoryFileSet.has(requiredPath)) violations.push(`${requiredPath}: missing canonical file`);

@@ -1,9 +1,9 @@
 # =============================================================================
-# MarkuprPlus Release Pipeline
+# QA Assistant Release Pipeline
 # =============================================================================
 # Called by release-please.yml once release-please has created the release
 # and its v* tag; can also be run by hand on an existing tag to rebuild it.
-# Builds installers for Windows and Linux (MarkuprPlus is not distributed
+# Builds installers for Windows and Linux (QA Assistant is not distributed
 # for macOS) and the CLI/MCP companion package.
 # Creates GitHub Release with changelog and assets
 # =============================================================================
@@ -246,7 +246,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=${{ needs.validate-tag.outputs.version }}
-          PACKAGE="markuprplus-${VERSION}.tgz"
+          PACKAGE="qa-assistant-${VERSION}.tgz"
 
           npm pack
           test -f "$PACKAGE"
@@ -259,13 +259,13 @@ jobs:
 
           PREFIX="$RUNNER_TEMP/companion-prefix"
           npm install --global --prefix "$PREFIX" "./$PACKAGE"
-          test "$("$PREFIX/bin/markuprplus" --version)" = "$VERSION"
+          test "$("$PREFIX/bin/qa-assistant" --version)" = "$VERSION"
 
       - name: Upload companion artifact
         uses: actions/upload-artifact@v6
         with:
           name: release-companion
-          path: markuprplus-${{ needs.validate-tag.outputs.version }}.tgz
+          path: qa-assistant-${{ needs.validate-tag.outputs.version }}.tgz
           if-no-files-found: error
           retention-days: 30
 
@@ -306,10 +306,11 @@ jobs:
           echo "" >> $NOTES
           echo "| Platform | Download |" >> $NOTES
           echo "|----------|----------|" >> $NOTES
-          echo "| Windows | \`markuprplus-Setup-${VERSION}.exe\` |" >> $NOTES
-          echo "| Linux (AppImage) | \`markuprplus-${VERSION}-x86_64.AppImage\` |" >> $NOTES
-          echo "| Linux (Debian/Ubuntu) | \`markuprplus-${VERSION}-amd64.deb\` |" >> $NOTES
-          echo "| CLI / MCP companion | \`markuprplus-${VERSION}.tgz\` |" >> $NOTES
+          echo "| Windows | \`qa-assistant-Setup-${VERSION}.exe\` |" >> $NOTES
+          echo "| Windows (portable) | \`qa-assistant-${VERSION}-portable.exe\` |" >> $NOTES
+          echo "| Linux (AppImage) | \`qa-assistant-${VERSION}-x86_64.AppImage\` |" >> $NOTES
+          echo "| Linux (Debian/Ubuntu) | \`qa-assistant-${VERSION}-amd64.deb\` |" >> $NOTES
+          echo "| CLI / MCP companion | \`qa-assistant-${VERSION}.tgz\` |" >> $NOTES
           echo "" >> $NOTES
           echo "## Checksums" >> $NOTES
           echo "" >> $NOTES
@@ -323,7 +324,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.tag }}
-          name: MarkuprPlus v${{ needs.validate-tag.outputs.version }}
+          name: QA Assistant v${{ needs.validate-tag.outputs.version }}
           body_path: RELEASE_NOTES.md
           append_body: true
           draft: false
@@ -346,7 +347,7 @@ jobs:
         run: |
           VERSION=${{ needs.validate-tag.outputs.version }}
           gh release view "${{ inputs.tag }}" --json assets --jq '.assets[].name' \
-            | grep -Fx "markuprplus-${VERSION}.tgz"
+            | grep -Fx "qa-assistant-${VERSION}.tgz"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

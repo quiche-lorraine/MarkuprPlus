@@ -1,7 +1,7 @@
 /**
  * notarize.cjs
  *
- * Apple notarization hook for MarkuprPlus. electron-builder invokes this from
+ * Apple notarization hook for QA Assistant. electron-builder invokes this from
  * `afterSign`, once the .app bundle has been code signed and before the DMG and
  * ZIP artifacts are assembled. `@electron/notarize` submits the bundle to Apple
  * and staples the resulting ticket to it, so every artifact built afterwards
@@ -188,7 +188,7 @@ exports.default = async function notarizing(context) {
   const { electronPlatformName, appOutDir } = context;
 
   log.divider();
-  log.info('MarkuprPlus Notarization');
+  log.info('QA Assistant Notarization');
   log.divider();
 
   // Only notarize on macOS

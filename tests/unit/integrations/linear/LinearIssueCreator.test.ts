@@ -748,10 +748,10 @@ describe('LinearIssueCreator', () => {
 
       const firstBody = JSON.parse(mockFetch.mock.calls[2][1].body);
       const desc = firstBody.variables.input.description;
-      expect(desc).toContain('MarkuprPlus Feedback: FB-001');
+      expect(desc).toContain('QA Assistant Feedback: FB-001');
       expect(desc).toContain('**Severity:** Critical');
       expect(desc).toContain('**Category:** Bug');
-      expect(desc).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/qa-assistant)');
+      expect(desc).toContain('[QA Assistant](https://github.com/quiche-lorraine/qa-assistant)');
       expect(desc).not.toContain('MarkuprX');
       expect(desc).not.toContain('markuprx.com');
     });

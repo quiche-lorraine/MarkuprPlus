@@ -11,7 +11,7 @@ describe('SessionReportReader', () => {
   let outputDir: string;
 
   beforeEach(async () => {
-    outputDir = await fs.mkdtemp(join(tmpdir(), 'markuprplus-report-'));
+    outputDir = await fs.mkdtemp(join(tmpdir(), 'qa-assistant-report-'));
   });
 
   afterEach(async () => {

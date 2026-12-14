@@ -10,7 +10,7 @@ const testHarnessAllowed = isElectronTestHarnessAllowed({
 });
 const packagedSmokeAllowed = app.isPackaged
   && process.env.MARKUPRX_PACKAGE_SMOKE === '1'
-  && process.argv.includes('--markuprplus-package-smoke');
+  && process.argv.includes('--qa-assistant-package-smoke');
 const isolatedRuntime = testHarnessAllowed || packagedSmokeAllowed;
 
 if (isolatedRuntime) {

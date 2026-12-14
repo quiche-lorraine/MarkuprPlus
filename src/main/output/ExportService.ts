@@ -419,7 +419,7 @@ class ExportServiceImpl {
       protectRendererNavigation(pdfWindow.webContents);
       // Use an exclusive private namespace so another local process cannot
       // pre-create or redirect Chromium's staging document.
-      temporaryDirectory = await fs.mkdtemp(path.join(tmpdir(), 'markuprplus-pdf-export-'));
+      temporaryDirectory = await fs.mkdtemp(path.join(tmpdir(), 'qa-assistant-pdf-export-'));
       await fs.chmod(temporaryDirectory, 0o700);
       const temporaryHtmlPath = path.join(temporaryDirectory, 'document.html');
       await fs.writeFile(temporaryHtmlPath, htmlContent, {

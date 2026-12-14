@@ -100,7 +100,7 @@ async function testTranscription(
     await transcribeWithProvider(
       config,
       apiKey,
-      { buffer: silentWav(), mimeType: 'audio/wav', fileName: 'markuprplus-test.wav', durationMs: 1_000 },
+      { buffer: silentWav(), mimeType: 'audio/wav', fileName: 'qa-assistant-test.wav', durationMs: 1_000 },
       {
         fetchImpl: deps.fetchFn,
         timeoutMs: deps.timeoutMs

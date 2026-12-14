@@ -44,7 +44,7 @@ describe('marked issue session exports', () => {
     expect(html).toContain('MX-001');
     expect(html).toContain('The save button overlaps the footer.');
     expect(html.match(/marked-issue-001\.png/g)).toHaveLength(1);
-    expect(html).toContain('content="MarkuprPlus"');
+    expect(html).toContain('content="QA Assistant"');
     expect(html).toContain('href="https://github.com/quiche-lorraine/qa-assistant"');
     expect(html).not.toContain('MarkuprX');
     expect(html).not.toContain('markuprx.com');
@@ -55,6 +55,6 @@ describe('marked issue session exports', () => {
     expect(json.session.markedIssues).toEqual([markedIssue]);
     expect(json.summary.itemCount).toBe(1);
     expect(json.summary.screenshotCount).toBe(1);
-    expect(json.generator).toBe('MarkuprPlus v3.0.0');
+    expect(json.generator).toBe('QA Assistant v3.0.0');
   });
 });

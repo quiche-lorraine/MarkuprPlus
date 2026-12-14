@@ -40,7 +40,7 @@ describe('SavedReviewStore', () => {
   let sessionDir: string;
 
   beforeEach(async () => {
-    sessionDir = await fs.mkdtemp(join(tmpdir(), 'markuprplus-review-store-'));
+    sessionDir = await fs.mkdtemp(join(tmpdir(), 'qa-assistant-review-store-'));
     await fs.mkdir(join(sessionDir, 'screenshots'));
     await fs.writeFile(join(sessionDir, 'screenshots', 'fb-001.png'), '');
     await fs.writeFile(join(sessionDir, 'screenshots', 'marked-issue-001.png'), '');

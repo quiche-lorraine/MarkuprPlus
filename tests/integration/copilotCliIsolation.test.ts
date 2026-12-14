@@ -12,9 +12,9 @@ import {
 } from '../../src/main/ai/providers/ProfiledCliProvider';
 
 // Opt-in contract test against a real CLI, with a loopback model and no cloud requests.
-describe.skipIf(process.env.MARKUPRPLUS_TEST_COPILOT !== '1')('Copilot CLI isolation contract', () => {
+describe.skipIf(process.env.QA_ASSISTANT_TEST_COPILOT !== '1')('Copilot CLI isolation contract', () => {
   it('exposes no tools and sends private context and images without loading user extensions', async () => {
-    const home = await mkdtemp(join(tmpdir(), 'markuprplus-copilot-contract-'));
+    const home = await mkdtemp(join(tmpdir(), 'qa-assistant-copilot-contract-'));
     const marker = join(home, 'must-not-exist');
     const analysis = {
       summary: 'Synthetic report with a deliberately long summary that exceeds terminal width. '.repeat(4).trim(),

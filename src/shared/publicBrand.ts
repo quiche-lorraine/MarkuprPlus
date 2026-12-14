@@ -1,4 +1,4 @@
-export const PUBLIC_BRAND_NAME = 'MarkuprPlus';
+export const PUBLIC_BRAND_NAME = 'QA Assistant';
 export const PUBLIC_WEBSITE_URL =
   'https://github.com/quiche-lorraine/qa-assistant';
 export const PUBLIC_REPOSITORY_URL =

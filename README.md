@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="src/renderer/assets/logo.svg" alt="MarkuprPlus" width="80" height="80">
+  <img src="src/renderer/assets/logo.svg" alt="QA Assistant" width="80" height="80">
 </p>
 
 <h1 align="center">QA Assistant</h1>
 
 <p align="center">
-  <em>A fork of <a href="https://github.com/hashfunction/MarkuprPlus">MarkuprPlus</a>, adapted by Quiche Lorraine Games for Windows and Linux. The app, CLI and MCP server still use the MarkuprPlus name for now.</em>
+  <em>A fork of <a href="https://github.com/hashfunction/MarkuprPlus">MarkuprPlus</a>, adapted by Quiche Lorraine Games for Windows and Linux.</em>
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 > internal use on Windows and Linux. It is not published to npm.
 
 <p align="center">
-  <img src="docs/images/markuprplus/product-tour-v10-poster.png" alt="MarkuprPlus product tour" width="900">
+  <img src="docs/images/qa-assistant/product-tour-v10-poster.png" alt="QA Assistant product tour" width="900">
 </p>
 
 <p align="center">
@@ -45,9 +45,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-0.1.0?style=flat-square" alt="Version 3.2.0"> <!-- x-release-please-version -->
+  <img src="https://img.shields.io/static/v1?label=version&message=0.1.0&color=blue&style=flat-square" alt="Version 0.1.0"> <!-- x-release-please-version -->
   <img src="https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-lightgrey?style=flat-square" alt="Desktop app for Windows and macOS">
-  <a href="#cli"><img src="https://img.shields.io/badge/CLI-markuprplus-blue?style=flat-square" alt="MarkuprPlus CLI"></a>
+  <a href="#cli"><img src="https://img.shields.io/badge/CLI-qa-assistant-blue?style=flat-square" alt="QA Assistant CLI"></a>
   <a href="#mcp-server"><img src="https://img.shields.io/badge/MCP-server-blue?style=flat-square" alt="MCP server for AI agents"></a>
   <img src="https://img.shields.io/badge/transcription-local%20Whisper-4ade80?style=flat-square" alt="Local Whisper transcription">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License"></a>
@@ -66,9 +66,9 @@
 ---
 
 <p align="center">
-  <img src="docs/images/markuprplus/target-clean.png" alt="An app under review, unmarked" width="290">
+  <img src="docs/images/qa-assistant/target-clean.png" alt="An app under review, unmarked" width="290">
   &nbsp;&nbsp;
-  <img src="docs/images/markuprplus/marked-issue-001.png" alt="The same screen with a red freehand ellipse around the problem" width="290">
+  <img src="docs/images/qa-assistant/marked-issue-001.png" alt="The same screen with a red freehand ellipse around the problem" width="290">
 </p>
 
 <p align="center">
@@ -81,9 +81,9 @@ Your coding agent can't see your screen. So you stop working and start transcrib
 
 ## The Solution
 
-MarkuprPlus is a **Windows and macOS desktop app**, with a **CLI**, **MCP server**, and **GitHub Action** for automated workflows. The desktop app lives in the Windows system tray or macOS menu bar. It records the exact window you point at, listens while you narrate, and lets you draw on the live screen without blocking your clicks. When you stop, it transcribes on-device, aligns your words to each mark, and writes a report your agent can act on — one finding per circle, each with its own annotated frame.
+QA Assistant is a **Windows and macOS desktop app**, with a **CLI**, **MCP server**, and **GitHub Action** for automated workflows. The desktop app lives in the Windows system tray or macOS menu bar. It records the exact window you point at, listens while you narrate, and lets you draw on the live screen without blocking your clicks. When you stop, it transcribes on-device, aligns your words to each mark, and writes a report your agent can act on — one finding per circle, each with its own annotated frame.
 
-| Use MarkuprPlus as | What you can do | Get started |
+| Use QA Assistant as | What you can do | Get started |
 |---|---|---|
 | **Windows desktop app** | Record your screen and voice, draw live annotations, and review reports from the system tray. | [Download for Windows](https://github.com/quiche-lorraine/qa-assistant/releases/latest) |
 | **macOS desktop app** | Capture and annotate from the menu bar on Apple Silicon or Intel Macs. | [Download for macOS](https://github.com/quiche-lorraine/qa-assistant/releases/latest) |
@@ -102,7 +102,7 @@ macOS:   Cmd+Shift+F  → talk → Cmd-drag  → Cmd+Shift+F  → paste into you
 
 Use `Ctrl+Shift+F` on Windows or `Cmd+Shift+F` on macOS.
 
-<img src="docs/images/markuprplus/popover-ready.png" alt="The MarkuprPlus popover in its Ready To Capture state" width="320" align="right">
+<img src="docs/images/qa-assistant/popover-ready.png" alt="The QA Assistant popover in its Ready To Capture state" width="320" align="right">
 
 The picker opens above every window. Whatever is under your cursor lights up — click it and the recorder locks onto that window alone, and stays locked through moves, resizes, and app switches. Region and full-display modes are one click away when a finding needs a wider frame.
 
@@ -114,13 +114,13 @@ The capture controls live in one portrait popover, accessible from the Windows s
 
 ### 2. Talk while you work
 
-Keep clicking through your app as usual. MarkuprPlus records the window and your microphone together, then transcribes with Whisper on-device after you stop.
+Keep clicking through your app as usual. QA Assistant records the window and your microphone together, then transcribes with Whisper on-device after you stop.
 
-The picker, the drawing canvas, and the recording HUD are all excluded from screen capture at the OS level — **nothing MarkuprPlus draws ends up in your video.** Only your app does, plus the strokes you meant to leave.
+The picker, the drawing canvas, and the recording HUD are all excluded from screen capture at the OS level — **nothing QA Assistant draws ends up in your video.** Only your app does, plus the strokes you meant to leave.
 
 ### 3. Hold `Ctrl` (Windows) or `Cmd` (macOS) and draw
 
-<img src="docs/images/markuprplus/marked-issue-003.png" alt="A red hand-drawn ellipse around the tab bar of the app under review" width="250" align="right">
+<img src="docs/images/qa-assistant/marked-issue-003.png" alt="A red hand-drawn ellipse around the tab bar of the app under review" width="250" align="right">
 
 Hold the modifier key and drag to paint straight onto the live screen — freehand, circle, or highlight, in a colour you choose. Let go of the key and your next normal click both reaches the app underneath **and** saves that mark, clearing the canvas for the next one.
 
@@ -132,7 +132,7 @@ Three circles means three issues, not one screenshot with three scribbles on it.
 
 Use `Ctrl+Shift+F` on Windows or `Cmd+Shift+F` on macOS.
 
-<img src="docs/images/markuprplus/popover-report.png" alt="The popover showing Report Ready with the markdown path copied to the clipboard" width="320" align="right">
+<img src="docs/images/qa-assistant/popover-report.png" alt="The popover showing Report Ready with the markdown path copied to the clipboard" width="320" align="right">
 
 Whisper runs, your narration is aligned to each mark, and the report is written to disk. The markdown path lands on your clipboard the moment it's ready — paste it straight into Claude Code, Codex, Cursor, or anything else that reads a file.
 
@@ -160,16 +160,16 @@ repository and link them onto your `PATH`:
 ```bash
 npm install
 npm run build:cli && npm run build:mcp
-npm link                     # exposes markuprplus and markuprplus-mcp
+npm link                     # exposes qa-assistant and qa-assistant-mcp
 ```
 
 ```bash
-markuprplus analyze ./recording.mov   # CLI, for recordings you already have
-markuprplus-mcp                       # MCP server, for AI coding agents
+qa-assistant analyze ./recording.mov   # CLI, for recordings you already have
+qa-assistant-mcp                       # MCP server, for AI coding agents
 ```
 
-> **Compatibility:** the public package and commands are `markuprplus` and
-> `markuprplus-mcp`. Existing `.markuprx` project files, storage paths, and app
+> **Compatibility:** the public package and commands are `qa-assistant` and
+> `qa-assistant-mcp`. Existing `.markuprx` project files, storage paths, and app
 > identifiers remain unchanged so upgrades keep their settings and sessions.
 
 ## What Lands in Your Folder
@@ -228,51 +228,51 @@ Marked issues are numbered `MX-001…`; items that come from narration alone are
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/images/markuprplus/providers.png" alt="Provider list with live reachability status" width="100%"><br>
+      <img src="docs/images/qa-assistant/providers.png" alt="Provider list with live reachability status" width="100%"><br>
       <strong>Report providers</strong><br>
       Fifteen ways to turn a session into a report, each showing whether it's reachable <em>right now</em> — CLI version and path, local port, missing key.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/images/markuprplus/review-editor-dark.png" alt="Review editor with editable category and severity chips" width="100%"><br>
+      <img src="docs/images/qa-assistant/review-editor-dark.png" alt="Review editor with editable category and severity chips" width="100%"><br>
       <strong>Review editor</strong><br>
       Reorder findings, retitle them, change category and severity, and drop the ones that were just thinking out loud.
     </td>
     <td width="33%" valign="top">
-      <img src="docs/images/markuprplus/markdown-preview.png" alt="Live markdown preview inside the review editor" width="100%"><br>
+      <img src="docs/images/qa-assistant/markdown-preview.png" alt="Live markdown preview inside the review editor" width="100%"><br>
       <strong>Live markdown preview</strong><br>
       See the exact file your agent will read before you save it. Copy it, open the folder, or export.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/images/markuprplus/popover-recent.png" alt="Recent captures list with item and shot counts" width="100%"><br>
+      <img src="docs/images/qa-assistant/popover-recent.png" alt="Recent captures list with item and shot counts" width="100%"><br>
       <strong>Recent captures</strong><br>
       Every session stays on disk with its item and shot counts. Copy any report path back without hunting through Finder.
     </td>
     <td valign="top">
-      <img src="docs/images/markuprplus/hotkeys-dark.png" alt="Hotkey settings and quick reference" width="100%"><br>
+      <img src="docs/images/qa-assistant/hotkeys-dark.png" alt="Hotkey settings and quick reference" width="100%"><br>
       <strong>Hotkeys</strong><br>
       Record, screenshot, and pause are global and rebindable, with the quick reference kept in the panel.
     </td>
     <td valign="top">
-      <img src="docs/images/markuprplus/appearance.png" alt="Accent colour picker with live preview" width="100%"><br>
+      <img src="docs/images/qa-assistant/appearance.png" alt="Accent colour picker with live preview" width="100%"><br>
       <strong>Appearance</strong><br>
       Ten accent colours plus a custom picker, previewed live. Light and dark follow the system.
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/images/markuprplus/recording-settings.png" alt="Recording behaviour and audio input settings" width="100%"><br>
+      <img src="docs/images/qa-assistant/recording-settings.png" alt="Recording behaviour and audio input settings" width="100%"><br>
       <strong>Recording &amp; audio</strong><br>
       Countdown before recording, audio waveform feedback, and microphone selection.
     </td>
     <td valign="top">
-      <img src="docs/images/markuprplus/transcription.png" alt="Local transcription and credential settings" width="100%"><br>
+      <img src="docs/images/qa-assistant/transcription.png" alt="Local transcription and credential settings" width="100%"><br>
       <strong>Transcription &amp; keys</strong><br>
       Whisper runs locally first. OpenAI only receives audio if local recovery fails <em>and</em> you saved a key.
     </td>
     <td valign="top">
-      <img src="docs/images/markuprplus/tray-menu.png" alt="Menu bar context menu" width="100%"><br>
+      <img src="docs/images/qa-assistant/tray-menu.png" alt="Menu bar context menu" width="100%"><br>
       <strong>Menu bar</strong><br>
       Start a recording, jump to settings, or quit — without opening the popover at all.
     </td>
@@ -281,7 +281,7 @@ Marked issues are numbered `MX-001…`; items that come from narration alone are
 
 ## Local Transcription
 
-On desktop startup, MarkuprPlus downloads the multilingual Whisper **tiny**
+On desktop startup, QA Assistant downloads the multilingual Whisper **tiny**
 model (~75 MB) in the background if no local model is installed. Existing
 models are reused. Download progress and retryable errors appear under
 **Settings > Advanced > Local Transcription**. Interrupted downloads resume on
@@ -307,7 +307,7 @@ missing translations; mark user-content regions with `translate="no"`.
 
 ## Report Providers
 
-Pick the model that turns a capture into a structured report. MarkuprPlus checks each one **before** you record and shows you what it actually found.
+Pick the model that turns a capture into a structured report. QA Assistant checks each one **before** you record and shows you what it actually found.
 
 | Provider | Kind | What it uses |
 |---|---|---|
@@ -356,7 +356,7 @@ credential fallbacks are not copied into the temporary configuration.
 }
 ```
 
-## Why MarkuprPlus
+## Why QA Assistant
 
 **Evidence, not footage.** A screen recording leaves your agent a video it can't watch and you a file you have to narrate twice. This gives you separate findings, one annotated frame each, the words you said at that timestamp, and the window and cursor context.
 
@@ -375,20 +375,20 @@ Give your agent eyes and ears. It can capture screenshots, record your screen wi
 Once the CLI is linked (see [Quick Start](#cli-and-mcp-server-from-a-checkout)), connect GitHub Copilot CLI, the Claude Mac app, or Codex with the setup command:
 
 ```bash
-markuprplus integrate copilot
-markuprplus integrate claude-desktop
-markuprplus integrate codex
+qa-assistant integrate copilot
+qa-assistant integrate claude-desktop
+qa-assistant integrate codex
 ```
 
-Run the command for each client you use, then restart that client. Claude setup covers both Chat and Code. Codex shares its configuration with its CLI. Add `--dry-run` to preview; existing settings and other servers are preserved, and changed files are backed up. An existing conflicting `markuprplus` entry requires `--force`. See [client setup and capabilities](README-MCP.md#client-configuration) for details.
+Run the command for each client you use, then restart that client. Claude setup covers both Chat and Code. Codex shares its configuration with its CLI. Add `--dry-run` to preview; existing settings and other servers are preserved, and changed files are backed up. An existing conflicting `qa-assistant` entry requires `--force`. See [client setup and capabilities](README-MCP.md#client-configuration) for details.
 
 For manual setup, **Claude Code** (`~/.claude.json` or project `.mcp.json`), Cursor, and Windsurf take the same shape:
 
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
-      "command": "markuprplus-mcp",
+    "QA Assistant": {
+      "command": "qa-assistant-mcp",
       "args": []
     }
   }
@@ -422,24 +422,24 @@ Full MCP documentation: [README-MCP.md](README-MCP.md).
 ## CLI
 
 ```bash
-markuprplus analyze ./recording.mov
+qa-assistant analyze ./recording.mov
 ```
 
 | Command | What it does |
 |---|---|
-| `markuprplus analyze <video>` | Turn an existing recording into a structured report |
-| `markuprplus watch [dir]` | Process new recordings from a folder as they land |
-| `markuprplus doctor` | Check your environment for dependencies and configuration |
-| `markuprplus init` | Scaffold configuration |
-| `markuprplus push github <report>` | Create GitHub issues from a report |
-| `markuprplus push linear <report>` | Create Linear issues from a report |
+| `qa-assistant analyze <video>` | Turn an existing recording into a structured report |
+| `qa-assistant watch [dir]` | Process new recordings from a folder as they land |
+| `qa-assistant doctor` | Check your environment for dependencies and configuration |
+| `qa-assistant init` | Scaffold configuration |
+| `qa-assistant push github <report>` | Create GitHub issues from a report |
+| `qa-assistant push linear <report>` | Create Linear issues from a report |
 
 ```bash
-markuprplus analyze ./recording.mov --output ./reports
-markuprplus analyze ./recording.mov --template github-issue
-markuprplus analyze ./recording.mov --no-frames        # transcript only
-markuprplus watch ~/Desktop --output ./reports
-markuprplus push github ./report.md --repo myorg/myapp --dry-run
+qa-assistant analyze ./recording.mov --output ./reports
+qa-assistant analyze ./recording.mov --template github-issue
+qa-assistant analyze ./recording.mov --no-frames        # transcript only
+qa-assistant watch ~/Desktop --output ./reports
+qa-assistant push github ./report.md --repo myorg/myapp --dry-run
 ```
 
 **Output templates:** `markdown` (default) · `json` · `github-issue` · `linear` · `jira`
@@ -448,7 +448,7 @@ The desktop app also exports `html` and `pdf`.
 **Requirements:** Node.js 20.9+ and [ffmpeg](https://ffmpeg.org/) on your `PATH` (`brew install ffmpeg` / `apt install ffmpeg` / `choco install ffmpeg`).
 
 <p align="center">
-  <img src="assets/demo-cli.gif" alt="MarkuprPlus desktop-to-report workflow demo" width="800">
+  <img src="assets/demo-cli.gif" alt="QA Assistant desktop-to-report workflow demo" width="800">
 </p>
 
 ## Integrations

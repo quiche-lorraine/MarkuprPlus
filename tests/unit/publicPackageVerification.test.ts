@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 const fixtures: string[] = [];
 
 function fixture(): string {
-  const root = mkdtempSync(join(tmpdir(), 'markuprplus-package-verifier-'));
+  const root = mkdtempSync(join(tmpdir(), 'qa-assistant-package-verifier-'));
   fixtures.push(root);
   return root;
 }
@@ -58,20 +58,20 @@ function writeRuntimeTaskbarAssets(resources: string): void {
 }
 
 function validMacPackageSkeleton(root: string): string {
-  const contents = join(root, 'mac', 'MarkuprPlus.app', 'Contents');
+  const contents = join(root, 'mac', 'QA Assistant.app', 'Contents');
   const resources = join(contents, 'Resources');
   const executableDirectory = join(contents, 'MacOS');
   mkdirSync(resources, { recursive: true });
   mkdirSync(executableDirectory, { recursive: true });
   writeFileSync(join(resources, 'app.asar'), 'fixture');
-  writeFileSync(join(executableDirectory, 'MarkuprPlus'), 'fixture');
+  writeFileSync(join(executableDirectory, 'qa-assistant'), 'fixture');
   writeFileSync(
     join(contents, 'Info.plist'),
     `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleDisplayName</key><string>MarkuprPlus</string>
-<key>CFBundleName</key><string>MarkuprPlus</string>
-<key>CFBundleExecutable</key><string>MarkuprPlus</string>
+<key>CFBundleDisplayName</key><string>QA Assistant</string>
+<key>CFBundleName</key><string>QA Assistant</string>
+<key>CFBundleExecutable</key><string>qa-assistant</string>
 <key>CFBundleIdentifier</key><string>com.eddiesanjuan.markuprx</string>
 </dict></plist>`,
   );
@@ -84,7 +84,7 @@ function validWindowsPackageSkeleton(root: string): string {
   const resources = join(unpacked, 'resources');
   mkdirSync(resources, { recursive: true });
   writeFileSync(join(resources, 'app.asar'), 'fixture');
-  writeFileSync(join(unpacked, 'MarkuprPlus.exe'), 'fixture');
+  writeFileSync(join(unpacked, 'qa-assistant.exe'), 'fixture');
   writeRuntimeTrayAssets(resources);
   writeRuntimeTaskbarAssets(resources);
   return resources;
@@ -110,20 +110,20 @@ function validUniversalPackage(
   root: string,
   layout = 'mac-universal',
 ): { executable: string; resources: string } {
-  const contents = join(root, layout, 'MarkuprPlus.app', 'Contents');
+  const contents = join(root, layout, 'QA Assistant.app', 'Contents');
   const resources = join(contents, 'Resources');
   const executableDirectory = join(contents, 'MacOS');
   mkdirSync(resources, { recursive: true });
   mkdirSync(executableDirectory, { recursive: true });
   writeFileSync(join(resources, 'app.asar'), 'fixture');
-  writeFileSync(join(executableDirectory, 'MarkuprPlus'), universalMachO());
+  writeFileSync(join(executableDirectory, 'qa-assistant'), universalMachO());
   writeFileSync(
     join(contents, 'Info.plist'),
     `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleDisplayName</key><string>MarkuprPlus</string>
-<key>CFBundleName</key><string>MarkuprPlus</string>
-<key>CFBundleExecutable</key><string>MarkuprPlus</string>
+<key>CFBundleDisplayName</key><string>QA Assistant</string>
+<key>CFBundleName</key><string>QA Assistant</string>
+<key>CFBundleExecutable</key><string>qa-assistant</string>
 <key>CFBundleIdentifier</key><string>com.eddiesanjuan.markuprx</string>
 </dict></plist>`,
   );
@@ -144,7 +144,7 @@ function validUniversalPackage(
     writeFileSync(join(addon, `sharp-darwin-${architecture}.node`), thinMachO(architecture));
     writeFileSync(join(libvips, `libvips-${architecture}.dylib`), thinMachO(architecture));
   }
-  return { executable: join(executableDirectory, 'MarkuprPlus'), resources };
+  return { executable: join(executableDirectory, 'qa-assistant'), resources };
 }
 
 afterEach(() => {
@@ -158,7 +158,7 @@ describe('public package verification', () => {
     const result = verify(fixture());
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('No packaged MarkuprPlus runtime found');
+    expect(result.stderr).toContain('No packaged QA Assistant runtime found');
   });
 
   it('rejects a macOS bundle that retains the legacy public application name', () => {
@@ -171,7 +171,7 @@ describe('public package verification', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      'Packaged macOS application must be named MarkuprPlus.app',
+      'Packaged macOS application must be named QA Assistant.app',
     );
   });
 
@@ -187,7 +187,7 @@ describe('public package verification', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      `Packaged Windows executable is missing: ${join(unpacked, 'MarkuprPlus.exe')}`,
+      `Packaged Windows executable is missing: ${join(unpacked, 'qa-assistant.exe')}`,
     );
   });
 
@@ -203,27 +203,27 @@ describe('public package verification', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      `Packaged Linux executable is missing: ${join(unpacked, 'MarkuprPlus')}`,
+      `Packaged Linux executable is missing: ${join(unpacked, 'qa-assistant')}`,
     );
   });
 
   it('rejects a public macOS bundle with incompatible plist identity', () => {
     const root = fixture();
-    const appRoot = join(root, 'mac', 'MarkuprPlus.app');
+    const appRoot = join(root, 'mac', 'QA Assistant.app');
     const contents = join(appRoot, 'Contents');
     const resources = join(contents, 'Resources');
     const executableDirectory = join(contents, 'MacOS');
     mkdirSync(resources, { recursive: true });
     mkdirSync(executableDirectory, { recursive: true });
     writeFileSync(join(resources, 'app.asar'), 'fixture');
-    writeFileSync(join(executableDirectory, 'MarkuprPlus'), 'fixture');
+    writeFileSync(join(executableDirectory, 'qa-assistant'), 'fixture');
     writeFileSync(
       join(contents, 'Info.plist'),
       `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleDisplayName</key><string>MarkuprPlus</string>
-<key>CFBundleName</key><string>MarkuprPlus</string>
-<key>CFBundleExecutable</key><string>MarkuprPlus</string>
+<key>CFBundleDisplayName</key><string>QA Assistant</string>
+<key>CFBundleName</key><string>QA Assistant</string>
+<key>CFBundleExecutable</key><string>qa-assistant</string>
 <key>CFBundleIdentifier</key><string>com.example.wrong</string>
 </dict></plist>`,
     );
@@ -242,7 +242,7 @@ describe('public package verification', () => {
     'tray-marketing.png',
   ])('rejects a non-runtime packaged resource: %s', (assetName) => {
     const root = fixture();
-    const appRoot = join(root, 'mac', 'MarkuprPlus.app');
+    const appRoot = join(root, 'mac', 'QA Assistant.app');
     const contents = join(appRoot, 'Contents');
     const resources = join(contents, 'Resources');
     const executableDirectory = join(contents, 'MacOS');
@@ -250,15 +250,15 @@ describe('public package verification', () => {
     mkdirSync(assets, { recursive: true });
     mkdirSync(executableDirectory, { recursive: true });
     writeFileSync(join(resources, 'app.asar'), 'fixture');
-    writeFileSync(join(executableDirectory, 'MarkuprPlus'), 'fixture');
+    writeFileSync(join(executableDirectory, 'qa-assistant'), 'fixture');
     writeFileSync(join(assets, assetName), 'fixture');
     writeFileSync(
       join(contents, 'Info.plist'),
       `<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
-<key>CFBundleDisplayName</key><string>MarkuprPlus</string>
-<key>CFBundleName</key><string>MarkuprPlus</string>
-<key>CFBundleExecutable</key><string>MarkuprPlus</string>
+<key>CFBundleDisplayName</key><string>QA Assistant</string>
+<key>CFBundleName</key><string>QA Assistant</string>
+<key>CFBundleExecutable</key><string>qa-assistant</string>
 <key>CFBundleIdentifier</key><string>com.eddiesanjuan.markuprx</string>
 </dict></plist>`,
     );
@@ -410,7 +410,7 @@ describe('public package verification', () => {
 
   it('rejects a mixed release root containing both canonical and stale artifacts', () => {
     const root = fixture();
-    writeFileSync(join(root, 'markuprplus-3.0.0-arm64.dmg'), 'canonical');
+    writeFileSync(join(root, 'qa-assistant-3.0.0-arm64.dmg'), 'canonical');
     writeFileSync(join(root, 'MarkuprX-3.0.0-arm64-mac.zip'), 'stale');
 
     const result = verify(root, { artifacts: true });
@@ -422,21 +422,24 @@ describe('public package verification', () => {
 
   it('rejects noncanonical distributable filenames even when they use the public name', () => {
     const root = fixture();
-    writeFileSync(join(root, 'MarkuprPlus Installer 3.0.0.dmg'), 'fixture');
+    writeFileSync(join(root, 'QA Assistant Installer 3.0.0.dmg'), 'fixture');
 
     const result = verify(root, { artifacts: true });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('Noncanonical MarkuprPlus distributable filename');
+    expect(result.stderr).toContain('Noncanonical QA Assistant distributable filename');
   });
 
+  // The contract follows package.json, so it keeps holding after each release.
+  const packageVersion = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
+
   it.each([
-    'markuprplus-3.2.0-arm64.dmg',
-    'MarkuprPlus-3.2.0-arm64-mac.zip',
-    'markuprplus-Setup-3.2.0.exe',
-    'MarkuprPlus 3.2.0.exe',
-    'markuprplus-3.2.0-x86_64.AppImage',
-    'markuprplus-3.2.0-amd64.deb',
+    `qa-assistant-${packageVersion}-arm64.dmg`,
+    `QA Assistant-${packageVersion}-arm64-mac.zip`,
+    `qa-assistant-Setup-${packageVersion}.exe`,
+    `qa-assistant-${packageVersion}-portable.exe`,
+    `qa-assistant-${packageVersion}-x86_64.AppImage`,
+    `qa-assistant-${packageVersion}-amd64.deb`,
   ])('accepts the canonical filename contract before runtime verification: %s', (name) => {
     const root = fixture();
     writeFileSync(join(root, name), 'fixture');
@@ -444,7 +447,7 @@ describe('public package verification', () => {
     const result = verify(root, { artifacts: true });
 
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('No packaged MarkuprPlus runtime found');
+    expect(result.stderr).toContain('No packaged QA Assistant runtime found');
     expect(result.stderr).not.toContain('distributable filename');
   });
 
@@ -455,9 +458,9 @@ describe('public package verification', () => {
     const directoryResult = verify(root);
 
     expect(releaseResult.status).toBe(1);
-    expect(releaseResult.stderr).toContain('No MarkuprPlus distributable artifacts found');
+    expect(releaseResult.stderr).toContain('No QA Assistant distributable artifacts found');
     expect(directoryResult.status).toBe(1);
-    expect(directoryResult.stderr).toContain('No packaged MarkuprPlus runtime found');
+    expect(directoryResult.stderr).toContain('No packaged QA Assistant runtime found');
   });
 });
 
@@ -466,36 +469,36 @@ describe('packaged application smoke entry point', () => {
     {
       target: 'darwin:x64',
       executablePath: resolve(
-        'release', 'mac', 'MarkuprPlus.app', 'Contents', 'MacOS', 'MarkuprPlus',
+        'release', 'mac', 'QA Assistant.app', 'Contents', 'MacOS', 'qa-assistant',
       ),
-      resourcesPath: resolve('release', 'mac', 'MarkuprPlus.app', 'Contents', 'Resources'),
+      resourcesPath: resolve('release', 'mac', 'QA Assistant.app', 'Contents', 'Resources'),
     },
     {
       target: 'darwin:arm64',
       executablePath: resolve(
-        'release', 'mac-arm64', 'MarkuprPlus.app', 'Contents', 'MacOS', 'MarkuprPlus',
+        'release', 'mac-arm64', 'QA Assistant.app', 'Contents', 'MacOS', 'qa-assistant',
       ),
       resourcesPath: resolve(
-        'release', 'mac-arm64', 'MarkuprPlus.app', 'Contents', 'Resources',
+        'release', 'mac-arm64', 'QA Assistant.app', 'Contents', 'Resources',
       ),
     },
     {
       target: 'darwin:universal',
       executablePath: resolve(
-        'release', 'mac-universal', 'MarkuprPlus.app', 'Contents', 'MacOS', 'MarkuprPlus',
+        'release', 'mac-universal', 'QA Assistant.app', 'Contents', 'MacOS', 'qa-assistant',
       ),
       resourcesPath: resolve(
-        'release', 'mac-universal', 'MarkuprPlus.app', 'Contents', 'Resources',
+        'release', 'mac-universal', 'QA Assistant.app', 'Contents', 'Resources',
       ),
     },
     {
       target: 'win32:x64',
-      executablePath: resolve('release', 'win-unpacked', 'MarkuprPlus.exe'),
+      executablePath: resolve('release', 'win-unpacked', 'qa-assistant.exe'),
       resourcesPath: resolve('release', 'win-unpacked', 'resources'),
     },
     {
       target: 'linux:x64',
-      executablePath: resolve('release', 'linux-unpacked', 'MarkuprPlus'),
+      executablePath: resolve('release', 'linux-unpacked', 'qa-assistant'),
       resourcesPath: resolve('release', 'linux-unpacked', 'resources'),
     },
   ])('resolves $target public executable and resource paths', (expected) => {
@@ -523,13 +526,13 @@ describe('packaged application smoke entry point', () => {
     const root = fixture();
     const executable = join(
       root,
-      'MarkuprPlus.app',
+      'QA Assistant.app',
       'Contents',
       'MacOS',
-      'MarkuprPlus',
+      'QA Assistant',
     );
-    mkdirSync(join(root, 'MarkuprPlus.app', 'Contents', 'Resources'), { recursive: true });
-    mkdirSync(join(root, 'MarkuprPlus.app', 'Contents', 'MacOS'), { recursive: true });
+    mkdirSync(join(root, 'QA Assistant.app', 'Contents', 'Resources'), { recursive: true });
+    mkdirSync(join(root, 'QA Assistant.app', 'Contents', 'MacOS'), { recursive: true });
     writeFileSync(
       executable,
       '#!/usr/bin/env node\nconsole.log("[Main] Popover ready to show");\n',

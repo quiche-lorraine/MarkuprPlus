@@ -30,7 +30,7 @@ describe('writeSessionStatus', () => {
   let sessionDir: string;
 
   beforeEach(async () => {
-    sessionDir = await fs.mkdtemp(join(tmpdir(), 'markuprplus-status-'));
+    sessionDir = await fs.mkdtemp(join(tmpdir(), 'qa-assistant-status-'));
   });
 
   afterEach(async () => {

@@ -1,16 +1,16 @@
 # CLAUDE.md - QA Assistant (fork of MarkuprPlus)
 
-> QA Assistant is a fork of [MarkuprPlus](https://github.com/hashfunction/MarkuprPlus). The repository is `quiche-lorraine/qa-assistant`; the app, CLI and MCP server still use the MarkuprPlus name.
+> QA Assistant is a fork of [MarkuprPlus](https://github.com/hashfunction/MarkuprPlus). The repository is `quiche-lorraine/qa-assistant`. The app ID (`com.eddiesanjuan.markuprx`), the `MarkuprX` user-data directory and `.markuprx.json` keep their upstream names so existing settings and sessions still load.
 
 ## Project Overview
 
-MarkuprPlus is a macOS/Windows menu bar app and CLI/MCP tool that intelligently captures developer feedback. It records your screen and voice simultaneously, then uses an intelligent post-processing pipeline to correlate transcript timestamps with the screen recording -- extracting the right frames at the right moments and stitching everything into a structured, AI-ready Markdown document. The output is purpose-built for AI coding agents: every screenshot placed exactly where it belongs, every issue clearly documented.
+QA Assistant is a macOS/Windows menu bar app and CLI/MCP tool that intelligently captures developer feedback. It records your screen and voice simultaneously, then uses an intelligent post-processing pipeline to correlate transcript timestamps with the screen recording -- extracting the right frames at the right moments and stitching everything into a structured, AI-ready Markdown document. The output is purpose-built for AI coding agents: every screenshot placed exactly where it belongs, every issue clearly documented.
 
-This repository is the Quiche Lorraine Games internal fork of `hashfunction/MarkuprPlus`, targeting Windows and Linux. It is not published to npm (`"private": true`). Product framing, milestones and tasks live in Ariane (product MarkuprPlus).
+This repository is the Quiche Lorraine Games internal fork of `hashfunction/MarkuprPlus`, targeting Windows and Linux. It is not published to npm (`"private": true`). Product framing, milestones and tasks live in Ariane (product QA Assistant).
 
-MarkuprPlus also ships as:
-- **CLI tool** (`markuprplus analyze ./recording.mov`, after `npm run build:cli && npm link`) -- headless video analysis pipeline
-- **MCP server** (`markuprplus-mcp`) -- standalone Model Context Protocol server for AI coding agents (capture screenshots, analyze video, start/stop recordings); macOS capture only, kept as-is
+QA Assistant also ships as:
+- **CLI tool** (`qa-assistant analyze ./recording.mov`, after `npm run build:cli && npm link`) -- headless video analysis pipeline
+- **MCP server** (`qa-assistant-mcp`) -- standalone Model Context Protocol server for AI coding agents (capture screenshots, analyze video, start/stop recordings); macOS capture only, kept as-is
 - **GitHub Action** (`markuprx-action/`, upstream `eddiesanjuan/markuprx-action@v1`) -- CI/CD visual feedback on PRs; installs the upstream npm package
 
 **Version:** 0.1.0 <!-- x-release-please-version -->
@@ -197,7 +197,7 @@ Session state auto-saves to disk every 5 seconds. On restart after a crash, the 
 When a session completes, the **file path** to the markdown document is copied to clipboard -- not the content. This is deliberate: the file persists on disk, and AI tools can read the full document including screenshots.
 
 ### MCP Server
-The MCP server (`src/mcp/`) exposes MarkuprPlus capabilities as tools for AI coding agents. Tools include screenshot capture, video analysis, and recording session control. Built on `@modelcontextprotocol/sdk`.
+The MCP server (`src/mcp/`) exposes QA Assistant capabilities as tools for AI coding agents. Tools include screenshot capture, video analysis, and recording session control. Built on `@modelcontextprotocol/sdk`.
 
 ## IPC Communication
 
@@ -210,7 +210,7 @@ GitHub Actions workflows in `.github/workflows/`:
 - **release.yml** -- Triggered on version tags: builds Windows and Linux installers plus the CLI/MCP companion and publishes them to GitHub Releases
 - **nightly.yml** -- Nightly Windows and Linux builds for testing
 
-MarkuprPlus is distributed for Windows and Linux only; no workflow uses a macOS runner. Releases are published to GitHub Releases via electron-builder.
+QA Assistant is distributed for Windows and Linux only; no workflow uses a macOS runner. Releases are published to GitHub Releases via electron-builder.
 
 ## Configuration
 
@@ -229,5 +229,5 @@ Optional API keys (stored securely in OS keychain):
 - Secure API key storage via keytar (macOS Keychain, Windows Credential Manager) with encrypted fallback
 - Native module rebuilds handled by `electron-rebuild` (keytar, sharp)
 - CLI and MCP builds use esbuild (see `scripts/build-cli.mjs` and `scripts/build-mcp.mjs`)
-- Not published to npm; the package exposes the `markuprplus` CLI and `markuprplus-mcp` binaries for local use (`npm link`)
+- Not published to npm; the package exposes the `qa-assistant` CLI and `qa-assistant-mcp` binaries for local use (`npm link`)
 - Legacy identifiers (`com.eddiesanjuan.markuprx` app ID, `MarkuprX` user-data directory, `.markuprx.json`) are kept on purpose so existing settings and sessions survive upgrades

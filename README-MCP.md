@@ -1,6 +1,6 @@
-# MarkuprPlus MCP Server
+# QA Assistant MCP Server
 
-Give your AI coding agent eyes and ears. The MarkuprPlus MCP server lets GitHub Copilot CLI, the Claude Mac app, Codex, Claude Code, Cursor, and Windsurf capture screenshots and screen recordings with voice narration, plus context metadata (cursor, active app/window, focused element hints when available), then processes everything into structured, AI-ready Markdown reports.
+Give your AI coding agent eyes and ears. The QA Assistant MCP server lets GitHub Copilot CLI, the Claude Mac app, Codex, Claude Code, Cursor, and Windsurf capture screenshots and screen recordings with voice narration, plus context metadata (cursor, active app/window, focused element hints when available), then processes everything into structured, AI-ready Markdown reports.
 
 **Version:** 3.2.0 | **Platform:** macOS/Windows/Linux | **Protocol:** MCP (Model Context Protocol) over stdio
 
@@ -33,7 +33,7 @@ npm run build:cli && npm run build:mcp
 npm link
 ```
 
-This installs both the `markuprplus` CLI and the `markuprplus-mcp` server binary.
+This installs both the `qa-assistant` CLI and the `qa-assistant-mcp` server binary.
 
 > The MCP server is the agent-facing interface. For day-to-day manual capture, the desktop app is the primary workflow.
 
@@ -44,9 +44,9 @@ This installs both the `markuprplus` CLI and the `markuprplus-mcp` server binary
 With the CLI and MCP server linked (see above), configure the clients you use:
 
 ```bash
-markuprplus integrate copilot
-markuprplus integrate claude-desktop
-markuprplus integrate codex
+qa-assistant integrate copilot
+qa-assistant integrate claude-desktop
+qa-assistant integrate codex
 ```
 
 The setup command uses absolute paths to Node.js and the installed MCP server so Mac apps launched from Finder can start it. It also supplies a PATH for dependencies such as ffmpeg. Re-run setup with `--force` if you move the installation or Node.js runtime.
@@ -57,21 +57,21 @@ The setup command uses absolute paths to Node.js and the installed MCP server so
 | Claude Mac app | `~/Library/Application Support/Claude/claude_desktop_config.json` and `~/.claude.json` | MCP access in Chat and local Code sessions |
 | Codex Mac app and CLI | `~/.codex/config.toml` (honors `CODEX_HOME`) | MCP access in local Codex sessions |
 
-Use `markuprplus integrate claude-code` to configure only Claude Code. The Mac app command configures Chat and Code separately because they use different MCP settings; it does not configure Cowork or cloud sessions. See [Claude's shared configuration documentation](https://code.claude.com/docs/en/desktop#shared-configuration).
+Use `qa-assistant integrate claude-code` to configure only Claude Code. The Mac app command configures Chat and Code separately because they use different MCP settings; it does not configure Cowork or cloud sessions. See [Claude's shared configuration documentation](https://code.claude.com/docs/en/desktop#shared-configuration).
 
-Add `--dry-run` to print the target paths and server entry without writing files. Setup preserves other servers and settings, creates a uniquely named `.bak` copy before changing an existing file, and rejects malformed JSON. Repeating setup is a no-op when the entry matches. Use `--force` to replace a conflicting `markuprplus` entry. Codex setup uses `codex mcp add` to preserve its TOML settings and comments; it requires Codex CLI or a discoverable Codex Mac app, but does not require login to write configuration.
+Add `--dry-run` to print the target paths and server entry without writing files. Setup preserves other servers and settings, creates a uniquely named `.bak` copy before changing an existing file, and rejects malformed JSON. Repeating setup is a no-op when the entry matches. Use `--force` to replace a conflicting `qa-assistant` entry. Codex setup uses `codex mcp add` to preserve its TOML settings and comments; it requires Codex CLI or a discoverable Codex Mac app, but does not require login to write configuration.
 
-After setup, fully quit and restart the client. Ask it to use MarkuprPlus to capture a screenshot, or record narrated feedback with `capture_with_voice`. Approve macOS Screen Recording and Microphone access for the client when prompted. The clients retain their normal tool approval controls. [Copilot MCP setup](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [Claude local MCP setup](https://modelcontextprotocol.io/docs/develop/connect-local-servers), [Codex MCP configuration](https://developers.openai.com/codex/mcp).
+After setup, fully quit and restart the client. Ask it to use QA Assistant to capture a screenshot, or record narrated feedback with `capture_with_voice`. Approve macOS Screen Recording and Microphone access for the client when prompted. The clients retain their normal tool approval controls. [Copilot MCP setup](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [Claude local MCP setup](https://modelcontextprotocol.io/docs/develop/connect-local-servers), [Codex MCP configuration](https://developers.openai.com/codex/mcp).
 
-### Analysis inside MarkuprPlus
+### Analysis inside QA Assistant
 
-MCP lets the client operate MarkuprPlus. To have MarkuprPlus generate a report with one of these providers, select it in **Settings > Advanced**:
+MCP lets the client operate QA Assistant. To have QA Assistant generate a report with one of these providers, select it in **Settings > Advanced**:
 
 - **GitHub Copilot CLI:** requires standalone `copilot` 1.0.83 or newer and `copilot login`. Supports narration and screenshot attachments, including screenshot-only sessions. Each run uses a temporary report agent and isolated configuration that retains authentication and model preferences, with hooks and tools disabled. Unrelated MCP servers and plugins are not loaded. Only report events are collected from its JSON stream, then validated. Choose the CLI default model or enter a model ID available to your account.
 - **Codex CLI / Mac app:** uses the existing Codex provider and ChatGPT login. Discovery checks PATH and common CLI locations, then the bundled `Contents/Resources/codex` executable in `Codex.app` or `ChatGPT.app` under `/Applications` and `~/Applications`. The bundled executable must support the same report flags as the CLI.
-- **Claude Mac app:** supports MCP access in the app. Automatic report generation inside MarkuprPlus requires the separately installed Claude Code CLI; the desktop app does not expose scripting and automation. See [Claude's desktop/CLI comparison](https://code.claude.com/docs/en/desktop#feature-comparison).
+- **Claude Mac app:** supports MCP access in the app. Automatic report generation inside QA Assistant requires the separately installed Claude Code CLI; the desktop app does not expose scripting and automation. See [Claude's desktop/CLI comparison](https://code.claude.com/docs/en/desktop#feature-comparison).
 
-Mac App Store builds run analysis providers through the optional MarkuprPlus CLI Bridge. Update the companion along with the app to use Copilot. If an analysis provider fails, MarkuprPlus preserves the capture and generates the Local Rules report with the failure reason recorded.
+Mac App Store builds run analysis providers through the optional QA Assistant CLI Bridge. Update the companion along with the app to use Copilot. If an analysis provider fails, QA Assistant preserves the capture and generates the Local Rules report with the failure reason recorded.
 
 ### Development checkout
 
@@ -90,8 +90,8 @@ For manual setup, merge into `~/.claude.json` (user scope) or `.mcp.json` in you
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
-      "command": "markuprplus-mcp",
+    "QA Assistant": {
+      "command": "qa-assistant-mcp",
       "args": []
     }
   }
@@ -105,8 +105,8 @@ Add to `.cursor/mcp.json` in your project root (or `~/.cursor/mcp.json` globally
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
-      "command": "markuprplus-mcp",
+    "QA Assistant": {
+      "command": "qa-assistant-mcp",
       "args": []
     }
   }
@@ -120,8 +120,8 @@ Add to `~/.codeium/windsurf/mcp_config.json`:
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
-      "command": "markuprplus-mcp",
+    "QA Assistant": {
+      "command": "qa-assistant-mcp",
       "args": []
     }
   }
@@ -163,7 +163,7 @@ Context: Cursor: 914, 622 | App: Arc | Focus: Submit button
 
 ### `capture_with_voice`
 
-Record screen and voice for a fixed duration, then run the full MarkuprPlus pipeline. Produces a structured Markdown report with transcript, key moments, extracted frames, and capture context metadata.
+Record screen and voice for a fixed duration, then run the full QA Assistant pipeline. Produces a structured Markdown report with transcript, key moments, extracted frames, and capture context metadata.
 
 **Input:**
 | Parameter | Type | Default | Description |
@@ -192,7 +192,7 @@ Report: /Users/you/Documents/markuprx/mcp/session-20260214-143022/feedback-repor
 
 ### `analyze_video`
 
-Process an existing video file through the MarkuprPlus pipeline. Useful for recordings made outside MarkuprPlus (fallback flow; capture tools are the primary flow).
+Process an existing video file through the QA Assistant pipeline. Useful for recordings made outside QA Assistant (fallback flow; capture tools are the primary flow).
 
 **Input:**
 | Parameter | Type | Default | Description |
@@ -256,7 +256,7 @@ Use stop_recording to end and process the recording.
 
 ### `stop_recording`
 
-Stop an active recording and run the full MarkuprPlus pipeline on the captured video.
+Stop an active recording and run the full QA Assistant pipeline on the captured video.
 
 **Input:**
 | Parameter | Type | Default | Description |
@@ -294,7 +294,7 @@ Create one GitHub issue per feedback item, or preview the result with `dryRun: t
 **Input:**
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `reportPath` | string | -- | Absolute path to a MarkuprPlus Markdown report |
+| `reportPath` | string | -- | Absolute path to a QA Assistant Markdown report |
 | `repo` | string | -- | Target repository in `owner/repo` format |
 | `items` | string[] | all | Optional feedback item IDs |
 | `token` | string | environment or `gh` | GitHub token |
@@ -309,7 +309,7 @@ Create one Linear issue per feedback item, or preview the result with `dryRun: t
 **Input:**
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `reportPath` | string | -- | Absolute path to a MarkuprPlus Markdown report |
+| `reportPath` | string | -- | Absolute path to a QA Assistant Markdown report |
 | `teamKey` | string | -- | Linear team key such as `ENG` |
 | `projectName` | string | -- | Optional project name |
 | `token` | string | `LINEAR_API_KEY` | Linear API key |
@@ -333,7 +333,7 @@ Session metadata now includes capture-context snapshots (for example: cursor coo
 ## How It Works
 
 1. **Your AI agent calls a tool** -- e.g., `capture_with_voice({ duration: 30 })`
-2. **MarkuprPlus captures** -- records screen and microphone via ffmpeg
+2. **QA Assistant captures** -- records screen and microphone via ffmpeg
 3. **The pipeline runs** -- transcribes audio (Whisper), detects key moments, extracts frames at those timestamps
 4. **Structured output** -- produces a Markdown report with screenshots placed at the exact moments you described them, enriched with capture context metadata
 5. **Agent reads the report** -- the tool returns the file path; the agent reads and acts on the structured feedback
@@ -407,8 +407,8 @@ Fix:
 
 If your IDE can't connect to the MCP server:
 
-1. **Verify the config** -- check that `"command"` points to `markuprplus-mcp` (or to Node.js with the absolute path of `dist/mcp/index.mjs`)
-2. **Test manually** -- run `markuprplus-mcp` in a terminal. It should start silently (output goes to stderr)
+1. **Verify the config** -- check that `"command"` points to `qa-assistant-mcp` (or to Node.js with the absolute path of `dist/mcp/index.mjs`)
+2. **Test manually** -- run `qa-assistant-mcp` in a terminal. It should start silently (output goes to stderr)
 3. **Check Node.js version** -- `node --version` should be 20.9+
 4. **Restart your IDE** after adding or changing MCP configuration
 
@@ -416,7 +416,7 @@ If your IDE can't connect to the MCP server:
 
 The MCP protocol uses stdout for JSON-RPC communication. If you see garbled output:
 - Ensure no other tools are writing to stdout in the same process
-- All MarkuprPlus logging goes to stderr by design
+- All QA Assistant logging goes to stderr by design
 
 ---
 
@@ -425,7 +425,7 @@ The MCP protocol uses stdout for JSON-RPC communication. If you see garbled outp
 To develop the MCP server locally:
 
 ```bash
-# From an existing MarkuprPlus source checkout
+# From an existing QA Assistant source checkout
 npm install
 
 # Build the MCP server
@@ -440,7 +440,7 @@ For Claude Code, point to your local build:
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "node",
       "args": ["/path/to/markuprx/dist/mcp/index.mjs"]
     }

@@ -168,7 +168,7 @@ describe('TrayManager native integration', () => {
     consoleWarn.mockRestore();
   });
 
-  it('shows MarkuprPlus in every public state tooltip', () => {
+  it('shows QA Assistant in every public state tooltip', () => {
     const manager = createManager('darwin');
     manager.initialize();
     manager.setState('recording');
@@ -180,11 +180,11 @@ describe('TrayManager native integration', () => {
       String(tooltip),
     );
     expect(tooltips).toEqual([
-      expect.stringMatching(/^MarkuprPlus - Ready/),
-      expect.stringMatching(/^MarkuprPlus - Recording/),
-      'MarkuprPlus - Processing...',
-      'MarkuprPlus - Feedback captured!',
-      'MarkuprPlus - Error (click for details)',
+      expect.stringMatching(/^QA Assistant - Ready/),
+      expect.stringMatching(/^QA Assistant - Recording/),
+      'QA Assistant - Processing...',
+      'QA Assistant - Feedback captured!',
+      'QA Assistant - Error (click for details)',
     ]);
     expect(tooltips.join(' ')).not.toContain('MarkuprX');
   });
@@ -198,7 +198,7 @@ describe('TrayManager native integration', () => {
 
     expect(tray.setToolTip).toHaveBeenCalledOnce();
     expect(tray.setToolTip).toHaveBeenCalledWith(
-      'MarkuprPlus - Paused (Cmd+Shift+P to resume)',
+      'QA Assistant - Paused (Cmd+Shift+P to resume)',
     );
   });
 
@@ -223,7 +223,7 @@ describe('TrayManager native integration', () => {
     clickMenuItem(0, 'Settings...');
     clickMenuItem(0, 'Help');
     clickMenuItem(0, 'Contact');
-    clickMenuItem(0, 'Quit MarkuprPlus');
+    clickMenuItem(0, 'Quit QA Assistant');
 
     await vi.waitFor(() => {
       expect(shell.openExternal).toHaveBeenCalledTimes(2);

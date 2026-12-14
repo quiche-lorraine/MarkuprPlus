@@ -23,9 +23,9 @@ for arg in "$@"; do
   esac
 done
 
-echo "==> Stopping MarkuprPlus and legacy processes"
+echo "==> Stopping QA Assistant and legacy processes"
 PATTERNS=(
-  "MarkuprPlus.app/Contents/MacOS/MarkuprPlus"
+  "QA Assistant.app/Contents/MacOS/qa-assistant"
   "markuprx.app/Contents/MacOS/markuprx"
   "markuprx.app/Contents/MacOS/FeedbackFlow"
   "FeedbackFlow.app/Contents/MacOS/FeedbackFlow"
@@ -50,10 +50,10 @@ sleep 1
 
 echo "==> Removing previous installed artifacts"
 TARGETS=(
-  "/Applications/MarkuprPlus.app"
+  "/Applications/QA Assistant.app"
   "/Applications/markuprx.app"
   "/Applications/FeedbackFlow.app"
-  "$HOME/Applications/MarkuprPlus.app"
+  "$HOME/Applications/QA Assistant.app"
   "$HOME/Applications/markuprx.app"
   "$HOME/Applications/FeedbackFlow.app"
   "$HOME/Library/Preferences/com.eddiesanjuan.markuprx.plist"
@@ -94,12 +94,12 @@ fi
 
 if [[ "$DEV_MODE" -eq 1 ]]; then
   if [[ "$RUN_MODE" == "foreground" ]]; then
-    echo "==> Launching MarkuprPlus (dev) in foreground"
+    echo "==> Launching QA Assistant (dev) in foreground"
     npm run dev
     exit 0
   fi
 
-  echo "==> Launching MarkuprPlus (dev) in detached mode"
+  echo "==> Launching QA Assistant (dev) in detached mode"
   mkdir -p "$HOME/Library/Logs/markuprx"
   LOG_FILE="$HOME/Library/Logs/markuprx/dev-run.log"
   : > "$LOG_FILE"
@@ -123,13 +123,13 @@ echo "==> Building production app"
 npm run build
 npx electron-builder --mac --arm64 --dir --config electron-builder.yml
 
-APP_SRC="$ROOT_DIR/release/mac-arm64/MarkuprPlus.app"
+APP_SRC="$ROOT_DIR/release/mac-arm64/QA Assistant.app"
 if [[ ! -d "$APP_SRC" ]]; then
-  echo "Build succeeded but MarkuprPlus.app was not found in release/mac-arm64/"
+  echo "Build succeeded but QA Assistant.app was not found in release/mac-arm64/"
   exit 1
 fi
 
-APP_DEST="/Applications/MarkuprPlus.app"
+APP_DEST="/Applications/QA Assistant.app"
 echo "==> Installing fresh app bundle"
 rm -rf "$APP_DEST"
 cp -R "$APP_SRC" "$APP_DEST"

@@ -17,7 +17,7 @@ draw duplicate placeholders or labels beneath them.
 |                                                          |
 |                                                          |
 |        [App Icon]               [Applications]           |
-|       MarkuprPlus                alias                    |
+|       QA Assistant                alias                    |
 |          (180,170)               (480,170)               |
 |                                                          |
 |              ------->  drag  ------->                    |
@@ -34,7 +34,7 @@ draw duplicate placeholders or labels beneath them.
 ## Design Guidelines
 
 1. **Background**: Should have visual indication of drag direction
-2. **Colors**: Match MarkuprPlus brand (indigo/purple accent)
+2. **Colors**: Match QA Assistant brand (indigo/purple accent)
 3. **Style**: Clean, minimal, professional
 4. **Contrast**: Ensure icons are visible against background
 5. **Alignment**: Background glows are centered at Finder's exact item coordinates

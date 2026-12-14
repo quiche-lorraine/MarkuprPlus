@@ -138,7 +138,7 @@ function runInstallerGenerator(productName: string): Buffer {
     'scripts/generate-installer-images.cjs',
     join(root, 'scripts', 'generate-installer-images.cjs'),
   );
-  writePackage(root, productName, 'https://markuprplus.com');
+  writePackage(root, productName, 'https://qa-assistant.com');
 
   const result = run(join(root, 'scripts', 'generate-installer-images.cjs'), root);
   expect(result, result.stderr).toMatchObject({ status: 0, signal: null });
@@ -293,7 +293,7 @@ describe('public packaging artwork generators', () => {
   });
 
   it('renders installer artwork from the configured public product name', async () => {
-    const publicHeader = runInstallerGenerator('MarkuprPlus');
+    const publicHeader = runInstallerGenerator('QA Assistant');
     const alternateHeader = runInstallerGenerator('AlternateProduct');
 
     expect(publicHeader.equals(alternateHeader)).toBe(false);
@@ -305,7 +305,7 @@ describe('public packaging artwork generators', () => {
   });
 
   it('renders social artwork from public package name and website metadata', async () => {
-    const publicImage = runOgGenerator('MarkuprPlus', 'https://markuprplus.com');
+    const publicImage = runOgGenerator('QA Assistant', 'https://qa-assistant.com');
     const alternateImage = runOgGenerator('AlternateProduct', 'https://example.invalid');
 
     expect(publicImage.image.equals(alternateImage.image)).toBe(false);

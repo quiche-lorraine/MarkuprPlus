@@ -365,7 +365,7 @@ describe('review export request security', () => {
   });
 
   it('hydrates ordinary and marked bytes only from identity-matched main-owned evidence', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-images-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-images-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const markedBytes = imageFixtures[0].bytes;
@@ -419,7 +419,7 @@ describe('review export request security', () => {
   it.each(imageFixtures)(
     'detects trusted %s media for ordinary base64 and marked saved-file evidence',
     async ({ mimeType, extension, bytes }) => {
-      const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-media-'));
+      const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-media-'));
       const outputRoot = join(fixtureRoot, 'output');
       const sessionDirectory = join(outputRoot, 'saved-session');
       const relativeImagePath = `screenshots/marked-issue-001.${extension}`;
@@ -467,7 +467,7 @@ describe('review export request security', () => {
   );
 
   it('resolves the saved directory lazily only after validating main-owned identity', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-media-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-media-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const relativeImagePath = 'screenshots/main-owned.png';
@@ -529,7 +529,7 @@ describe('review export request security', () => {
     { label: 'plain text', bytes: Buffer.from('this is not an image') },
     { label: 'GIF', bytes: Buffer.from('47494638396101000100', 'hex') },
   ])('rejects $label supplied as a main-owned evidence file', async ({ bytes }) => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-media-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-media-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const relativeImagePath = 'screenshots/untrusted.bin';
@@ -764,7 +764,7 @@ describe('review export request security', () => {
   });
 
   it('hydrates an absolute main-owned image only when it remains inside the saved session', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-images-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-images-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const absoluteImage = join(sessionDirectory, 'screenshots', 'absolute.png');
@@ -791,7 +791,7 @@ describe('review export request security', () => {
   });
 
   it('rejects a saved evidence file replaced between pathname validation and open', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-race-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-race-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const imagePath = join(sessionDirectory, 'screenshots', 'evidence.png');
@@ -823,7 +823,7 @@ describe('review export request security', () => {
   });
 
   it('rejects a saved evidence file that grows after the opened-file size check', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-race-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-race-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const imagePath = join(sessionDirectory, 'screenshots', 'evidence.png');
@@ -878,7 +878,7 @@ describe('review export request security', () => {
   );
 
   it('rejects a main-owned screenshot symlink that resolves outside its saved session', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-images-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-images-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const outsideImage = join(fixtureRoot, 'outside.png');
@@ -917,7 +917,7 @@ describe('review export request security', () => {
   });
 
   it('rejects an oversized main-owned evidence file before reading it', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-images-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-images-'));
     const outputRoot = join(fixtureRoot, 'output');
     const sessionDirectory = join(outputRoot, 'saved-session');
     const oversizedImage = join(sessionDirectory, 'screenshots', 'oversized.png');
@@ -963,7 +963,7 @@ describe('review export request security', () => {
   });
 
   it('fails closed when the exports directory is a symlink outside the output root', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-'));
     const outputRoot = join(fixtureRoot, 'output');
     const outsideRoot = join(fixtureRoot, 'outside');
     try {
@@ -983,7 +983,7 @@ describe('review export request security', () => {
   });
 
   it('rejects a configured output root whose final path component is a symlink', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-'));
     const realOutputRoot = join(fixtureRoot, 'real-output');
     const configuredOutputRoot = join(fixtureRoot, 'configured-output');
     try {
@@ -1004,7 +1004,7 @@ describe('review export request security', () => {
   it.each(['html', 'markdown'] as const)(
     'allocates an exclusive private namespace for repeated %s preparations',
     async (format) => {
-      const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-'));
+      const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-'));
       const outputRoot = join(fixtureRoot, 'output');
       try {
         await mkdir(outputRoot);
@@ -1048,7 +1048,7 @@ describe('review export request security', () => {
   it.each(['failed result', 'thrown error'] as const)(
     'removes the private export namespace after a %s',
     async (failureMode) => {
-      const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-'));
+      const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-'));
       const outputRoot = join(fixtureRoot, 'output');
       let allocatedDirectory = '';
       try {
@@ -1083,7 +1083,7 @@ describe('review export request security', () => {
   );
 
   it('fails closed when the exports path is not a directory', async () => {
-    const fixtureRoot = await mkdtemp(join(tmpdir(), 'markuprplus-export-'));
+    const fixtureRoot = await mkdtemp(join(tmpdir(), 'qa-assistant-export-'));
     const outputRoot = join(fixtureRoot, 'output');
     try {
       await mkdir(outputRoot);

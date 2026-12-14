@@ -8,13 +8,13 @@ const parseYaml = (source: string): unknown =>
   (nodeRequire('js-yaml') as { load: (input: string) => unknown }).load(source);
 
 describe('public packaging identity', () => {
-  it('keeps the MarkuprPlus package internal while retaining runtime compatibility', () => {
+  it('keeps the QA Assistant package internal while retaining runtime compatibility', () => {
     const packageJson = JSON.parse(read('package.json'));
     const builder = read('electron-builder.yml');
     const builderConfig = parseYaml(builder);
 
-    expect(packageJson.name).toBe('markuprplus');
-    expect(packageJson.productName).toBe('MarkuprPlus');
+    expect(packageJson.name).toBe('qa-assistant');
+    expect(packageJson.productName).toBe('QA Assistant');
     expect(packageJson.homepage).toBe('https://github.com/quiche-lorraine/qa-assistant');
     expect(packageJson.repository).toEqual({
       type: 'git',
@@ -24,8 +24,8 @@ describe('public packaging identity', () => {
       url: 'https://github.com/quiche-lorraine/qa-assistant/issues',
     });
     expect(packageJson.bin).toEqual({
-      markuprplus: 'dist/cli/index.mjs',
-      'markuprplus-mcp': 'dist/mcp/index.mjs',
+      'qa-assistant': 'dist/cli/index.mjs',
+      'qa-assistant-mcp': 'dist/mcp/index.mjs',
     });
     expect(packageJson.private).toBe(true);
     expect(packageJson.mcpName).toBeUndefined();
@@ -36,8 +36,8 @@ describe('public packaging identity', () => {
 
     expect(builderConfig).toMatchObject({
       appId: 'com.eddiesanjuan.markuprx',
-      productName: 'MarkuprPlus',
-      executableName: 'MarkuprPlus',
+      productName: 'QA Assistant',
+      executableName: 'qa-assistant',
       afterSign: 'scripts/notarize.cjs',
       mac: {
         notarize: false,
@@ -53,8 +53,8 @@ describe('public packaging identity', () => {
         },
       ],
       dmg: {
-        title: 'Install MarkuprPlus${arch}',
-        artifactName: 'markuprplus-${version}-${arch}.dmg',
+        title: 'Install QA Assistant${arch}',
+        artifactName: 'qa-assistant-${version}-${arch}.dmg',
       },
       win: {
         extraResources: [{
@@ -64,17 +64,17 @@ describe('public packaging identity', () => {
         }],
         fileAssociations: [{
           ext: 'markuprx',
-          name: 'MarkuprPlus Session',
-          description: 'MarkuprPlus feedback session file',
+          name: 'QA Assistant Session',
+          description: 'QA Assistant feedback session file',
         }],
       },
       nsis: {
-        shortcutName: 'MarkuprPlus',
-        artifactName: 'markuprplus-Setup-${version}.exe',
+        shortcutName: 'QA Assistant',
+        artifactName: 'qa-assistant-Setup-${version}.exe',
       },
       linux: {
         icon: 'build/icon.png',
-        artifactName: 'markuprplus-${version}-${arch}.${ext}',
+        artifactName: 'qa-assistant-${version}-${arch}.${ext}',
       },
     });
     expect((builderConfig as { win: Record<string, unknown> }).win)
@@ -110,7 +110,7 @@ describe('public packaging identity', () => {
     expect(background).toContain('<circle cx="180" cy="170"');
     expect(background).toContain('<circle cx="480" cy="170"');
     expect(background).not.toContain('stroke-dasharray');
-    expect(background).not.toMatch(/<text[^>]*>\s*(MarkuprPlus|Applications)\s*<\/text>/);
+    expect(background).not.toMatch(/<text[^>]*>\s*(QA Assistant|Applications)\s*<\/text>/);
   });
 
   it('keeps active packaging surfaces free of the legacy public display name', () => {
@@ -134,7 +134,7 @@ describe('public packaging identity', () => {
     expect(stale).toEqual([]);
   });
 
-  it('adds a current MarkuprPlus release section without rewriting release history', () => {
+  it('adds a current QA Assistant release section without rewriting release history', () => {
     // release-please inserts each release right under the title, so only the
     // title is guaranteed to stay first.
     const ownChangelog = read('CHANGELOG.md');
@@ -170,10 +170,10 @@ describe('public packaging identity', () => {
   it('uses the public app name in clean-install automation while retaining legacy cleanup', () => {
     const script = read('scripts/one-click-clean-test.sh');
 
-    expect(script).toContain('MarkuprPlus.app/Contents/MacOS/MarkuprPlus');
-    expect(script).toContain('/Applications/MarkuprPlus.app');
-    expect(script).toContain('release/mac-arm64/MarkuprPlus.app');
-    expect(script).toContain('APP_DEST="/Applications/MarkuprPlus.app"');
+    expect(script).toContain('QA Assistant.app/Contents/MacOS/qa-assistant');
+    expect(script).toContain('/Applications/QA Assistant.app');
+    expect(script).toContain('release/mac-arm64/QA Assistant.app');
+    expect(script).toContain('APP_DEST="/Applications/QA Assistant.app"');
     expect(script).not.toContain("-name '*.app'");
     expect(script).toContain('markuprx.app/Contents/MacOS/markuprx');
     expect(script).toContain('/Applications/markuprx.app');
@@ -182,7 +182,7 @@ describe('public packaging identity', () => {
   it('uses public branding in notarization output and fails closed', () => {
     const script = read('scripts/notarize.cjs');
 
-    expect(script).toContain("log.info('MarkuprPlus Notarization')");
+    expect(script).toContain("log.info('QA Assistant Notarization')");
     expect(script).not.toContain("log.info('markuprx Notarization')");
 
     // notarytool reads the bundle identifier from the signed app, so the hook
@@ -245,9 +245,9 @@ describe('public packaging identity', () => {
       getArtifactArchName: (arch: number, extension: string) => string;
     };
     const appInfo = {
-      name: 'markuprplus',
-      productName: 'MarkuprPlus',
-      sanitizedProductName: 'MarkuprPlus',
+      name: 'qa-assistant',
+      productName: 'QA Assistant',
+      sanitizedProductName: 'QA Assistant',
       version: '3.0.0',
     };
     const expand = (extension: string) => expandMacro(
@@ -257,7 +257,7 @@ describe('public packaging identity', () => {
       { ext: extension, os: 'linux' },
     );
 
-    expect(expand('AppImage')).toBe('markuprplus-3.0.0-x86_64.AppImage');
-    expect(expand('deb')).toBe('markuprplus-3.0.0-amd64.deb');
+    expect(expand('AppImage')).toBe('qa-assistant-3.0.0-x86_64.AppImage');
+    expect(expand('deb')).toBe('qa-assistant-3.0.0-amd64.deb');
   });
 });

@@ -94,7 +94,7 @@ describe('testProviderConnection', () => {
     expect(received[0].contentType).toMatch(/^multipart\/form-data/);
     const body = received[0].body.toString('latin1');
     expect(body).toContain('openai/whisper-1');
-    expect(body).toContain('markuprplus-test.wav');
+    expect(body).toContain('qa-assistant-test.wav');
     expect(body).toContain('RIFF');
   });
 

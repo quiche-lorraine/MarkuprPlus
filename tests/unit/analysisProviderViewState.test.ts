@@ -94,7 +94,7 @@ describe('getAnalysisProviderViewState', () => {
     expect(getAnalysisProviderViewState('rules', [], {})).toEqual({
       ready: true,
       title: 'Local Rules ready',
-      detail: "Reports will use MarkuprPlus's built-in local rules.",
+      detail: "Reports will use QA Assistant's built-in local rules.",
     });
   });
 

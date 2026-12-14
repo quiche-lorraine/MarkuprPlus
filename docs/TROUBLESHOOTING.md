@@ -1,6 +1,6 @@
 # Troubleshooting Guide
 
-> **Upgrading to MarkuprPlus 3.0:** the new application and bundle identity may cause macOS or Windows to request Screen Recording, Microphone, or Accessibility permission again. Re-enable MarkuprPlus in the relevant privacy panels, then restart the app once.
+> **Upgrading to QA Assistant 3.0:** the new application and bundle identity may cause macOS or Windows to request Screen Recording, Microphone, or Accessibility permission again. Re-enable QA Assistant in the relevant privacy panels, then restart the app once.
 
 This guide helps resolve common issues with markuprx.
 

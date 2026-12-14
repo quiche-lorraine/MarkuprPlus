@@ -29,9 +29,9 @@ describe('resolveCliInvocation', () => {
       expect.any(String),
     ]);
     expect(invocation.args.join(' ')).not.toContain(hostileModel);
-    expect(invocation.env?.MARKUPRPLUS_CLI_EXECUTABLE)
+    expect(invocation.env?.QA_ASSISTANT_CLI_EXECUTABLE)
       .toBe('C:\\Program Files\\nodejs\\agent.cmd');
-    expect(JSON.parse(invocation.env?.MARKUPRPLUS_CLI_ARGUMENTS || 'null'))
+    expect(JSON.parse(invocation.env?.QA_ASSISTANT_CLI_ARGUMENTS || 'null'))
       .toEqual(['--model', hostileModel]);
   });
 });
@@ -126,7 +126,7 @@ describe('runCliProcess', () => {
   });
 
   it('terminates descendants when a command exceeds its timeout', async () => {
-    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'markuprplus-cli-timeout-'));
+    const temporaryDirectory = mkdtempSync(join(tmpdir(), 'qa-assistant-cli-timeout-'));
     const sentinel = join(temporaryDirectory, 'descendant-survived.txt');
     const descendantScript = [
       "const { writeFileSync } = require('node:fs');",

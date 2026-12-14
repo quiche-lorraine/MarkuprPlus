@@ -372,7 +372,7 @@ function openCodeConfiguration(): object {
     default_agent: 'markuprx-report',
     agents: {
       'markuprx-report': {
-        description: 'Generate a MarkuprPlus report without invoking tools.',
+        description: 'Generate a QA Assistant report without invoking tools.',
         mode: 'primary',
         steps: 1,
         permissions: [{ action: '*', resource: '*', effect: 'deny' }],
@@ -535,7 +535,7 @@ export class ProfiledCliProvider implements AnalysisProviderAdapter {
           'amp.permissions': [{
             tool: '*',
             action: 'reject',
-            message: 'MarkuprPlus report generation does not allow tool use.',
+            message: 'QA Assistant report generation does not allow tool use.',
           }],
         }), { encoding: 'utf8', mode: 0o600 });
       } else if (this.profile.id === 'opencode-cli' && settingsPath) {

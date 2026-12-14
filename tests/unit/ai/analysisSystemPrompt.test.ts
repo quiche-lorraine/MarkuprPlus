@@ -3,7 +3,7 @@ import { ANALYSIS_SYSTEM_PROMPT, analysisSystemPrompt } from '../../../src/main/
 import { DEFAULT_REPORT_PROMPT } from '../../../src/shared/reportProfiles';
 
 /** The analysis prompt as it was hard-coded before report profiles. */
-const ORIGINAL_PROMPT = `You are MarkuprPlus's AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
+const ORIGINAL_PROMPT = `You are QA Assistant's AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
 
 Your job is to transform this raw narration into a structured, actionable feedback document.
 

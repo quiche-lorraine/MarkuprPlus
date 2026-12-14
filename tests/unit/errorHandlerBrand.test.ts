@@ -36,25 +36,25 @@ describe('ErrorHandler public brand copy', () => {
     }
   });
 
-  it('uses MarkuprPlus in permission and API guidance', async () => {
+  it('uses QA Assistant in permission and API guidance', async () => {
     const handler = new ErrorHandler();
     await handler.handlePermissionError('microphone');
-    expect(publicDialogCopy()).toContain('MarkuprPlus');
+    expect(publicDialogCopy()).toContain('QA Assistant');
     expect(publicDialogCopy()).not.toContain('MarkuprX');
 
     handler.handleApiKeyError();
-    expect(publicDialogCopy()).toContain('MarkuprPlus');
+    expect(publicDialogCopy()).toContain('QA Assistant');
     expect(publicDialogCopy()).not.toContain('MarkuprX');
   });
 
-  it('prefixes native notifications with MarkuprPlus', () => {
+  it('prefixes native notifications with QA Assistant', () => {
     vi.mocked(Notification.isSupported).mockReturnValue(true);
     const handler = new ErrorHandler();
 
     handler.notifyUser('Recording Error', 'Capture failed.');
 
     expect(vi.mocked(Notification)).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'MarkuprPlus: Recording Error',
+      title: 'QA Assistant: Recording Error',
     }));
   });
 });

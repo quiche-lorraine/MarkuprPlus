@@ -1,10 +1,10 @@
 # electron-builder.yml
-# Desktop Distribution Configuration for MarkuprPlus
+# Desktop Distribution Configuration for QA Assistant
 # Version: 0.4.0
 
 appId: com.eddiesanjuan.markuprx
-productName: MarkuprPlus
-executableName: MarkuprPlus
+productName: QA Assistant
+executableName: qa-assistant
 copyright: Copyright 2026 Eddie San Juan
 
 directories:
@@ -90,8 +90,8 @@ dmg:
       type: link
       path: /Applications
   # electron-builder expands ${arch} to "-arm64" or an empty string on macOS.
-  title: "Install MarkuprPlus${arch}"
-  artifactName: "markuprplus-${version}-${arch}.dmg"
+  title: "Install QA Assistant${arch}"
+  artifactName: "qa-assistant-${version}-${arch}.dmg"
 
 # =============================================================================
 # Windows Configuration
@@ -116,8 +116,8 @@ win:
   # File associations
   fileAssociations:
     - ext: markuprx
-      name: MarkuprPlus Session
-      description: MarkuprPlus feedback session file
+      name: QA Assistant Session
+      description: QA Assistant feedback session file
       icon: build/icon.ico
       role: Editor
 
@@ -133,10 +133,13 @@ nsis:
   license: LICENSE
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: "MarkuprPlus"
-  artifactName: "markuprplus-Setup-${version}.exe"
+  shortcutName: "QA Assistant"
+  artifactName: "qa-assistant-Setup-${version}.exe"
   include: build/installer.nsh
   deleteAppDataOnUninstall: false
+
+portable:
+  artifactName: "qa-assistant-${version}-portable.exe"
 
 # =============================================================================
 # Linux Configuration (for future use)
@@ -154,7 +157,7 @@ linux:
   # Debian packages need a maintainer; the studio name avoids publishing a
   # personal e-mail address in package.json.
   maintainer: Quiche Lorraine Games
-  artifactName: "markuprplus-${version}-${arch}.${ext}"
+  artifactName: "qa-assistant-${version}-${arch}.${ext}"
 
 # =============================================================================
 # Code Signing & Notarization
