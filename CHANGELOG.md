@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* **providers:** providers declared once, services choose their models ([#32](https://github.com/quiche-lorraine/qa-assistant/issues/32)) ([1913b9d](https://github.com/quiche-lorraine/qa-assistant/commit/1913b9df24864c59bb6f3634aa13f6bef121db9d))
+
 ## [0.3.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
