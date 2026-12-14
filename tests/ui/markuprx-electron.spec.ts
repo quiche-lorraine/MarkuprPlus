@@ -932,6 +932,46 @@ async function expectStablePortraitSurface(
   expect(await seriousAccessibilityViolations(page)).toEqual([]);
 }
 
+async function expectCompactHistoryRows(page: Page, history: Locator): Promise<void> {
+  // History lists one session per dense line across the whole panel: title,
+  // counts, date and actions side by side, no tall cards.
+  const rows = history.getByRole('listitem');
+  await expect(rows.first()).toBeVisible();
+  const layout = await history.evaluate((element) => {
+    const surface = element.getBoundingClientRect();
+    const items = Array.from(element.querySelectorAll<HTMLElement>('[role="listitem"]')).slice(0, 5);
+    return {
+      surfaceWidth: surface.width,
+      windowWidth: window.innerWidth,
+      rows: items.map((row) => {
+        const box = row.getBoundingClientRect();
+        const open = row.querySelector<HTMLElement>('[aria-label="Open session"]')!.getBoundingClientRect();
+        const name = row.querySelector<HTMLElement>('.ff-history-row__name')!.getBoundingClientRect();
+        return {
+          height: box.height,
+          width: box.width,
+          openTop: open.top - box.top,
+          openBottom: box.bottom - open.bottom,
+          openRight: box.right - open.right,
+          nameTop: name.top - box.top,
+        };
+      }),
+    };
+  });
+  if (isWorkspacePage(page)) {
+    // The panel is not a narrow centered column any more.
+    expect(layout.surfaceWidth).toBeGreaterThan(layout.windowWidth * 0.6);
+  }
+  for (const row of layout.rows) {
+    expect(row.height).toBeLessThanOrEqual(64);
+    // Actions sit on the same line as the title, inside the row.
+    expect(row.openTop).toBeGreaterThanOrEqual(0);
+    expect(row.openBottom).toBeGreaterThanOrEqual(0);
+    expect(row.openRight).toBeGreaterThanOrEqual(0);
+    expect(row.nameTop).toBeLessThan(row.height / 2);
+  }
+}
+
 async function expectNormalizedPortraitMetrics(
   page: Page,
   surfaceName: string,
@@ -1727,11 +1767,7 @@ test.describe('QA Assistant desktop application', () => {
       (element) => element.scrollHeight > element.clientHeight,
     )).toBe(true);
     await expectStablePortraitSurface(window, 'Session History', 'light');
-    await expectNormalizedPortraitMetrics(
-      window,
-      'Session History',
-      history.getByRole('button', { name: 'Open session' }).first(),
-    );
+    await expectCompactHistoryRows(window, history);
 
     await expectActionsWithinPortrait([
       history.getByRole('button', { name: 'Open session' }).first(),
@@ -4406,7 +4442,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(history).toBeVisible();
     await expect(history.getByText('1 session', { exact: true })).toBeVisible();
     const historyRow = history.getByRole('listitem').filter({
-      hasText: `${metadata.itemCount} items`,
+      hasText: `${metadata.itemCount} ${metadata.itemCount === 1 ? 'item' : 'items'}`,
     });
     await expect(historyRow).toBeVisible();
     await expect(historyRow.getByText(String(metadata.screenshotCount), { exact: true })).toBeVisible();

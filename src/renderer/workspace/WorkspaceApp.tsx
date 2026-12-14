@@ -181,7 +181,7 @@ export function WorkspaceApp(): React.ReactElement {
         {view === 'sessions' && <SessionsView selectionRequest={selectionRequest} />}
 
         {view === 'history' && (
-          <div className="ws-panel">
+          <div className="ws-panel ws-panel--wide">
             <SessionHistory
               isOpen
               onClose={backToSessions}

@@ -164,7 +164,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
   return (
     <div
       role="listitem"
-      className="ff-portrait-card"
+      className="ff-history-row"
       aria-current={isFocused ? 'true' : undefined}
       tabIndex={0}
       onClick={handleClick}
@@ -172,20 +172,16 @@ const SessionCard: React.FC<SessionCardProps> = ({
       onContextMenu={onContextMenu}
       onKeyDown={handleKeyDown}
       style={{
-        ...styles.sessionCard,
-        backgroundColor: isSelected
-          ? colors.accent.subtle
-          : colors.surface.inset,
+        backgroundColor: isSelected ? colors.accent.subtle : colors.surface.inset,
         borderColor: isSelected
           ? colors.accent.muted
           : isFocused
           ? colors.border.focus
           : colors.border.subtle,
-        boxShadow: isSelected ? `0 4px 12px -2px ${colors.accent.subtle}` : 'none',
       }}
     >
-      {/* Checkbox */}
       <div
+        className="ff-history-row__check"
         style={{
           ...styles.checkbox,
           backgroundColor: isSelected ? colors.accent.default : 'transparent',
@@ -193,7 +189,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
         }}
       >
         {isSelected && (
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
             <path
               d="M2.5 6l2.5 2.5 4.5-4.5"
               stroke={colors.text.inverse}
@@ -205,8 +201,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
         )}
       </div>
 
-      {/* Thumbnail */}
-      <div style={styles.thumbnail}>
+      <div className="ff-history-row__thumb" style={styles.thumbnail}>
         {session.firstThumbnail ? (
           <img
             src={`file://${session.firstThumbnail}`}
@@ -218,7 +213,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
           />
         ) : (
           <div style={styles.thumbnailPlaceholder}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" style={{ color: 'var(--text-tertiary)' }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" style={{ color: 'var(--text-tertiary)' }} aria-hidden="true">
               <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
               <circle cx="8.5" cy="8.5" r="1.5" />
               <polyline points="21 15 16 10 5 21" />
@@ -227,50 +222,54 @@ const SessionCard: React.FC<SessionCardProps> = ({
         )}
       </div>
 
-      {/* Content */}
-      <div style={styles.sessionContent}>
-        <div style={styles.sessionHeader}>
-          <span translate={session.sourceName ? 'no' : undefined} style={styles.sessionName}>{session.sourceName || 'Untitled Session'}</span>
-          <span style={styles.sessionDate}>{formatRelativeDate(session.startTime)}</span>
-        </div>
-        <div style={styles.sessionMeta}>
-          <span style={styles.metaItem}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v10l4 2" />
-              <circle cx="12" cy="12" r="10" />
-            </svg>
-            {formatDuration(duration)}
-          </span>
-          <span style={styles.metaItem}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
-            {session.screenshotCount}
-          </span>
-          <span style={styles.metaItem}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-            </svg>
-            {session.itemCount} items
-          </span>
-        </div>
+      <div className="ff-history-row__main">
+        <span
+          translate={session.sourceName ? 'no' : undefined}
+          className="ff-history-row__name"
+          title={session.sourceName || 'Untitled Session'}
+        >
+          {session.sourceName || 'Untitled Session'}
+        </span>
         {session.transcriptionPreview && (
-          <p translate="no" style={styles.transcriptionPreview}>
-            {session.transcriptionPreview.slice(0, 80)}
-            {session.transcriptionPreview.length > 80 ? '...' : ''}
-          </p>
+          <span translate="no" className="ff-history-row__preview">
+            {session.transcriptionPreview}
+          </span>
         )}
       </div>
 
-      <div style={styles.cardActions}>
+      <div className="ff-history-row__meta">
+        <span style={styles.metaItem} title="Duration">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M12 2v10l4 2" />
+            <circle cx="12" cy="12" r="10" />
+          </svg>
+          {formatDuration(duration)}
+        </span>
+        <span style={styles.metaItem} title="Screenshots">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+            <circle cx="8.5" cy="8.5" r="1.5" />
+            <polyline points="21 15 16 10 5 21" />
+          </svg>
+          {session.screenshotCount}
+        </span>
+        <span style={styles.metaItem} title="Feedback items">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          {session.itemCount} {session.itemCount === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+
+      <span className="ff-history-row__date">{formatRelativeDate(session.startTime)}</span>
+
+      <div className="ff-history-row__actions">
         <button
           type="button"
-          style={styles.openSessionButton}
+          className="ff-history-row__open"
           onClick={(event) => {
             event.stopPropagation();
             onOpen();
@@ -281,7 +280,7 @@ const SessionCard: React.FC<SessionCardProps> = ({
         </button>
         <button
           type="button"
-          style={styles.moreActionsButton}
+          className="ff-history-row__more"
           onClick={(event) => {
             event.stopPropagation();
             onMoreActions(event.currentTarget.getBoundingClientRect(), event.currentTarget);
@@ -1148,8 +1147,8 @@ export function SessionHistory({ isOpen, onClose, onOpenSession }: SessionHistor
               <button type="button" onClick={() => setActionError(null)}>Dismiss</button>
             </div>
           )}
-          <SearchInput value={search} onChange={setSearch} inputRef={searchInputRef} />
           <div style={styles.portraitToolbar}>
+            <SearchInput value={search} onChange={setSearch} inputRef={searchInputRef} />
             <SortDropdown
               sortBy={sortBy}
               direction={sortDirection}
@@ -1248,8 +1247,8 @@ const styles: Record<string, ExtendedCSSProperties> = {
   portraitBody: {
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--ff-portrait-item-gap)',
-    padding: 'var(--ff-portrait-inline-inset)',
+    gap: 8,
+    padding: '10px var(--ff-portrait-inline-inset)',
     minWidth: 0,
   },
 
@@ -1269,7 +1268,8 @@ const styles: Record<string, ExtendedCSSProperties> = {
 
   // Search
   searchContainer: {
-    width: '100%',
+    flex: '1 1 240px',
+    minWidth: 0,
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
@@ -1438,26 +1438,13 @@ const styles: Record<string, ExtendedCSSProperties> = {
     minWidth: 0,
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--ff-portrait-item-gap)',
+    gap: 4,
   },
 
   // Session Card
-  sessionCard: {
-    display: 'grid',
-    gridTemplateColumns: '28px 72px minmax(0, 1fr)',
-    gap: 10,
-    padding: 'var(--ff-portrait-card-padding)',
-    border: '1px solid var(--border-subtle)',
-    borderRadius: 'var(--ff-portrait-card-radius)',
-    position: 'relative',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    outline: 'none',
-  },
-
   checkbox: {
-    width: 20,
-    height: 20,
+    width: 16,
+    height: 16,
     borderRadius: 4,
     border: '2px solid',
     display: 'flex',
@@ -1468,8 +1455,8 @@ const styles: Record<string, ExtendedCSSProperties> = {
   },
 
   thumbnail: {
-    width: 72,
-    height: 56,
+    width: 44,
+    height: 30,
     borderRadius: 6,
     overflow: 'hidden',
     backgroundColor: 'var(--surface-inset)',
@@ -1491,89 +1478,23 @@ const styles: Record<string, ExtendedCSSProperties> = {
     backgroundColor: 'var(--surface-inset)',
   },
 
-  sessionContent: {
-    flex: 1,
-    minWidth: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-  },
 
-  sessionHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
 
-  sessionName: {
-    minWidth: 0,
-    fontSize: 14,
-    fontWeight: 500,
-    color: 'var(--text-primary)',
-    overflowWrap: 'anywhere',
-  },
 
-  sessionDate: {
-    fontSize: 11,
-    color: 'var(--text-tertiary)',
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-  },
 
-  sessionMeta: {
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
 
   metaItem: {
     display: 'flex',
     alignItems: 'center',
     gap: 4,
+    whiteSpace: 'nowrap',
     fontSize: 12,
     color: 'var(--text-secondary)',
   },
 
-  transcriptionPreview: {
-    margin: 0,
-    fontSize: 12,
-    color: 'var(--text-tertiary)',
-    lineHeight: 1.4,
-    overflowWrap: 'anywhere',
-  },
 
-  cardActions: {
-    gridColumn: '2 / -1',
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: 8,
-  },
 
-  openSessionButton: {
-    minHeight: 'var(--ff-portrait-control-height)',
-    padding: '7px 12px',
-    border: '1px solid var(--accent-muted)',
-    borderRadius: 6,
-    // No tint behind the link-colored label: on the light card it drops the
-    // label below the 4.5:1 contrast minimum.
-    backgroundColor: 'transparent',
-    color: 'var(--text-link)',
-    cursor: 'pointer',
-  },
 
-  moreActionsButton: {
-    width: 32,
-    height: 32,
-    backgroundColor: 'var(--surface-inset)',
-    border: '1px solid var(--border-strong)',
-    borderRadius: 6,
-    color: 'var(--text-secondary)',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-  },
 
   // Context Menu
   contextMenu: {
