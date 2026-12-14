@@ -707,3 +707,124 @@ html[data-theme='light'] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Compact bar: the small window at rest, after a session and on error. */
+.ff-shell.ff-shell--bar {
+  padding: 0;
+}
+
+.ff-shell__card.ff-shell__card--bar {
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 14px;
+  padding: 8px 10px;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.ff-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ff-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ff-bar__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--ff-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.ff-bar__spacer {
+  flex: 1;
+}
+
+.ff-bar__pill {
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 159, 10, 0.45);
+  background: rgba(255, 159, 10, 0.16);
+  color: #ffb340;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+html[data-theme='light'] .ff-bar__pill {
+  color: #9a5b00;
+}
+
+.ff-bar__icon-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ff-text-muted);
+  cursor: pointer;
+}
+
+.ff-bar__icon-btn:hover {
+  background: rgba(124, 137, 160, 0.16);
+  color: var(--ff-text-primary);
+}
+
+.ff-bar__primary,
+.ff-bar__secondary {
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ff-bar__primary {
+  flex: 1;
+  color: #ffffff;
+  background: linear-gradient(180deg, #0a84ff 0%, #0077ed 100%);
+}
+
+.ff-bar__primary.is-live {
+  background: linear-gradient(180deg, #ff453a 0%, #d92f25 100%);
+}
+
+.ff-bar__primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ff-bar__secondary {
+  color: var(--ff-text-secondary);
+  background: rgba(124, 137, 160, 0.12);
+  border-color: rgba(124, 137, 160, 0.24);
+}
+
+.ff-bar__error {
+  margin: 0;
+  font-size: 11px;
+  color: var(--ff-error);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -20,6 +20,7 @@ import type { WorkspaceSettingsTab, WorkspaceView } from '../../shared/workspace
 import { getAnalysisProviderViewState, type AnalysisProviderViewState } from '../components/settings/analysisProviderViewState';
 import { useRecording } from './RecordingContext';
 import { useProcessing } from './ProcessingContext';
+import { resolveGlobalOverlayVisibility } from '../globalOverlayVisibility';
 
 // ============================================================================
 // Types
@@ -215,10 +216,20 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
   // ---------------------------------------------------------------------------
   // Popover resize on state change
   // ---------------------------------------------------------------------------
+  // Dialogs that still open in the small window need the portrait size;
+  // otherwise the window follows the session state.
+  const dialogOverlay = resolveGlobalOverlayVisibility({
+    hasRecovery: Boolean(recording.incompleteSession) && !recording.isCheckingRecovery,
+    showCountdown,
+    countdownDuration: settings?.defaultCountdown ?? 0,
+    showExport: showExportDialog,
+  });
+  const showsDialog = dialogOverlay.recovery || dialogOverlay.countdown || dialogOverlay.exportDialog;
   useEffect(() => {
     if (!window.markuprx?.popover) return;
-    window.markuprx.popover.resizeToState(mapPopoverState(recording.state)).catch(() => {});
-  }, [recording.state]);
+    const state = showsDialog ? 'dialog' : mapPopoverState(recording.state);
+    window.markuprx.popover.resizeToState(state).catch(() => {});
+  }, [recording.state, showsDialog]);
 
   // ---------------------------------------------------------------------------
   // Derived state
@@ -274,11 +285,11 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         };
       default:
         return {
-          title: 'Ready To Capture',
+          title: 'Ready',
           detail:
             recording.hasTranscriptionCapability === false
-              ? 'Recording works now. Add an OpenAI API key or repair the managed local transcription model for automatic narration transcription.'
-              : 'Press Cmd+Shift+F to start a fresh feedback pass.',
+              ? 'Recording works, but narration will not be transcribed until a Whisper model or a transcription provider is set up.'
+              : 'Start a session, narrate, and mark shots as you go.',
         };
     }
   }, [recording.state, recording.errorMessage, recording.hasTranscriptionCapability, recording.isPaused, processing.processingProgress]);

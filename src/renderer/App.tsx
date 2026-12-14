@@ -4,19 +4,16 @@ import type { SessionState } from '../shared/types';
 import {
   CrashRecoveryDialog,
   CountdownTimer,
-  CompactAudioIndicator,
   ExportDialog,
   RecordingOverlay,
   ProcessingOverlay,
 } from './components';
-import { ManualScreenshotHint, PauseResumeHint } from './components/HotkeyHint';
 import StatusIndicator from './components/StatusIndicator';
 import {
   useRecording,
   useProcessing,
   useUI,
   PROCESSING_BASELINE_PERCENT,
-  PROCESSING_DOT_FRAMES,
   formatProcessingStep,
 } from './contexts';
 import './styles/app-shell.css';
@@ -25,13 +22,6 @@ import { resolveGlobalOverlayVisibility } from './globalOverlayVisibility';
 // ============================================================================
 // Helpers
 // ============================================================================
-
-function formatDuration(durationMs: number): string {
-  const seconds = Math.floor(durationMs / 1000);
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-}
 
 function mapPopoverState(state: SessionState): 'idle' | 'recording' | 'processing' | 'complete' | 'error' {
   if (state === 'recording' || state === 'starting') return 'recording';
@@ -100,6 +90,13 @@ const App: React.FC = () => {
     );
   }, [finishedSessionId]);
 
+  // Transcription is set up in the workspace; the bar only points there.
+  const needsTranscriptionSetup = recording.hasTranscriptionCapability === false
+    && (recording.state === 'idle' || recording.state === 'complete');
+  const openTranscriptionSettings = useCallback(() => {
+    void window.markuprx.window.openWorkspace({ view: 'settings', settingsTab: 'advanced' });
+  }, []);
+
   // ---------------------------------------------------------------------------
   // Render
   // ---------------------------------------------------------------------------
@@ -110,8 +107,13 @@ const App: React.FC = () => {
     showExport: ui.showExportDialog,
   });
 
+  const showsBar = !ui.isHudMode
+    && !overlayVisibility.recovery
+    && !overlayVisibility.countdown
+    && !overlayVisibility.exportDialog;
+
   return (
-    <div className={`ff-shell ff-shell--${recording.state}${ui.isHudMode ? ' ff-shell--hud' : ''}`}>
+    <div className={`ff-shell ff-shell--${recording.state}${ui.isHudMode ? ' ff-shell--hud' : ''}${showsBar ? ' ff-shell--bar' : ''}`}>
       {/* === Global overlays === */}
       {overlayVisibility.recovery && recording.incompleteSession && (
         <CrashRecoveryDialog
@@ -150,7 +152,7 @@ const App: React.FC = () => {
       )}
 
       {/* === Main Card === */}
-      <main className={'ff-shell__card' + (ui.isHudMode ? ' ff-shell__card--hud' : '')}>
+      <main className={'ff-shell__card' + (ui.isHudMode ? ' ff-shell__card--hud' : '') + (showsBar ? ' ff-shell__card--bar' : '')}>
         {ui.showRecordingStatus && (
           <RecordingOverlay
             duration={Math.floor(recording.duration / 1000)}
@@ -181,164 +183,76 @@ const App: React.FC = () => {
         )}
 
         {!ui.isHudMode && (
-          <>
-        <header className="ff-shell__header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <StatusIndicator
-              status={mapPopoverState(recording.state)}
-              error={recording.errorMessage}
-            />
-            <div>
-              <p className="ff-shell__eyebrow">{PUBLIC_BRAND_NAME}</p>
-              <h1 className="ff-shell__title">{ui.statusCopy.title}</h1>
-            </div>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <button
-              className="ff-shell__quiet-btn"
-              onClick={openWorkspace}
-              type="button"
-              aria-label="Open Workspace"
-              title="Workspace"
-              style={{ fontSize: 16 }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
-                <path d="M5.5 2.5v11" />
-              </svg>
-            </button>
-            <button
-              className="ff-shell__quiet-btn"
-              onClick={() => window.markuprx.window.hide()}
-              type="button"
-            >
-              Hide
-            </button>
-          </div>
-        </header>
-
-        <p className="ff-shell__subtitle">{ui.statusCopy.detail}</p>
-
-        <section className="ff-shell__controls">
-          <button
-            className={`ff-shell__primary-btn ${recording.state === 'recording' ? 'is-live' : ''}`}
-            type="button"
-            onClick={handlePrimaryAction}
-            disabled={ui.primaryActionDisabled}
-          >
-            {recording.state === 'processing' || recording.state === 'stopping' ? 'Processing…' : ui.primaryActionLabel}
-          </button>
-
-          <button
-            className="ff-shell__secondary-btn"
-            type="button"
-            onClick={recording.togglePause}
-            disabled={ui.pauseActionDisabled}
-          >
-            {recording.isPaused ? 'Resume Session' : 'Pause Session'} (<PauseResumeHint inline />)
-          </button>
-
-          <button
-            className="ff-shell__secondary-btn"
-            type="button"
-            onClick={recording.manualCapture}
-            disabled={ui.manualCaptureDisabled}
-          >
-            Capture Screenshot (<ManualScreenshotHint inline />)
-          </button>
-        </section>
-
-        <section className="ff-shell__meta">
-          <span>{formatDuration(recording.duration)}</span>
-          <span>{recording.screenshotCount} shots marked</span>
-        </section>
-
-        {ui.showRecordingStatus && ui.settings?.showAudioWaveform !== false && (
-          <section className="ff-shell__transcript" aria-label="Microphone level">
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                padding: '8px 10px',
-                borderRadius: 10,
-                background: 'rgba(16, 22, 32, 0.72)',
-                border: '1px solid rgba(145, 160, 186, 0.26)',
-              }}
-            >
-              <span className="ff-shell__transcript-line">
-                {recording.isPaused
-                  ? 'Session paused'
-                  : recording.isVoiceActive
-                    ? 'Mic is active'
-                    : 'Listening for narration'}
-              </span>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                <CompactAudioIndicator
-                  audioLevel={recording.audioLevel}
-                  isVoiceActive={recording.isVoiceActive}
-                  accentColor="#0a84ff"
-                  inactiveColor="#c7c7cc"
-                  barCount={7}
-                />
-                <span
-                  style={{
-                    minWidth: 44,
-                    textAlign: 'right',
-                    fontSize: 11,
-                    color: '#98a7c0',
-                    fontVariantNumeric: 'tabular-nums',
-                  }}
-                >
-                  {Math.round(Math.max(0, Math.min(1, recording.audioLevel)) * 100)}%
-                </span>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {ui.showProcessingProgress && (
-          <section className="ff-shell__processing">
-            <p className="ff-shell__processing-label">
-              Processing your recording
-              <span className="ff-shell__processing-dots" aria-hidden="true">
-                {PROCESSING_DOT_FRAMES[processing.processingDotFrame] || PROCESSING_DOT_FRAMES[0]}
-              </span>
-            </p>
-            <div className="ff-shell__processing-bar-track">
-              <div
-                className="ff-shell__processing-bar-fill"
-                style={{ width: `${processing.processingProgress?.percent ?? 0}%` }}
+          <div className="ff-bar">
+            <div className="ff-bar__row">
+              <StatusIndicator
+                status={mapPopoverState(recording.state)}
+                error={recording.errorMessage}
+                compact
               />
-            </div>
-            <div className="ff-shell__processing-info">
-              <span className="ff-shell__processing-percent">
-                {processing.processingProgress?.percent ?? 0}%
-              </span>
-              <span className="ff-shell__processing-step">
-                {processing.processingProgress?.step || 'Preparing...'}
-              </span>
-            </div>
-          </section>
-        )}
-
-        {finishedSessionId && (
-          <section className="ff-shell__report">
-            <div className="ff-shell__report-actions">
-              <button type="button" onClick={openWorkspace}>
-                Open Session in Workspace
+              <h1 className="ff-bar__title" title={PUBLIC_BRAND_NAME}>{ui.statusCopy.title}</h1>
+              {needsTranscriptionSetup && (
+                <button
+                  className="ff-bar__pill"
+                  type="button"
+                  onClick={openTranscriptionSettings}
+                  title={ui.statusCopy.detail}
+                  aria-label="Set Up Transcription"
+                >
+                  No transcription
+                </button>
+              )}
+              <span className="ff-bar__spacer" />
+              <button
+                className="ff-bar__icon-btn"
+                onClick={openWorkspace}
+                type="button"
+                aria-label="Open Workspace"
+                title="Workspace"
+              >
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" />
+                  <path d="M5.5 2.5v11" />
+                </svg>
+              </button>
+              <button
+                className="ff-bar__icon-btn"
+                onClick={() => window.markuprx.window.hide()}
+                type="button"
+                aria-label="Hide"
+                title="Hide"
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" />
+                </svg>
               </button>
             </div>
-          </section>
-        )}
 
-        {recording.errorMessage && recording.state === 'error' && (
-          <section className="ff-shell__error">
-            <p>{recording.errorMessage}</p>
-          </section>
-        )}
-          </>
+            <div className="ff-bar__row">
+              <button
+                className={`ff-bar__primary${recording.state === 'recording' ? ' is-live' : ''}`}
+                type="button"
+                onClick={handlePrimaryAction}
+                disabled={ui.primaryActionDisabled}
+              >
+                {recording.state === 'processing' || recording.state === 'stopping' ? 'Processing…' : ui.primaryActionLabel}
+              </button>
+              {finishedSessionId && (
+                <button
+                  className="ff-bar__secondary"
+                  type="button"
+                  onClick={openWorkspace}
+                  aria-label="Open Session in Workspace"
+                >
+                  Open Session
+                </button>
+              )}
+            </div>
+
+            {recording.errorMessage && recording.state === 'error' && (
+              <p className="ff-bar__error" title={recording.errorMessage}>{recording.errorMessage}</p>
+            )}
+          </div>
         )}
       </main>
     </div>

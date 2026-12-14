@@ -11,9 +11,11 @@ import { useTheme } from '../hooks/useTheme';
 interface StatusIndicatorProps {
   status: SessionStatus;
   error?: string | null;
+  /** Show only the dot; the status text stays available to screen readers. */
+  compact?: boolean;
 }
 
-const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, error }) => {
+const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, error, compact = false }) => {
   const { colors } = useTheme();
 
   const getColor = (): string => {
@@ -49,7 +51,7 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, error }) => {
   const color = getColor();
 
   return (
-    <div style={styles.container} role="status" aria-live={status === 'error' ? 'assertive' : 'polite'}>
+    <div style={compact ? styles.compactContainer : styles.container} role="status" aria-live={status === 'error' ? 'assertive' : 'polite'}>
       <div
         style={{
           ...styles.dot,
@@ -58,7 +60,7 @@ const StatusIndicator: React.FC<StatusIndicatorProps> = ({ status, error }) => {
           animation: status === 'recording' ? 'pulse 1.5s ease-in-out infinite' : 'none',
         }}
       />
-      <span style={styles.text}>{getText()}</span>
+      <span style={compact ? styles.visuallyHidden : styles.text}>{getText()}</span>
       {/* pulse keyframe provided by animations.css */}
     </div>
   );
@@ -69,6 +71,22 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: 12,
+  },
+  compactContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  visuallyHidden: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    padding: 0,
+    margin: -1,
+    overflow: 'hidden',
+    clip: 'rect(0 0 0 0)',
+    whiteSpace: 'nowrap',
+    border: 0,
   },
   dot: {
     width: 10,

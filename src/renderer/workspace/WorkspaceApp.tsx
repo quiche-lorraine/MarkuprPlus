@@ -113,6 +113,32 @@ export function WorkspaceApp(): React.ReactElement {
 
   const backToSessions = useCallback(() => setView('sessions'), []);
 
+  // Narration is transcribed when a Whisper model is ready or an OpenAI key
+  // is saved. The small window only shows a pill; the explanation lives here.
+  const [transcriptionReady, setTranscriptionReady] = useState<boolean | null>(null);
+  const refreshTranscriptionReady = useCallback(async () => {
+    const [hasCapability, hasOpenAiKey] = await Promise.all([
+      window.markuprx.whisper?.hasTranscriptionCapability?.().catch(() => false) ?? false,
+      window.markuprx.settings?.hasApiKey?.('openai').catch(() => false) ?? false,
+    ]);
+    setTranscriptionReady(Boolean(hasCapability || hasOpenAiKey));
+  }, []);
+
+  useEffect(() => {
+    void refreshTranscriptionReady();
+    const refresh = () => { void refreshTranscriptionReady(); };
+    window.addEventListener(SETTINGS_UPDATED_EVENT, refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.removeEventListener(SETTINGS_UPDATED_EVENT, refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [refreshTranscriptionReady]);
+
+  const openTranscriptionSettings = useCallback(() => {
+    applyNavigation({ view: 'settings', settingsTab: 'advanced' });
+  }, [applyNavigation]);
+
   return (
     <div className="ws-app">
       <nav className="ws-rail" aria-label="Workspace">
@@ -133,6 +159,17 @@ export function WorkspaceApp(): React.ReactElement {
       </nav>
 
       <div className="ws-content">
+        {transcriptionReady === false && view !== 'settings' && (
+          <aside className="ws-notice" aria-label="Transcription setup">
+            <p className="ws-notice__text">
+              Narration will not be transcribed: no Whisper model is ready and no transcription
+              provider is set up. Recording still works.
+            </p>
+            <button type="button" className="ws-notice__action" onClick={openTranscriptionSettings}>
+              Set Up Transcription
+            </button>
+          </aside>
+        )}
         {view === 'sessions' && <SessionsView selectionRequest={selectionRequest} />}
 
         {view === 'history' && (

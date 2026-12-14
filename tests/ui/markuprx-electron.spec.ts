@@ -471,6 +471,33 @@ async function seriousAccessibilityViolations(page: Page): Promise<unknown[]> {
   });
 }
 
+async function windowBounds(
+  application: ElectronApplication,
+  page: Page,
+): Promise<{ x: number; y: number; width: number; height: number } | null> {
+  return application.evaluate(({ BrowserWindow }, url) => {
+    const window = BrowserWindow.getAllWindows()
+      .find((candidate) => candidate.webContents.getURL() === url);
+    return window?.getBounds() ?? null;
+  }, page.url());
+}
+
+// At rest and once a report is ready, the popover is a compact bar: every
+// control fits without scrolling.
+async function expectCompactBar(application: ElectronApplication, page: Page): Promise<void> {
+  await expect.poll(() => windowBounds(application, page)).toMatchObject({ width: 320, height: 80 });
+  const overflow = await page.evaluate(() => ({
+    viewportWidth: window.innerWidth,
+    viewportHeight: window.innerHeight,
+    documentWidth: document.documentElement.scrollWidth,
+    documentHeight: document.documentElement.scrollHeight,
+  }));
+  expect(overflow.viewportWidth).toBe(320);
+  expect(overflow.viewportHeight).toBe(80);
+  expect(overflow.documentWidth).toBeLessThanOrEqual(overflow.viewportWidth);
+  expect(overflow.documentHeight).toBeLessThanOrEqual(overflow.viewportHeight);
+}
+
 async function expectPortraitWindow(
   application: ElectronApplication,
   page: Page,
@@ -480,13 +507,7 @@ async function expectPortraitWindow(
     await expectNoHorizontalDocumentOverflow(page);
     return;
   }
-  const pageUrl = page.url();
-  const bounds = await application.evaluate(({ BrowserWindow }, url) => {
-    const window = BrowserWindow.getAllWindows()
-      .find((candidate) => candidate.webContents.getURL() === url);
-    return window?.getBounds() ?? null;
-  }, pageUrl);
-  expect(bounds).toMatchObject({ width: 460, height: 680 });
+  await expect.poll(() => windowBounds(application, page)).toMatchObject({ width: 460, height: 680 });
 
   const overflow = await page.evaluate(() => ({
     viewportWidth: window.innerWidth,
@@ -1528,8 +1549,12 @@ test.describe('QA Assistant desktop application', () => {
     await expect(window).toHaveTitle(/QA Assistant/);
     const startSession = window.getByRole('button', { name: /start session/i });
     await expect(startSession).toBeVisible();
-    await expectPortraitWindow(application, window);
-    await expectActionsWithinPortrait([startSession]);
+    await expectCompactBar(application, window);
+    await expectActionsWithinPortrait([
+      startSession,
+      window.getByRole('button', { name: 'Open Workspace' }),
+      window.getByRole('button', { name: 'Hide' }),
+    ]);
   });
 
   test('presents QA Assistant as the public desktop brand', async () => {
@@ -1537,7 +1562,7 @@ test.describe('QA Assistant desktop application', () => {
     application = launched.application;
     const window = launched.mainWindow;
 
-    await expect(window.getByText('QA Assistant', { exact: true }).first()).toBeVisible();
+    // The compact bar shows the capture status; the brand is its window title.
     await expect(window).toHaveTitle('QA Assistant');
     expect(await application.evaluate(({ app }) => app.getName())).toBe('QA Assistant');
     await expectNoLegacyBrandInVisibleCopy(window);
@@ -3407,7 +3432,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(window.getByRole('heading', { name: 'Report Ready' })).toBeVisible({
       timeout: 60_000,
     });
-    await expectPortraitWindow(application, window);
+    await expectCompactBar(application, window);
   });
 
   test('stops Reset All after the first persistence failure', async () => {
@@ -4010,7 +4035,7 @@ test.describe('QA Assistant desktop application', () => {
 
     await expect.poll(async () => (await diagnostics(mainWindow)).state).toBe('complete');
     await expect(mainWindow.getByRole('heading', { name: 'Report Ready' })).toBeVisible();
-    await expectPortraitWindow(application, mainWindow);
+    await expectCompactBar(application, mainWindow);
     // The lightened popover keeps the capture controls and links to the
     // finished session; the report, history and settings live in the workspace.
     await expect(mainWindow.getByText('Latest Report Path')).toHaveCount(0);
