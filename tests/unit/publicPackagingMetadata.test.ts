@@ -15,13 +15,13 @@ describe('public packaging identity', () => {
 
     expect(packageJson.name).toBe('markuprplus');
     expect(packageJson.productName).toBe('MarkuprPlus');
-    expect(packageJson.homepage).toBe('https://github.com/quiche-lorraine/MarkuprPlus');
+    expect(packageJson.homepage).toBe('https://github.com/quiche-lorraine/qa-assistant');
     expect(packageJson.repository).toEqual({
       type: 'git',
-      url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
+      url: 'git+https://github.com/quiche-lorraine/qa-assistant.git',
     });
     expect(packageJson.bugs).toEqual({
-      url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
+      url: 'https://github.com/quiche-lorraine/qa-assistant/issues',
     });
     expect(packageJson.bin).toEqual({
       markuprplus: 'dist/cli/index.mjs',
@@ -135,11 +135,12 @@ describe('public packaging identity', () => {
   });
 
   it('adds a current MarkuprPlus release section without rewriting release history', () => {
-    const changelog = read('CHANGELOG.md');
-
-    expect(changelog).toMatch(
-      /^# Changelog\n\nAll notable changes to MarkuprPlus will be documented in this file\./,
+    expect(read('CHANGELOG.md')).toMatch(
+      /^# Changelog\n\nAll notable changes to QA Assistant will be documented in this file\./,
     );
+    const changelog = read('UPSTREAM_CHANGELOG.md');
+
+    expect(changelog).toMatch(/^# MarkuprPlus changelog \(upstream\)\n/);
     expect(changelog).toContain('## Upstream changes after 3.2.0 (shipped in the first release of this fork)');
     expect(changelog).toContain(
       '- Rebranded the public desktop experience and documentation as MarkuprPlus.',

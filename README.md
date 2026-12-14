@@ -2,7 +2,11 @@
   <img src="src/renderer/assets/logo.svg" alt="MarkuprPlus" width="80" height="80">
 </p>
 
-<h1 align="center">MarkuprPlus</h1>
+<h1 align="center">QA Assistant</h1>
+
+<p align="center">
+  <em>A fork of <a href="https://github.com/hashfunction/MarkuprPlus">MarkuprPlus</a>, adapted by Quiche Lorraine Games for Windows and Linux. The app, CLI and MCP server still use the MarkuprPlus name for now.</em>
+</p>
 
 <p align="center">
   <strong>You see it. You say it. Your AI fixes it.</strong>
@@ -14,7 +18,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus/releases/latest"><strong>Download for Windows or macOS</strong></a> &middot;
+  <a href="https://github.com/quiche-lorraine/qa-assistant/releases/latest"><strong>Download for Windows or macOS</strong></a> &middot;
   <a href="#cli">Use the CLI</a> &middot;
   <a href="#mcp-server">Connect an MCP client</a> &middot;
   <a href="markuprx-action/README.md">GitHub Action</a>
@@ -34,10 +38,10 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/nightly.yml"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/nightly.yml/badge.svg" alt="Nightly"></a>
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/test-action.yml"><img src="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/test-action.yml/badge.svg" alt="Action"></a>
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/quiche-lorraine/MarkuprPlus/badges/coverage.json" alt="Coverage"></a>
+  <a href="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/nightly.yml"><img src="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/nightly.yml/badge.svg" alt="Nightly"></a>
+  <a href="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/test-action.yml"><img src="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/test-action.yml/badge.svg" alt="Action"></a>
+  <a href="https://github.com/quiche-lorraine/qa-assistant/actions/workflows/ci.yml"><img src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/quiche-lorraine/qa-assistant/badges/coverage.json" alt="Coverage"></a>
 </p>
 
 <p align="center">
@@ -81,8 +85,8 @@ MarkuprPlus is a **Windows and macOS desktop app**, with a **CLI**, **MCP server
 
 | Use MarkuprPlus as | What you can do | Get started |
 |---|---|---|
-| **Windows desktop app** | Record your screen and voice, draw live annotations, and review reports from the system tray. | [Download for Windows](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest) |
-| **macOS desktop app** | Capture and annotate from the menu bar on Apple Silicon or Intel Macs. | [Download for macOS](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest) |
+| **Windows desktop app** | Record your screen and voice, draw live annotations, and review reports from the system tray. | [Download for Windows](https://github.com/quiche-lorraine/qa-assistant/releases/latest) |
+| **macOS desktop app** | Capture and annotate from the menu bar on Apple Silicon or Intel Macs. | [Download for macOS](https://github.com/quiche-lorraine/qa-assistant/releases/latest) |
 | **CLI** | Analyze existing recordings, watch folders, and generate reports in scripts. | [CLI commands](#cli) |
 | **MCP server** | Let an AI coding agent capture screenshots, record sessions, and receive structured reports. | [Connect your agent](#mcp-server) |
 | **GitHub Action** | Process recordings in your GitHub Actions workflows. | [Action setup](markuprx-action/README.md) |
@@ -140,7 +144,7 @@ Everything for the session goes in one folder: the report, the screenshots, the 
 
 ### Windows and Linux desktop app (recommended)
 
-Download from the [releases page](https://github.com/quiche-lorraine/MarkuprPlus/releases/latest). Choose the **Windows installer (`.exe`)**, or for Linux the **AppImage** or the **Debian/Ubuntu package (`.deb`)**.
+Download from the [releases page](https://github.com/quiche-lorraine/qa-assistant/releases/latest). Choose the **Windows installer (`.exe`)**, or for Linux the **AppImage** or the **Debian/Ubuntu package (`.deb`)**.
 
 
 1. Press `Cmd+Shift+F` (macOS) or `Ctrl+Shift+F` (Windows) and click the window you want.
@@ -534,5 +538,5 @@ MIT — see [LICENSE](LICENSE).
 ---
 
 <p align="center">
-  <a href="https://github.com/quiche-lorraine/MarkuprPlus">github.com/quiche-lorraine/MarkuprPlus</a>
+  <a href="https://github.com/quiche-lorraine/qa-assistant">github.com/quiche-lorraine/qa-assistant</a>
 </p>

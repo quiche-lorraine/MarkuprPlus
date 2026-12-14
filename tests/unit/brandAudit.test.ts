@@ -14,13 +14,13 @@ const compatiblePackageJson = {
   name: 'markuprplus',
   productName: 'MarkuprPlus',
   version: '3.2.0',
-  homepage: 'https://github.com/quiche-lorraine/MarkuprPlus',
+  homepage: 'https://github.com/quiche-lorraine/qa-assistant',
   repository: {
     type: 'git',
-    url: 'git+https://github.com/quiche-lorraine/MarkuprPlus.git',
+    url: 'git+https://github.com/quiche-lorraine/qa-assistant.git',
   },
   bugs: {
-    url: 'https://github.com/quiche-lorraine/MarkuprPlus/issues',
+    url: 'https://github.com/quiche-lorraine/qa-assistant/issues',
   },
   private: true,
   bin: {
@@ -82,9 +82,9 @@ describe('repository brand audit', () => {
       bugs: { url: `${legacyRepository}/issues` },
     })).toEqual(expect.arrayContaining([
       'package.json: expected productName="MarkuprPlus"',
-      'package.json: expected homepage="https://github.com/quiche-lorraine/MarkuprPlus"',
-      'package.json: expected repository={"type":"git","url":"git+https://github.com/quiche-lorraine/MarkuprPlus.git"}',
-      'package.json: expected bugs={"url":"https://github.com/quiche-lorraine/MarkuprPlus/issues"}',
+      'package.json: expected homepage="https://github.com/quiche-lorraine/qa-assistant"',
+      'package.json: expected repository={"type":"git","url":"git+https://github.com/quiche-lorraine/qa-assistant.git"}',
+      'package.json: expected bugs={"url":"https://github.com/quiche-lorraine/qa-assistant/issues"}',
     ]));
 
     expect(verifier.findBrandViolations!(
