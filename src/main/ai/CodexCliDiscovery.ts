@@ -1,7 +1,8 @@
 import { constants as fsConstants } from 'node:fs';
 import { access, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
+import { cliExecutableCandidates, environmentPath } from './cliExecutableCandidates';
 import type { AnalysisModelOption, AnalysisProviderStatus } from '../../shared/types';
 import {
   runCliProcess,
@@ -74,36 +75,35 @@ export function buildCliEnvironment(
   executablePath: string,
   baseEnvironment: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
-  const currentPaths = (baseEnvironment.PATH || '').split(delimiter).filter(Boolean);
+  const currentPaths = environmentPath(baseEnvironment).split(delimiter).filter(Boolean);
   const commonPaths = process.platform === 'win32'
     ? []
     : ['/opt/homebrew/bin', '/usr/local/bin', join(homedir(), '.local', 'bin'), '/usr/bin', '/bin'];
   const paths = [dirname(executablePath), ...currentPaths, ...commonPaths];
 
+  // Drop other casings (Windows uses `Path`) so the child sees a single PATH.
+  const environment = Object.fromEntries(
+    Object.entries(baseEnvironment).filter(([name]) => name === 'PATH' || name.toUpperCase() !== 'PATH'),
+  );
   return {
-    ...baseEnvironment,
+    ...environment,
     PATH: [...new Set(paths)].join(delimiter),
   };
 }
 
 function directCandidates(environment: NodeJS.ProcessEnv, homeDirectory: string, platform: NodeJS.Platform): string[] {
-  const pathCandidates = (environment.PATH || '')
-    .split(delimiter)
-    .filter(Boolean)
-    .map((directory) => resolve(directory, 'codex'));
-
-  return [...new Set([
-    ...pathCandidates,
-    '/opt/homebrew/bin/codex',
-    '/usr/local/bin/codex',
-    join(homeDirectory, '.local', 'bin', 'codex'),
-    ...(platform === 'darwin' ? [
+  return cliExecutableCandidates({
+    name: 'codex',
+    environment,
+    homeDirectory,
+    platform,
+    extraPaths: platform === 'darwin' ? [
       '/Applications/Codex.app/Contents/Resources/codex',
       join(homeDirectory, 'Applications', 'Codex.app', 'Contents', 'Resources', 'codex'),
       '/Applications/ChatGPT.app/Contents/Resources/codex',
       join(homeDirectory, 'Applications', 'ChatGPT.app', 'Contents', 'Resources', 'codex'),
-    ] : []),
-  ])];
+    ] : [],
+  });
 }
 
 export class CodexCliDiscovery {

@@ -1,7 +1,7 @@
 import { constants as fsConstants } from 'node:fs';
 import { access, realpath } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { delimiter, isAbsolute, join, resolve } from 'node:path';
+import { isAbsolute } from 'node:path';
 import type { AnalysisModelOption, AnalysisProviderStatus } from '../../../shared/types';
 import {
   runCliProcess,
@@ -9,6 +9,7 @@ import {
   type CliProcessResult,
 } from '../CliProcessRunner';
 import { buildCliEnvironment } from '../CodexCliDiscovery';
+import { cliExecutableCandidates } from '../cliExecutableCandidates';
 
 const PROBE_TIMEOUT_MS = 5_000;
 const PROBE_OUTPUT_BYTES = 16 * 1024;
@@ -24,6 +25,7 @@ export interface ClaudeCliDiscoveryDependencies {
   env: NodeJS.ProcessEnv;
   homeDirectory: string;
   shell: string;
+  platform: NodeJS.Platform;
   isExecutable(path: string): Promise<boolean>;
   realpath(path: string): Promise<string>;
   run(options: CliProcessOptions): Promise<CliProcessResult>;
@@ -34,6 +36,7 @@ function defaultDependencies(): ClaudeCliDiscoveryDependencies {
     env: process.env,
     homeDirectory: homedir(),
     shell: process.env.SHELL || (process.platform === 'win32' ? 'cmd.exe' : '/bin/zsh'),
+    platform: process.platform,
     isExecutable: async (path) => {
       try {
         await access(path, fsConstants.F_OK | fsConstants.X_OK);
@@ -47,18 +50,12 @@ function defaultDependencies(): ClaudeCliDiscoveryDependencies {
   };
 }
 
-function directCandidates(environment: NodeJS.ProcessEnv, homeDirectory: string): string[] {
-  const pathCandidates = (environment.PATH || '')
-    .split(delimiter)
-    .filter(Boolean)
-    .map((directory) => resolve(directory, 'claude'));
-
-  return [...new Set([
-    ...pathCandidates,
-    '/opt/homebrew/bin/claude',
-    '/usr/local/bin/claude',
-    join(homeDirectory, '.local', 'bin', 'claude'),
-  ])];
+function directCandidates(
+  environment: NodeJS.ProcessEnv,
+  homeDirectory: string,
+  platform: NodeJS.Platform,
+): string[] {
+  return cliExecutableCandidates({ name: 'claude', environment, homeDirectory, platform });
 }
 
 /**
@@ -163,11 +160,11 @@ export class ClaudeCliDiscovery {
   }
 
   private async resolveExecutable(): Promise<string | null> {
-    for (const candidate of directCandidates(this.dependencies.env, this.dependencies.homeDirectory)) {
+    for (const candidate of directCandidates(this.dependencies.env, this.dependencies.homeDirectory, this.dependencies.platform)) {
       if (await this.validateCandidate(candidate)) return candidate;
     }
 
-    if (process.platform === 'win32') return null;
+    if (this.dependencies.platform === 'win32') return null;
 
     const shellResult = await this.dependencies.run({
       executable: this.dependencies.shell,

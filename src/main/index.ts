@@ -37,6 +37,13 @@ if (process.platform === 'darwin') {
   app.dock.hide();
 }
 
+// Windows titles notifications with the AppUserModelID; without it they read
+// "electron.app.<name>". Use the installer's appId so toasts say QA Assistant.
+// IMPORTANT: Must be called before app.whenReady()
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.eddiesanjuan.markuprx');
+}
+
 // Linux Wayland sessions capture other windows through PipeWire.
 // IMPORTANT: Must be called before app.whenReady()
 configureLinuxScreenCapture(app.commandLine);
