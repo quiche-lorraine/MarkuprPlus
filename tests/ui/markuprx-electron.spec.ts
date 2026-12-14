@@ -216,17 +216,26 @@ async function selectDeterministicWindow(
   await expect(windowMode)
     .toHaveAttribute('aria-pressed', 'true');
 
-  // Wait for the annotation overlay itself: another window (a selector being
-  // replaced, for example) can open first and close right away.
-  const annotationPromise = application.waitForEvent('window', {
-    predicate: (page) => page.url().includes('overlay=annotation'),
-  });
+  const isAnnotationPage = (page: Page) => page.url().includes('overlay=annotation');
+  const annotationPromise = application.waitForEvent('window', { predicate: isAnnotationPage });
   await selector.mouse.click(120, 120).catch((error) => {
     // A successful selection intentionally destroys this window. Depending on
     // scheduling, Playwright can observe that before its synthetic mouseup.
     if (!selector.isClosed()) throw error;
   });
-  const annotation = await annotationPromise;
+  let annotation = await annotationPromise;
+  // The overlay of a session can be replaced by a new one for the same
+  // session while recording starts. Follow the replacement; an overlay that
+  // closes with none left open still fails below.
+  const deadline = Date.now() + 15_000;
+  while (annotation.isClosed() || !(await annotation.getByRole('main', {
+    name: 'Live recording annotation layer',
+  }).isVisible().catch(() => false))) {
+    const open = application.windows().find((page) => isAnnotationPage(page) && !page.isClosed());
+    if (open) annotation = open;
+    if (Date.now() > deadline) break;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
   await expect(annotation.getByRole('main', { name: 'Live recording annotation layer' }))
     .toBeVisible();
   await expect(mainWindow.getByRole('status', { name: 'Recording in progress' })).toBeVisible();
@@ -1491,7 +1500,22 @@ test.describe('QA Assistant desktop application', () => {
         }
       }
     }
-    await application?.close().catch(() => {});
+    if (application) {
+      // A quit that never finishes must not block the next tests: kill the
+      // process after a bounded wait and record that it happened.
+      const closing = application;
+      const closed = await Promise.race([
+        closing.close().then(() => true, () => true),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 15_000)),
+      ]);
+      if (!closed) {
+        testInfo.annotations.push({
+          type: 'teardown',
+          description: 'The application did not quit within 15 s and was killed.',
+        });
+        closing.process().kill('SIGKILL');
+      }
+    }
     application = null;
     await harness.cleanup();
   });
