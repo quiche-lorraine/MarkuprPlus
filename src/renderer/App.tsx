@@ -188,6 +188,7 @@ const App: React.FC = () => {
               <StatusIndicator
                 status={mapPopoverState(recording.state)}
                 error={recording.errorMessage}
+                compact
               />
               <h1 className="ff-bar__title" title={PUBLIC_BRAND_NAME}>{ui.statusCopy.title}</h1>
               {needsTranscriptionSetup && (

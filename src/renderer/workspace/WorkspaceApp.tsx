@@ -160,7 +160,7 @@ export function WorkspaceApp(): React.ReactElement {
 
       <div className="ws-content">
         {transcriptionReady === false && view !== 'settings' && (
-          <div className="ws-notice" role="status">
+          <aside className="ws-notice" aria-label="Transcription setup">
             <p className="ws-notice__text">
               Narration will not be transcribed: no Whisper model is ready and no transcription
               provider is set up. Recording still works.
@@ -168,7 +168,7 @@ export function WorkspaceApp(): React.ReactElement {
             <button type="button" className="ws-notice__action" onClick={openTranscriptionSettings}>
               Set Up Transcription
             </button>
-          </div>
+          </aside>
         )}
         {view === 'sessions' && <SessionsView selectionRequest={selectionRequest} />}
 

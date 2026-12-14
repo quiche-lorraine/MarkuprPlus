@@ -102,13 +102,13 @@ macOS:   Cmd+Shift+F  → talk → Cmd-drag  → Cmd+Shift+F  → paste into you
 
 Use `Ctrl+Shift+F` on Windows or `Cmd+Shift+F` on macOS.
 
-<img src="docs/images/qa-assistant/popover-ready.png" alt="The QA Assistant popover in its Ready To Capture state" width="320" align="right">
+<img src="docs/images/qa-assistant/popover-ready.png" alt="The QA Assistant capture bar, ready to start a session" width="320" align="right">
 
 The picker opens above every window. Whatever is under your cursor lights up — click it and the recorder locks onto that window alone, and stays locked through moves, resizes, and app switches. Region and full-display modes are one click away when a finding needs a wider frame.
 
 If the window's identity or native geometry ever becomes ambiguous mid-session, capture **stops** rather than widening to whatever is behind it. You never ship a frame you didn't mean to share.
 
-The capture controls live in one portrait popover, accessible from the Windows system tray or macOS menu bar.
+The capture controls live in a compact bar, opened from the system tray. Sessions, reports and settings live in the workspace window.
 
 <br clear="right">
 
@@ -131,8 +131,6 @@ Three circles means three issues, not one screenshot with three scribbles on it.
 ### 4. Press the capture shortcut again to stop
 
 Use `Ctrl+Shift+F` on Windows or `Cmd+Shift+F` on macOS.
-
-<img src="docs/images/qa-assistant/popover-report.png" alt="The popover showing Report Ready with the markdown path copied to the clipboard" width="320" align="right">
 
 Whisper runs, your narration is aligned to each mark, and the report is written to disk. The markdown path lands on your clipboard the moment it's ready — paste it straight into Claude Code, Codex, Cursor, or anything else that reads a file.
 
@@ -245,9 +243,9 @@ Marked issues are numbered `MX-001…`; items that come from narration alone are
   </tr>
   <tr>
     <td valign="top">
-      <img src="docs/images/qa-assistant/popover-recent.png" alt="Recent captures list with item and shot counts" width="100%"><br>
-      <strong>Recent captures</strong><br>
-      Every session stays on disk with its item and shot counts. Copy any report path back without hunting through Finder.
+      <img src="docs/images/qa-assistant/session-history.png" alt="Session history in the workspace window, with item and shot counts" width="100%"><br>
+      <strong>Session history</strong><br>
+      Every session stays on disk with its item and shot counts, and opens in the workspace window.
     </td>
     <td valign="top">
       <img src="docs/images/qa-assistant/hotkeys-dark.png" alt="Hotkey settings and quick reference" width="100%"><br>

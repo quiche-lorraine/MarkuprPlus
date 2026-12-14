@@ -513,7 +513,7 @@ describe('App Integration Logic', () => {
           return { title: 'Session Error', detail: errorMessage || 'An unexpected error interrupted this capture.' };
         default:
           return {
-            title: 'Ready To Capture',
+            title: 'Ready',
             detail:
               hasTranscription === false
                 ? 'Transcription unavailable. Download a Whisper model, then start.'
@@ -524,7 +524,7 @@ describe('App Integration Logic', () => {
 
     it('idle shows ready to capture', () => {
       const copy = getStatusCopy('idle');
-      expect(copy.title).toBe('Ready To Capture');
+      expect(copy.title).toBe('Ready');
     });
 
     it('idle shows transcription warning when unavailable', () => {

@@ -285,7 +285,7 @@ export const UIProvider: React.FC<{ children: React.ReactNode }> = ({ children }
         };
       default:
         return {
-          title: 'Ready To Capture',
+          title: 'Ready',
           detail:
             recording.hasTranscriptionCapability === false
               ? 'Recording works, but narration will not be transcribed until a Whisper model or a transcription provider is set up.'
