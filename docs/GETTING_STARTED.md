@@ -236,9 +236,10 @@ without recorded audio, cannot be transcribed again.
 Below it, the **Report** section writes the report again from the session's
 feedback items, your edits included:
 
-1. Optionally choose a report profile from `providers.json`. It sets the
-   provider and model it names, adds its instructions to the prompt, and asks
-   for the report in its language
+1. Choose a report profile (**Default** is selected). It picks the provider and
+   model it names, gives the model its instructions, and asks for the report
+   in its language. A profile with the JSON format also writes
+   `feedback-report.json`
 2. Choose a provider (only the ready ones are listed, plus Local Rules) and,
    when it offers several, a model
 3. Click **Write Report Again**
