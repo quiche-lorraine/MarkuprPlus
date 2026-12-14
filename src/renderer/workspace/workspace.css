@@ -162,6 +162,12 @@ html[data-theme='light'] {
   border-inline: 1px solid var(--ws-border);
 }
 
+/* History lists sessions on dense rows: use the whole window width. */
+.ws-panel--wide {
+  max-width: none;
+  border-inline: 0;
+}
+
 /* ------------------------------------------------------------ Controls */
 
 .ws-btn {
