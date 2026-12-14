@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.4.0...v0.5.0) (2026-12-14)
+
+
+### Features
+
+* **ui:** French interface, formatted report view, QA Assistant installer and icons ([#35](https://github.com/quiche-lorraine/qa-assistant/issues/35)) ([71c3180](https://github.com/quiche-lorraine/qa-assistant/commit/71c31806e891f2cca9071a6488d6564ba9f850d3))
+
 ## [0.4.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.3.0...v0.4.0) (2026-12-14)
 
 

@@ -45,7 +45,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/static/v1?label=version&message=0.4.0&color=blue&style=flat-square" alt="Version 0.1.0"> <!-- x-release-please-version -->
+  <img src="https://img.shields.io/static/v1?label=version&message=0.5.0&color=blue&style=flat-square" alt="Version 0.1.0"> <!-- x-release-please-version -->
   <img src="https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-lightgrey?style=flat-square" alt="Desktop app for Windows and macOS">
   <a href="#cli"><img src="https://img.shields.io/badge/CLI-qa-assistant-blue?style=flat-square" alt="QA Assistant CLI"></a>
   <a href="#mcp-server"><img src="https://img.shields.io/badge/MCP-server-blue?style=flat-square" alt="MCP server for AI agents"></a>
