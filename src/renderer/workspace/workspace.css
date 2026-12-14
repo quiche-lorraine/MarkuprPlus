@@ -78,6 +78,7 @@ html[data-theme='light'] {
 
 .ws-content {
   display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
 }
@@ -507,4 +508,39 @@ html[data-theme='light'] {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
+}
+
+/* Shown above the current view when narration cannot be transcribed. */
+.ws-notice {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(255, 159, 10, 0.35);
+  background: rgba(255, 159, 10, 0.12);
+}
+
+.ws-notice__text {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ws-text);
+}
+
+.ws-notice__action {
+  flex-shrink: 0;
+  border: 1px solid var(--ws-border);
+  border-radius: 8px;
+  padding: 5px 12px;
+  background: var(--ws-surface);
+  color: var(--ws-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ws-notice__action:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 1px;
 }
