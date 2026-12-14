@@ -19,6 +19,8 @@ describe('interface language settings', () => {
 
   it('persists supported languages and rejects unknown locale identifiers', () => {
     const settings = new SettingsManager();
+    settings.set('uiLanguage', 'fr');
+    expect(settings.get('uiLanguage')).toBe('fr');
     settings.set('uiLanguage', 'zh-TW');
     expect(settings.get('uiLanguage')).toBe('zh-TW');
     settings.set('uiLanguage', 'unsupported' as never);

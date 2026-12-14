@@ -1,5 +1,6 @@
 import type { UiLanguage } from '../../shared/uiLanguage';
 import { traditionalChineseCatalog } from '../traditionalChinese';
+import { frenchCatalog } from './french';
 
 export interface UiTranslationCatalog {
   exact: Readonly<Record<string, string>>;
@@ -7,6 +8,7 @@ export interface UiTranslationCatalog {
 }
 
 const CATALOGS: Record<Exclude<UiLanguage, 'en'>, UiTranslationCatalog> = {
+  fr: frenchCatalog,
   'zh-TW': traditionalChineseCatalog,
 };
 

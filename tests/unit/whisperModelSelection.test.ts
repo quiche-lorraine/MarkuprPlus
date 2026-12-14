@@ -91,8 +91,8 @@ describe('Whisper model selection', () => {
     const service = new WhisperService();
 
     expect(service.getConfig().language).toBe('auto');
-    expect(service.getConfig().initialPrompt).toContain('icon');
-    expect(service.getConfig().initialPrompt).toContain('按鈕');
+    expect(service.getConfig().initialPrompt).toContain('icône');
+    expect(service.getConfig().initialPrompt).toContain('manette');
   });
 
   it('keeps an explicit model path while allowing adjacent VAD discovery', async () => {

@@ -6,7 +6,7 @@ import { flushPromises } from '../setup';
 
 describe('UI language catalogs', () => {
   it('defaults missing or unsupported preferences to English without changing known choices', () => {
-    for (const value of [undefined, null, 'fr', 'EN', 42]) {
+    for (const value of [undefined, null, 'de', 'EN', 42]) {
       expect(normalizeUiLanguage(value)).toBe('en');
     }
     for (const { id } of UI_LANGUAGES) expect(normalizeUiLanguage(id)).toBe(id);
@@ -18,6 +18,14 @@ describe('UI language catalogs', () => {
     expect(translateUiText(' \n ', 'zh-TW')).toBe(' \n ');
     expect(translateUiText('Uncatalogued label', 'zh-TW')).toBe('Uncatalogued label');
     expect(translateUiText('toString', 'zh-TW')).toBe('toString');
+  });
+
+  it('translates exact labels and dynamic fragments into French', () => {
+    expect(translateUiText(' Settings ', 'fr')).toBe(' Réglages ');
+    expect(translateUiText('To triage (3)', 'fr')).toBe('À trier (3)');
+    expect(translateUiText('medium (not downloaded)', 'fr')).toBe('medium (non téléchargé)');
+    expect(translateUiText('Uncatalogued label', 'fr')).toBe('Uncatalogued label');
+    expect(translateUiText('toString', 'fr')).toBe('toString');
   });
 });
 

@@ -1,5 +1,6 @@
 export const UI_LANGUAGES = [
   { id: 'en', name: 'English' },
+  { id: 'fr', name: 'Français' },
   { id: 'zh-TW', name: '繁體中文 (Traditional Chinese)' },
 ] as const;
 
