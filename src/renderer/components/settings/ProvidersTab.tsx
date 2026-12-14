@@ -569,10 +569,22 @@ const ServiceEditor: React.FC<{
           />
         </div>
       )}
-      <span style={styles.settingDescription}>{text.note}</span>
+      <span style={styles.settingDescription}>{serviceNote(service, entry, text.note)}</span>
     </div>
   );
 };
+
+/** The line under a service: where local Whisper stands in the transcription chain. */
+function serviceNote(service: ServiceKind, entry: { primary: ModelRefConfig; fallbacks: ModelRefConfig[] }, note: string): string {
+  if (service !== 'transcription') return note;
+  const chain = [entry.primary, ...entry.fallbacks];
+  const whisper = chain.findIndex((ref) => ref.provider === 'local-whisper');
+  if (whisper === -1) return note;
+  if (chain.length === 1) return 'Local Whisper transcribes on this computer; add a fallback for when it fails.';
+  return whisper === chain.length - 1
+    ? 'The models above Local Whisper are tried first; Local Whisper runs when they fail.'
+    : 'The models after Local Whisper are tried only when Local Whisper fails.';
+}
 
 // ---------------------------------------------------------------------------
 // Tab

@@ -2866,8 +2866,9 @@ test.describe('QA Assistant desktop application', () => {
     const popover = launched.mainWindow;
 
     const window = await openWorkspaceView(application, popover, 'Settings');
-    await revealSettingsSection(window, 'Advanced');
-    const refresh = window.getByRole('button', { name: 'Refresh providers' });
+    await revealSettingsSection(window, 'Providers');
+    const refresh = window.getByRole('group', { name: 'Built-in providers' })
+      .getByRole('button', { name: 'Look again' });
     const checkingStatuses = window.getByText('Checking availability…', { exact: true });
 
     await expect(refresh).toBeEnabled({ timeout: 10_000 });

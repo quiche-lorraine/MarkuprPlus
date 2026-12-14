@@ -226,7 +226,7 @@ Marked issues are numbered `MX-001…`; items that come from narration alone are
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/images/qa-assistant/providers.png" alt="Provider list with live reachability status" width="100%"><br>
+      <img src="docs/images/qa-assistant/providers.png" alt="Providers declared once with their models, and the services that choose them" width="100%"><br>
       <strong>Report providers</strong><br>
       Fifteen ways to turn a session into a report, each showing whether it's reachable <em>right now</em> — CLI version and path, local port, missing key.
     </td>
