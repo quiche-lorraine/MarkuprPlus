@@ -25,17 +25,17 @@ describe('reportProviderOptions', () => {
 
 describe('profiles', () => {
   it('maps a profile provider to a built-in id or a providers.json entry', () => {
-    expect(profileProviderRef({ reportProvider: 'ollama' })).toBe('ollama');
-    expect(profileProviderRef({ reportProvider: 'server' })).toBe('report:server');
+    expect(profileProviderRef({ model: { provider: 'ollama' } })).toBe('ollama');
+    expect(profileProviderRef({ model: { provider: 'server', model: 'm' } })).toBe('report:server');
     expect(profileProviderRef({})).toBeNull();
   });
 
   it('selects the profile provider and model when that provider is available', () => {
     const options = reportProviderOptions(statuses);
     const current = { provider: 'rules' as const, model: '' };
-    expect(selectionForProfile({ reportProvider: 'ollama', model: 'qwen' }, options, current))
+    expect(selectionForProfile({ model: { provider: 'ollama', model: 'qwen' } }, options, current))
       .toEqual({ provider: 'ollama', model: 'qwen' });
-    expect(selectionForProfile({ reportProvider: 'codex-cli' }, options, current))
+    expect(selectionForProfile({ model: { provider: 'codex-cli' } }, options, current))
       .toEqual({ provider: 'rules', model: '' });
     expect(selectionForProfile({}, options, { provider: 'ollama', model: 'llama3' }))
       .toEqual({ provider: 'ollama', model: 'llama3' });

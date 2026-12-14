@@ -9,9 +9,10 @@
  */
 
 import {
+  modelsFor,
   providerSecretService,
   type ProviderConfig,
-  type TranscriptionProviderConfig,
+  type ProviderEntryConfig,
 } from '../../shared/providerConfig';
 import { LOCAL_WHISPER_PROVIDER_ID, type AppSettings } from '../../shared/types';
 import type { ProviderConfigStore } from './ProviderConfigStore';
@@ -25,13 +26,13 @@ export interface TranscriptionSelection {
   set(key: 'transcriptionProvider', value: AppSettings['transcriptionProvider']): void;
 }
 
-const OPENAI_PROVIDER: TranscriptionProviderConfig = {
+const OPENAI_PROVIDER: ProviderEntryConfig = {
   id: LEGACY_OPENAI_PROVIDER_ID,
   name: 'OpenAI',
   type: 'openai-compatible',
   baseUrl: 'https://api.openai.com/v1',
-  model: 'whisper-1',
   apiKey: { keychain: LEGACY_OPENAI_SECRET },
+  models: [{ id: 'whisper-1', capabilities: ['transcription'], timestamps: true }],
 };
 
 /**
@@ -69,14 +70,17 @@ export async function adoptOpenAiKey(
   // Never rewrite a file the user is fixing by hand.
   if (state.issues.length > 0) return false;
 
-  const existing = state.config.transcriptionProviders.find((p) => p.id === LEGACY_OPENAI_PROVIDER_ID);
+  const existing = state.config.providers.find((p) => p.id === LEGACY_OPENAI_PROVIDER_ID);
   if (!existing) {
     const config: ProviderConfig = {
       ...state.config,
-      transcriptionProviders: [...state.config.transcriptionProviders, { ...OPENAI_PROVIDER }],
+      providers: [...state.config.providers, structuredClone(OPENAI_PROVIDER)],
     };
     const result = store.save(config);
     if (!result.success) return false;
+  } else if (modelsFor(existing, 'transcription').length === 0) {
+    // The user turned "openai" into something else: leave it as it is.
+    return false;
   }
 
   if (selection.get('transcriptionProvider') === LOCAL_WHISPER_PROVIDER_ID) {

@@ -98,21 +98,25 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
       case 'hotkeys':
         return <HotkeysTab settings={s.settings} onHotkeyChange={s.handleHotkeyChange} onResetSection={s.resetHotkeysSection} />;
       case 'providers':
-        return <ProvidersTab />;
+        return (
+          <ProvidersTab
+            settings={s.settings}
+            analysisProviderStatuses={s.analysisProviderStatuses}
+            isScanningProviders={s.isScanningProviders}
+            onAnalysisModelChange={s.handleAnalysisModelChange}
+            onRefreshAnalysisProviders={s.refreshAnalysisProviders}
+          />
+        );
       case 'advanced':
         return (
           <AdvancedTab
             settings={s.settings}
             openAiApiKey={s.openAiApiKey}
             anthropicApiKey={s.anthropicApiKey}
-            analysisProviderStatuses={s.analysisProviderStatuses}
-            isScanningProviders={s.isScanningProviders}
             whisperModelStatus={s.whisperModelStatus}
             isRepairingLocalTranscription={s.isRepairingLocalTranscription}
             localTranscriptionError={s.localTranscriptionError}
             onSettingChange={s.handleSettingChange}
-            onAnalysisModelChange={s.handleAnalysisModelChange}
-            onRefreshAnalysisProviders={s.refreshAnalysisProviders}
             onRepairLocalTranscription={s.handleRepairLocalTranscription}
             onOpenAiApiKeyChange={s.handleOpenAiApiKeyChange}
             onToggleOpenAiApiKeyVisibility={s.handleToggleOpenAiApiKeyVisibility}

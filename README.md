@@ -45,7 +45,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/static/v1?label=version&message=0.3.0&color=blue&style=flat-square" alt="Version 0.1.0"> <!-- x-release-please-version -->
+  <img src="https://img.shields.io/static/v1?label=version&message=0.2.0&color=blue&style=flat-square" alt="Version 0.1.0"> <!-- x-release-please-version -->
   <img src="https://img.shields.io/badge/desktop-Windows%20%7C%20macOS-lightgrey?style=flat-square" alt="Desktop app for Windows and macOS">
   <a href="#cli"><img src="https://img.shields.io/badge/CLI-qa-assistant-blue?style=flat-square" alt="QA Assistant CLI"></a>
   <a href="#mcp-server"><img src="https://img.shields.io/badge/MCP-server-blue?style=flat-square" alt="MCP server for AI agents"></a>
@@ -226,7 +226,7 @@ Marked issues are numbered `MX-001…`; items that come from narration alone are
 <table>
   <tr>
     <td width="33%" valign="top">
-      <img src="docs/images/qa-assistant/providers.png" alt="Provider list with live reachability status" width="100%"><br>
+      <img src="docs/images/qa-assistant/providers.png" alt="Providers declared once with their models, and the services that choose them" width="100%"><br>
       <strong>Report providers</strong><br>
       Fifteen ways to turn a session into a report, each showing whether it's reachable <em>right now</em> — CLI version and path, local port, missing key.
     </td>

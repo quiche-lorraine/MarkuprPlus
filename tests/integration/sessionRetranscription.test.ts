@@ -196,19 +196,19 @@ describe('transcribeSessionAudio', () => {
     path: '/config/providers.json',
     issues: [],
     config: {
-      version: 1,
-      transcriptionProviders: [{
+      version: 2,
+      providers: [{
         id: 'groq',
         name: 'Groq',
         type: 'openai-compatible',
         baseUrl: 'https://api.groq.com/openai/v1',
-        model: 'whisper-large-v3',
         apiKey: { keychain: 'groq' },
+        models: [{ id: 'whisper-large-v3', capabilities: ['transcription'] }],
       }],
-      reportProviders: [],
-      reportProfiles: [],
+      services: {},
+      profiles: [],
     },
-  } as unknown as ProviderConfigState;
+  };
   const secrets = {
     getApiKey: vi.fn(async (name: string) => (name === 'provider:groq' || name === 'groq' ? 'secret-key' : null)),
     setApiKey: vi.fn(),
@@ -246,12 +246,19 @@ describe('transcribeSessionAudio', () => {
     const transcript = await transcribeSessionAudio({ kind: 'provider', providerId: 'groq' }, audio, dependencies);
 
     expect(dependencies.transcribeWithProvider).toHaveBeenCalledWith(
-      state.config.transcriptionProviders[0],
+      {
+        id: 'groq',
+        name: 'Groq',
+        type: 'openai-compatible',
+        baseUrl: 'https://api.groq.com/openai/v1',
+        apiKey: { keychain: 'groq' },
+        model: 'whisper-large-v3',
+      },
       'secret-key',
       { buffer: Buffer.from('webm audio'), mimeType: 'audio/webm', fileName: 'session-audio.webm', durationMs: 30_000 },
       { language: 'fr' },
     );
-    expect(transcript).toEqual({ engine: 'Groq', segments: [{ text: 'Salut.', startSec: 2 }] });
+    expect(transcript).toEqual({ engine: 'Groq (whisper-large-v3)', segments: [{ text: 'Salut.', startSec: 2 }] });
   });
 
   it('names the provider when it is missing or fails', async () => {

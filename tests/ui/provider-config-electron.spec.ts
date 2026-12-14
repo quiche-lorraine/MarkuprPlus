@@ -17,30 +17,36 @@ test('keeps the provider file and the app in step, without keys in the file', as
     const initial = await page.evaluate(() => window.markuprx.providers.getConfig());
     expect(initial.path).toBe(filePath);
     expect(initial.issues).toEqual([]);
-    expect(JSON.parse(await readFile(filePath, 'utf8'))).toMatchObject({ version: 1, reportProviders: [] });
+    expect(JSON.parse(await readFile(filePath, 'utf8'))).toMatchObject({ version: 2, providers: [] });
 
     // A key saved in the app goes to the keychain; the file only names it.
     expect(await page.evaluate(() => window.markuprx.providers.setSecret('openrouter', 'sk-or-test-123'))).toBe(true);
     const saved = await page.evaluate(() => window.markuprx.providers.saveConfig({
-      version: 1,
-      reportProviders: [{
+      version: 2,
+      providers: [{
         id: 'openrouter', name: 'OpenRouter', type: 'openai-compatible',
-        baseUrl: 'https://openrouter.ai/api/v1', model: 'anthropic/claude', apiKey: { keychain: 'openrouter' },
+        baseUrl: 'https://openrouter.ai/api/v1', apiKey: { keychain: 'openrouter' },
+        models: [{ id: 'anthropic/claude', capabilities: ['report'] }],
       }],
+      services: {},
+      profiles: [],
     }));
     expect(saved.success).toBe(true);
     const written = await readFile(filePath, 'utf8');
-    expect(JSON.parse(written).reportProviders[0].apiKey).toEqual({ keychain: 'openrouter' });
+    expect(JSON.parse(written).providers[0].apiKey).toEqual({ keychain: 'openrouter' });
     expect(written).not.toContain('sk-or-test-123');
     expect(await page.evaluate(() => window.markuprx.providers.hasSecret('openrouter'))).toBe(true);
 
     // A key written in clear is refused with a clear message.
     const refused = await page.evaluate(() => window.markuprx.providers.saveConfig({
-      version: 1,
-      reportProviders: [{
-        id: 'x', name: 'X', type: 'openai-compatible', baseUrl: 'https://x.test/v1', model: 'm', apiKey: 'sk-clear',
+      version: 2,
+      providers: [{
+        id: 'x', name: 'X', type: 'openai-compatible', baseUrl: 'https://x.test/v1', apiKey: 'sk-clear',
+        models: [{ id: 'm', capabilities: ['report'] }],
       }],
-    }));
+      services: {},
+      profiles: [],
+    } as never));
     expect(refused).toMatchObject({ success: false });
     expect(await readFile(filePath, 'utf8')).not.toContain('sk-clear');
 
@@ -51,7 +57,7 @@ test('keeps the provider file and the app in step, without keys in the file', as
       window.markuprx.providers.onConfigChanged((state) => store.__providerChanges.push(state));
     });
     const edited = JSON.parse(written);
-    edited.profiles = [{ id: 'playtest', name: 'Playtest', reportProvider: 'openrouter', language: 'fr' }];
+    edited.profiles = [{ id: 'playtest', name: 'Playtest', model: { provider: 'openrouter' }, language: 'fr' }];
     await writeFile(filePath, JSON.stringify(edited, null, 2));
     await expect.poll(
       () => page.evaluate(() => window.markuprx.providers.getConfig().then((state) => state.config.profiles.length)),
@@ -61,7 +67,7 @@ test('keeps the provider file and the app in step, without keys in the file', as
     ).toBeGreaterThan(0);
 
     // A broken file is reported, and the last valid configuration stays in use.
-    await writeFile(filePath, '{ "version": 1,\n  oops }');
+    await writeFile(filePath, '{ "version": 2,\n  oops }');
     await expect.poll(
       () => page.evaluate(() => window.markuprx.providers.getConfig().then((state) => state.issues[0]?.location ?? '')),
     ).toMatch(/^line 2, column \d+$/);
@@ -92,7 +98,7 @@ async function showProvidersTab(application: ElectronApplication): Promise<Page>
   return workspace;
 }
 
-test('adds, tests, edits and removes a report provider from the Providers tab', async () => {
+test('adds, tests, edits and removes a provider, then chooses it for the report service', async () => {
   // A local server standing in for an OpenAI-compatible API.
   const requests: Array<{ url: string; authorization: string; body: string }> = [];
   const server = createServer((request, response) => {
@@ -114,27 +120,29 @@ test('adds, tests, edits and removes a report provider from the Providers tab', 
     const filePath = resolve(harness.userDataDir, 'providers.json');
     await expect(page.getByText(filePath)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Add report provider' }).click();
-    const form = page.getByRole('form', { name: 'New report provider' });
+    await page.getByRole('button', { name: 'Add provider' }).click();
+    const form = page.getByRole('form', { name: 'New provider' });
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(form.getByRole('alert')).toHaveText('Give the provider a name.');
 
     await form.getByLabel('Name').fill('Local Router');
     await form.getByLabel('API address').fill(`http://127.0.0.1:${port}/v1`);
-    await form.getByLabel('Model').fill('test-model');
+    await form.getByLabel('Model 1', { exact: true }).fill('test-model');
     await form.getByLabel('Key', { exact: true }).fill('sk-local-secret');
     await form.getByRole('button', { name: 'Test connection' }).click();
     await expect(form.getByRole('status')).toContainText(`Local Router answered with test-model on 127.0.0.1:${port}`);
     expect(requests.at(-1)).toMatchObject({ url: '/v1/chat/completions', authorization: 'Bearer sk-local-secret' });
 
     await form.getByRole('button', { name: 'Save' }).click();
-    const row = page.getByRole('group', { name: 'Local Router report provider' });
-    await expect(row).toContainText(`127.0.0.1:${port} · test-model`);
+    const row = page.getByRole('group', { name: 'Local Router provider' });
+    await expect(row).toContainText(`127.0.0.1:${port}`);
+    await expect(row).toContainText('test-model · report');
     await expect(row).toContainText('Key saved in the system keychain');
     const written = await readFile(filePath, 'utf8');
-    expect(JSON.parse(written).reportProviders).toEqual([{
+    expect(JSON.parse(written).providers).toEqual([{
       id: 'local-router', name: 'Local Router', type: 'openai-compatible',
-      baseUrl: `http://127.0.0.1:${port}/v1`, model: 'test-model', apiKey: { keychain: 'local-router' },
+      baseUrl: `http://127.0.0.1:${port}/v1`, apiKey: { keychain: 'local-router' },
+      models: [{ id: 'test-model', capabilities: ['report'] }],
     }]);
     expect(written).not.toContain('sk-local-secret');
 
@@ -142,18 +150,30 @@ test('adds, tests, edits and removes a report provider from the Providers tab', 
     await expect(row.getByRole('status')).toContainText('Local Router answered with test-model');
 
     await row.getByRole('button', { name: 'Edit' }).click();
-    const edit = page.getByRole('form', { name: 'Edit report provider' });
-    await edit.getByLabel('Model').fill('other-model');
+    const edit = page.getByRole('form', { name: 'Edit provider Local Router' });
+    await edit.getByLabel('Model 1', { exact: true }).fill('other-model');
     await edit.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('group', { name: 'Local Router report provider' })).toContainText('other-model');
-    expect(JSON.parse(await readFile(filePath, 'utf8')).reportProviders[0]).toMatchObject({
-      id: 'local-router', model: 'other-model', apiKey: { keychain: 'local-router' },
+    await expect(page.getByRole('group', { name: 'Local Router provider' })).toContainText('other-model');
+    expect(JSON.parse(await readFile(filePath, 'utf8')).providers[0]).toMatchObject({
+      id: 'local-router', models: [{ id: 'other-model' }], apiKey: { keychain: 'local-router' },
+    });
+
+    // The report service uses it, with Local Rules as the fallback.
+    const report = page.getByRole('group', { name: 'Report service' });
+    await report.getByLabel('Report primary model').selectOption('local-router|other-model');
+    await report.getByLabel('Add a report fallback').selectOption('rules|');
+    await expect(report.getByRole('button', { name: 'Remove fallback Local Rules' })).toBeVisible();
+    await expect.poll(async () => JSON.parse(await readFile(filePath, 'utf8')).services?.report).toEqual({
+      primary: { provider: 'local-router', model: 'other-model' },
+      fallbacks: [{ provider: 'rules' }],
     });
 
     page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'Remove Local Router' }).click();
-    await expect(page.getByRole('group', { name: 'Local Router report provider' })).toHaveCount(0);
-    expect(JSON.parse(await readFile(filePath, 'utf8')).reportProviders).toEqual([]);
+    await expect(page.getByRole('group', { name: 'Local Router provider' })).toHaveCount(0);
+    const afterRemoval = JSON.parse(await readFile(filePath, 'utf8'));
+    expect(afterRemoval.providers).toEqual([]);
+    expect(afterRemoval.services.report).toEqual({ primary: { provider: 'rules' }, fallbacks: [] });
     expect(await page.evaluate(() => window.markuprx.providers.hasSecret('local-router'))).toBe(false);
   } finally {
     await application.close();
@@ -198,10 +218,13 @@ test('adds, edits and removes report profiles, and resets the default one', asyn
 
     await page.getByRole('group', { name: 'Playtest FR report profile' }).getByRole('button', { name: 'Edit' }).click();
     const edit = page.getByRole('form', { name: 'Edit report profile Playtest FR' });
+    await edit.getByLabel('Report provider').selectOption('claude-cli');
     await edit.getByLabel('Model').fill('test-model');
     await edit.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('group', { name: 'Playtest FR report profile' })).toContainText('test-model');
-    expect((await profilesInFile())[0]).toMatchObject({ id: 'playtest-fr', model: 'test-model', language: 'fr' });
+    expect((await profilesInFile())[0]).toMatchObject({
+      id: 'playtest-fr', model: { provider: 'claude-cli', model: 'test-model' }, language: 'fr',
+    });
 
     await defaultRow.getByRole('button', { name: 'Edit' }).click();
     const editDefault = page.getByRole('form', { name: 'Edit report profile Default' });

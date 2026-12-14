@@ -13,7 +13,7 @@ import {
   type ProviderResolverSources,
 } from '../../src/main/transcription/TranscriptionRecoveryService';
 import type { ProviderSecretStorage } from '../../src/main/providers';
-import type { ProviderConfigState, TranscriptionProviderConfig } from '../../src/shared/providerConfig';
+import type { ProviderConfigState, ProviderEntryConfig } from '../../src/shared/providerConfig';
 
 interface ReceivedRequest {
   method?: string;
@@ -65,10 +65,10 @@ afterEach(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
-function sources(provider: TranscriptionProviderConfig, keys: Record<string, string>): ProviderResolverSources {
+function sources(provider: ProviderEntryConfig, keys: Record<string, string>): ProviderResolverSources {
   const state: ProviderConfigState = {
     path: '/tmp/providers.json',
-    config: { version: 1, transcriptionProviders: [provider], reportProviders: [] },
+    config: { version: 2, providers: [provider], services: {}, profiles: [] },
     issues: [],
   };
   const secrets: ProviderSecretStorage = {
@@ -86,14 +86,14 @@ function sources(provider: TranscriptionProviderConfig, keys: Record<string, str
   };
 }
 
-function localProvider(): TranscriptionProviderConfig {
+function localProvider(): ProviderEntryConfig {
   return {
     id: 'local-gateway',
     name: 'Local gateway',
     type: 'openai-compatible',
     baseUrl,
-    model: 'whisper-large-v3-turbo',
     apiKey: { keychain: 'gateway' },
+    models: [{ id: 'whisper-large-v3-turbo', capabilities: ['transcription'] }],
   };
 }
 

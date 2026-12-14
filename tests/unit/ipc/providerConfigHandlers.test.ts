@@ -50,15 +50,16 @@ describe('provider configuration IPC', () => {
 
   it('saves to the file and broadcasts the change to every window', async () => {
     const config = {
-      version: 1,
-      reportProviders: [{
+      version: 2,
+      providers: [{
         id: 'eden', name: 'Eden AI', type: 'eden-ai',
-        baseUrl: 'https://api.edenai.run/v2', model: 'openai/gpt-4o', apiKey: { keychain: 'eden' },
+        baseUrl: 'https://api.edenai.run/v2', apiKey: { keychain: 'eden' },
+        models: [{ id: 'openai/gpt-4o', capabilities: ['report'] }],
       }],
     };
     const result = await handler(IPC_CHANNELS.PROVIDERS_CONFIG_SAVE)(config);
     expect(result).toMatchObject({ success: true });
-    expect(JSON.parse(fs.readFileSync(store.filePath, 'utf8')).reportProviders[0].id).toBe('eden');
+    expect(JSON.parse(fs.readFileSync(store.filePath, 'utf8')).providers[0].id).toBe('eden');
     expect(window.webContents.send).toHaveBeenCalledWith(
       IPC_CHANNELS.PROVIDERS_CONFIG_CHANGED,
       expect.objectContaining({ issues: [] }),
@@ -66,7 +67,7 @@ describe('provider configuration IPC', () => {
   });
 
   it('returns the problems of an invalid configuration without writing it', async () => {
-    const result = await handler(IPC_CHANNELS.PROVIDERS_CONFIG_SAVE)({ version: 1, profiles: [{ id: 'Bad Id' }] });
+    const result = await handler(IPC_CHANNELS.PROVIDERS_CONFIG_SAVE)({ version: 2, profiles: [{ id: 'Bad Id' }] });
     expect(result).toMatchObject({ success: false });
     expect((result as { issues: unknown[] }).issues.length).toBeGreaterThan(0);
   });

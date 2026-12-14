@@ -285,3 +285,87 @@ describe('recoverTranscript outcomes', () => {
     });
   });
 });
+
+describe('transcription service chain', () => {
+  const eden: SelectedTranscriptionProvider = {
+    provider: {
+      id: 'eden',
+      name: 'Eden AI',
+      type: 'eden-ai',
+      baseUrl: 'https://api.edenai.example',
+      model: 'deepgram',
+      apiKey: { env: 'EDEN_KEY' },
+    },
+    apiKey: 'configured',
+  };
+
+  it('tries the fallbacks in order and keeps the primary failure', async () => {
+    const event = transcriptEvent('The boss never spawns.');
+    const recoverWithProvider = vi.fn(async (selected: SelectedTranscriptionProvider) => (
+      selected.provider.id === 'groq'
+        ? { events: [], outcome: 'provider-error' as const, error: 'HTTP 503' }
+        : success([event])
+    ));
+    const result = await recoverTranscript(
+      sessionStartSec,
+      encodedAudio(),
+      dependencies({
+        resolveProvider: undefined,
+        resolveProviders: async () => [{ selected: selectedProvider }, { selected: eden }],
+        recoverWithProvider,
+        isLocalModelAvailable: () => true,
+      }),
+    );
+
+    expect(recoverWithProvider).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({
+      events: [event],
+      source: { kind: 'provider', providerId: 'eden', providerName: 'Eden AI' },
+      providerFailure: { providerId: 'groq', providerName: 'Groq', message: 'HTTP 503' },
+    });
+  });
+
+  it('uses the providers listed after local Whisper when Whisper fails', async () => {
+    const event = transcriptEvent('Checkpoint lost on reload.');
+    const recoverWithProvider = vi.fn(async () => success([event]));
+    const result = await recoverTranscript(
+      sessionStartSec,
+      encodedAudio(),
+      dependencies({
+        resolveProvider: undefined,
+        resolveProviders: async () => [],
+        resolveProvidersAfterWhisper: async () => [{ selected: eden }],
+        recoverWithProvider,
+        isLocalModelAvailable: () => true,
+        recoverWithWhisper: async () => ({ events: [], outcome: 'provider-error', error: 'model crashed' }),
+      }),
+    );
+
+    expect(recoverWithProvider).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      events: [event],
+      source: { kind: 'provider', providerId: 'eden', providerName: 'Eden AI' },
+    });
+  });
+
+  it('does not call the providers after Whisper when Whisper heard no speech', async () => {
+    const resolveProvidersAfterWhisper = vi.fn(async () => [{ selected: eden }]);
+    const recoverWithProvider = vi.fn();
+    const result = await recoverTranscript(
+      sessionStartSec,
+      encodedAudio(),
+      dependencies({
+        resolveProvider: undefined,
+        resolveProviders: async () => [],
+        resolveProvidersAfterWhisper,
+        recoverWithProvider,
+        isLocalModelAvailable: () => true,
+        recoverWithWhisper: async () => ({ events: [], outcome: 'no-speech' }),
+      }),
+    );
+
+    expect(resolveProvidersAfterWhisper).not.toHaveBeenCalled();
+    expect(recoverWithProvider).not.toHaveBeenCalled();
+    expect(result.failure?.code).toBe('no-speech');
+  });
+});

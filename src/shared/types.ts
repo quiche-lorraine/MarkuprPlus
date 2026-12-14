@@ -259,6 +259,8 @@ export interface AnalysisProviderStatus {
   endpoint?: string;
   version?: string;
   authenticated?: boolean;
+  /** How the provider pays for requests, when it says (e.g. a CLI's login or an API key). */
+  billing?: string;
   ready: boolean;
   diagnostic?: string;
   models?: AnalysisModelOption[];
@@ -988,7 +990,7 @@ export interface SessionReportContent {
 /** Engine chosen to transcribe a saved session again. */
 export type RetranscriptionEngine =
   | { kind: 'whisper'; model: LocalWhisperModel }
-  | { kind: 'provider'; providerId: string };
+  | { kind: 'provider'; providerId: string; /** A transcription model of the provider; its first one when absent. */ model?: string };
 
 /** Kept in metadata.json after a session is transcribed again. */
 export interface RetranscriptionRecord {

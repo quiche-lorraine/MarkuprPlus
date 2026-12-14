@@ -13,7 +13,7 @@ import { DEFAULT_REPORT_PROMPT, BUILT_IN_DEFAULT_PROFILE } from '../../src/share
 import { providerConfigSchema, type ProviderConfig } from '../../src/shared/providerConfig';
 
 function config(value: Record<string, unknown> = {}): ProviderConfig {
-  return providerConfigSchema.parse({ version: 1, ...value });
+  return providerConfigSchema.parse({ version: 2, ...value });
 }
 
 describe('profile form', () => {
@@ -44,8 +44,7 @@ describe('profile form', () => {
       id: 'ux',
       name: 'UX',
       prompt: 'Only list UX issues.',
-      reportProvider: 'claude-cli',
-      model: 'sonnet',
+      model: { provider: 'claude-cli', model: 'sonnet' },
       format: 'markdown',
       language: 'en',
     });
@@ -73,20 +72,29 @@ describe('profile form', () => {
     expect(profileDraftProblem({ ...draft, name: 'X', language: 'en-GB' })).toBeNull();
   });
 
-  it('lists built-in and file providers, and summarises a profile', () => {
+  it('lists declared and built-in providers, and summarises a profile', () => {
     const base = config({
-      reportProviders: [{ id: 'eden', name: 'Eden AI', type: 'eden-ai', baseUrl: 'https://api.edenai.run', model: 'openai/gpt-4o' }],
+      providers: [{
+        id: 'eden',
+        name: 'Eden AI',
+        type: 'eden-ai',
+        baseUrl: 'https://api.edenai.run',
+        models: [
+          { id: 'openai/gpt-4o', capabilities: ['report'] },
+          { id: 'openai', capabilities: ['transcription'] },
+        ],
+      }],
     });
     const options = profileProviderOptions(base, { 'claude-cli': 'Claude Code CLI' });
-    expect(options[0]).toEqual({ value: '', label: 'Chosen when writing the report' });
-    expect(options).toContainEqual({ value: 'claude-cli', label: 'Claude Code CLI' });
-    expect(options.at(-1)).toEqual({ value: 'eden', label: 'Eden AI (provider file)' });
+    expect(options[0]).toEqual({ value: '', label: 'Report service (Providers > Services)', models: [] });
+    expect(options[1]).toEqual({ value: 'eden', label: 'Eden AI', models: ['openai/gpt-4o'] });
+    expect(options).toContainEqual({ value: 'claude-cli', label: 'Claude Code CLI', models: [] });
     expect(profileSummary(
-      { id: 'p', name: 'P', reportProvider: 'eden', format: 'json', language: 'fr' },
+      { id: 'p', name: 'P', model: { provider: 'eden', model: 'openai/gpt-4o' }, format: 'json', language: 'fr' },
       options,
-    )).toBe('Eden AI (provider file) · language fr · JSON too · default profile instructions');
+    )).toBe('Eden AI · openai/gpt-4o · language fr · JSON too · default profile instructions');
     expect(profileSummary(BUILT_IN_DEFAULT_PROFILE, options)).toBe(
-      'Provider chosen when writing · language en · built-in instructions',
+      'Report service · language en · built-in instructions',
     );
   });
 });

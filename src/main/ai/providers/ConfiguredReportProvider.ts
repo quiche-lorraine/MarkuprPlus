@@ -18,7 +18,12 @@ import {
   type AnalysisProviderStatus,
   type ConfiguredReportProviderRef,
 } from '../../../shared/types';
-import type { ReportProviderConfig } from '../../../shared/providerConfig';
+import {
+  endpointOf,
+  modelsFor,
+  type ProviderEntryConfig,
+  type ReportProviderConfig,
+} from '../../../shared/providerConfig';
 import type { Session } from '../../SessionController';
 import { resolveApiKeyReference, type ProviderSecretStorage } from '../../providers/providerSecrets';
 import { edenAiBase } from '../../transcription/cloudTranscription';
@@ -112,13 +117,41 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
   readonly name: string;
   readonly connection: AnalysisConnection;
 
+  private readonly models: { id: string; name: string }[];
+
+  /**
+   * One model of a provider (config.model), or a provider of providers.json
+   * with all of its report models: analyze() then takes the model it is given,
+   * or the first one.
+   */
   constructor(
     private readonly config: ReportProviderConfig,
     private readonly dependencies: ConfiguredReportProviderDependencies,
+    models?: { id: string; name?: string }[],
   ) {
     this.id = configuredReportProviderRef(config.id);
     this.name = config.name;
     this.connection = connectionOf(config.baseUrl);
+    this.models = (models?.length ? models : [{ id: config.model }])
+      .map((model) => ({ id: model.id, name: model.name || model.id }));
+  }
+
+  /** The adapter of a provider of providers.json, with its report models. */
+  static fromProvider(
+    provider: ProviderEntryConfig,
+    dependencies: ConfiguredReportProviderDependencies,
+  ): ConfiguredReportProvider {
+    const models = modelsFor(provider, 'report');
+    return new ConfiguredReportProvider(endpointOf(provider, models[0].id), dependencies, models);
+  }
+
+  private modelFor(modelId?: string): string {
+    const wanted = modelId?.trim();
+    if (!wanted) return this.models[0].id;
+    if (!this.models.some((model) => model.id === wanted)) {
+      throw new ConfiguredReportProviderError(`${this.name} has no report model "${wanted}" in providers.json.`);
+    }
+    return wanted;
   }
 
   /** Checks the configuration and the key; it makes no network call. */
@@ -131,7 +164,7 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
       installed: true,
       ready: true,
       authenticated: true,
-      models: [{ id: this.config.model, name: this.config.model, source: 'preset' }],
+      models: this.models.map((model) => ({ id: model.id, name: model.name, source: 'preset' as const })),
     };
     const missing = await this.missingKeyReason();
     if (missing) {
@@ -140,7 +173,8 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
     return base;
   }
 
-  async analyze(session: Session): Promise<AIAnalysisResult> {
+  async analyze(session: Session, modelId?: string): Promise<AIAnalysisResult> {
+    const model = this.modelFor(modelId);
     if (buildTranscriptText(session) === '[No transcript available]') {
       throw new ConfiguredReportProviderError('The session has no transcript to analyze.');
     }
@@ -150,7 +184,7 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
     }
 
     const body = {
-      model: this.config.model,
+      model,
       temperature: 0.2,
       stream: false,
       messages: [

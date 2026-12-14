@@ -3,7 +3,12 @@ import {
   isConfiguredReportProviderRef,
   type AnalysisProvider,
 } from '../../../shared/types';
-import { PROVIDER_CONFIG_FILE_NAME, type ReportProviderConfig } from '../../../shared/providerConfig';
+import {
+  modelsFor,
+  PROVIDER_CONFIG_FILE_NAME,
+  providersFor,
+  type ProviderEntryConfig,
+} from '../../../shared/providerConfig';
 import { getProviderConfigStore } from '../../providers';
 import type { Session } from '../../SessionController';
 import { CodexAnalyzer } from '../CodexAnalyzer';
@@ -107,10 +112,10 @@ export function createLocalAnalysisProviderRegistry(): AnalysisProviderRegistry 
   ]);
 }
 
-/** The report providers of providers.json, or none when the file cannot be read. */
-function configuredReportProviders(): ReportProviderConfig[] {
+/** The providers of providers.json with a report model, or none when the file cannot be read. */
+function configuredReportProviders(): ProviderEntryConfig[] {
   try {
-    return getProviderConfigStore().getState().config.reportProviders;
+    return providersFor(getProviderConfigStore().getState().config, 'report');
   } catch (error) {
     console.warn('[AnalysisProviderRegistry] Could not read the report providers:', error);
     return [];
@@ -119,13 +124,15 @@ function configuredReportProviders(): ReportProviderConfig[] {
 
 export function createDefaultAnalysisProviderRegistry(
   settingsManager: ISettingsManager,
-  reportProviders: ReportProviderConfig[] = configuredReportProviders(),
+  reportProviders: ProviderEntryConfig[] = configuredReportProviders(),
 ): AnalysisProviderRegistry {
   return new AnalysisProviderRegistry([
     ...cliAdapters(),
     new OllamaProvider(),
     new LmStudioProvider(),
     new AnthropicApiProvider(settingsManager),
-    ...reportProviders.map((config) => new ConfiguredReportProvider(config, { secrets: settingsManager })),
+    ...reportProviders
+      .filter((provider) => modelsFor(provider, 'report').length > 0)
+      .map((provider) => ConfiguredReportProvider.fromProvider(provider, { secrets: settingsManager })),
   ]);
 }

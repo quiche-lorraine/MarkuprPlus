@@ -61,6 +61,33 @@ function directCandidates(environment: NodeJS.ProcessEnv, homeDirectory: string)
   ])];
 }
 
+/**
+ * How Claude Code pays for requests, from `claude auth status` (JSON by default;
+ * older versions print text, and then nothing is shown).
+ * A key found in the environment (ANTHROPIC_API_KEY…) or an apiKeyHelper
+ * wins over the Claude login, and is billed per use on the API.
+ */
+export function describeClaudeBilling(authStatusJson: string): string | undefined {
+  let status: unknown;
+  try {
+    status = JSON.parse(authStatusJson);
+  } catch {
+    return undefined;
+  }
+  if (!status || typeof status !== 'object') return undefined;
+  const { apiKeySource, apiProvider, authMethod } = status as Record<string, unknown>;
+  if (typeof apiKeySource === 'string' && apiKeySource) {
+    return `API key from ${apiKeySource}, billed per use`;
+  }
+  if (typeof apiProvider === 'string' && apiProvider && apiProvider !== 'firstParty') {
+    return `${apiProvider} account`;
+  }
+  if (typeof authMethod === 'string' && authMethod) {
+    return 'Claude login (your plan)';
+  }
+  return undefined;
+}
+
 export class ClaudeCliDiscovery {
   private readonly dependencies: ClaudeCliDiscoveryDependencies;
   private cachedStatus: AnalysisProviderStatus | null = null;
@@ -105,6 +132,7 @@ export class ClaudeCliDiscovery {
     ]);
 
     const authenticated = authResult.exitCode === 0 && !authResult.timedOut;
+    const billing = authenticated ? describeClaudeBilling(authResult.stdout) : undefined;
     const version = versionResult.exitCode === 0
       ? versionResult.stdout.trim().split(/\r?\n/, 1)[0]
       : undefined;
@@ -117,6 +145,7 @@ export class ClaudeCliDiscovery {
       executablePath,
       ...(version ? { version } : {}),
       authenticated,
+      ...(billing ? { billing } : {}),
       ready: authenticated,
       models: CLAUDE_MODELS,
       ...(!authenticated
