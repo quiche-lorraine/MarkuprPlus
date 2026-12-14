@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * MarkuprPlus Icon Generation Script
+ * QA Assistant Icon Generation Script
  *
  * Generates all app icons and brand assets from SVG sources using sharp.
  *
@@ -264,7 +264,7 @@ async function generateFavicons() {
  */
 async function main() {
   console.log('=========================================');
-  console.log('  MarkuprPlus Icon Generator (sharp)');
+  console.log('  QA Assistant Icon Generator (sharp)');
   console.log('=========================================');
 
   try {

@@ -1,6 +1,6 @@
 # Renderer Routes and Views
 
-MarkuprPlus has one trusted Electron renderer URL and no React Router. Navigation is state-based through `UIContext.currentView`; native menus and the tray deliver IPC events that switch the active secondary surface.
+QA Assistant has one trusted Electron renderer URL and no React Router. Navigation is state-based through `UIContext.currentView`; native menus and the tray deliver IPC events that switch the active secondary surface.
 
 ## View map
 

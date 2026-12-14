@@ -8,10 +8,10 @@ import { CLI_PROVIDER_PROFILES, ProfiledCliProvider } from '../../src/main/ai/pr
 import type { Session } from '../../src/main/SessionController';
 
 // Opt in with an installed CLI. No GitHub login, paid model, or network service is used.
-const executable = process.env.MARKUPRPLUS_COPILOT_PATH;
+const executable = process.env.QA_ASSISTANT_COPILOT_PATH;
 describe.skipIf(!executable)('real Copilot CLI report adapter', () => {
   it('sends narration and screenshots to the model without exposing any tools', async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'markuprplus-copilot-test-'));
+    const directory = await mkdtemp(join(tmpdir(), 'qa-assistant-copilot-test-'));
     const marker = join(directory, 'hook-ran');
     const mcpMarker = join(directory, 'mcp-started');
     const hookCommand = `touch '${marker.replace(/'/g, "'\\''")}'`;

@@ -1,10 +1,10 @@
-# MarkuprPlus MCP Installation Guide
+# QA Assistant MCP Installation Guide
 
-This file provides step-by-step instructions for AI agents (like Cline) to install and configure the MarkuprPlus MCP server.
+This file provides step-by-step instructions for AI agents (like Cline) to install and configure the QA Assistant MCP server.
 
-## What is MarkuprPlus MCP?
+## What is QA Assistant MCP?
 
-The MarkuprPlus MCP server (run as `markuprx-mcp`) gives AI coding agents the ability to see the user's screen. It provides 9 tools: screenshot capture, screen description via Claude vision, screen+voice recording with Whisper transcription, video analysis, and direct issue creation in GitHub and Linear.
+The QA Assistant MCP server (run as `markuprx-mcp`) gives AI coding agents the ability to see the user's screen. It provides 9 tools: screenshot capture, screen description via Claude vision, screen+voice recording with Whisper transcription, video analysis, and direct issue creation in GitHub and Linear.
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ Before installing, verify the following:
 
 ## Installation
 
-The MarkuprPlus MCP server requires zero global installation. It runs via `npx`:
+The QA Assistant MCP server requires zero global installation. It runs via `npx`:
 
 ```bash
 npx --package markuprx markuprx-mcp
@@ -44,10 +44,10 @@ No additional setup, build steps, or configuration files are needed beyond the M
 For GitHub Copilot CLI, Claude on Mac, and Codex on Mac, install the current package and run the appropriate setup command:
 
 ```bash
-npm install -g markuprplus
-markuprplus integrate copilot
-markuprplus integrate claude-desktop
-markuprplus integrate codex
+npm install -g qa-assistant
+qa-assistant integrate copilot
+qa-assistant integrate claude-desktop
+qa-assistant integrate codex
 ```
 
 Each command preserves existing settings and backs up changed configuration files. Add `--dry-run` for a preview. Claude setup covers both Chat and Code; Codex setup uses its shared CLI/app configuration. Restart the client afterward. See [README-MCP.md](README-MCP.md#client-configuration) for report provider requirements and manual alternatives.
@@ -61,7 +61,7 @@ File: `~/.claude.json` (user scope) or project `.mcp.json`
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "npx",
       "args": ["--yes", "--package", "markuprx", "markuprx-mcp"]
     }
@@ -76,7 +76,7 @@ Add to your Cline MCP settings (Settings > Cline > MCP Servers, or in `cline_mcp
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "npx",
       "args": ["--yes", "--package", "markuprx", "markuprx-mcp"]
     }
@@ -91,7 +91,7 @@ File: `.cursor/mcp.json` (project-level) or `~/.cursor/mcp.json` (global)
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "npx",
       "args": ["--yes", "--package", "markuprx", "markuprx-mcp"]
     }
@@ -106,7 +106,7 @@ File: `~/.codeium/windsurf/mcp_config.json`
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "npx",
       "args": ["--yes", "--package", "markuprx", "markuprx-mcp"]
     }
@@ -129,7 +129,7 @@ To set environment variables in the MCP config, add an `env` field:
 ```json
 {
   "mcpServers": {
-    "MarkuprPlus": {
+    "QA Assistant": {
       "command": "npx",
       "args": ["--yes", "--package", "markuprx", "markuprx-mcp"],
       "env": {
@@ -160,7 +160,7 @@ After installation, the following 9 tools are available:
 
 After adding the MCP config and restarting your IDE:
 
-1. The MarkuprPlus MCP server should appear in your IDE's MCP server list
+1. The QA Assistant MCP server should appear in your IDE's MCP server list
 2. Test by asking your AI agent to run `capture_screenshot` -- it should take a screenshot and return a file path
 3. If you see permission errors on macOS, grant Screen Recording permission to your terminal/IDE app and restart
 

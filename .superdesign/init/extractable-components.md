@@ -6,7 +6,7 @@
 - Category: layout
 - Description: Fixed-size portrait popover shell with gradient background, elevated card, title/status header, and vertically scrollable content.
 - Extractable props: `sessionState` (string, default: "idle"), `currentView` (string, default: "main"), `showStatus` (boolean, default: true)
-- Hardcoded: MarkuprPlus eyebrow, header icon geometry, shell gradient, card border/radius/shadow, primary and secondary action styling
+- Hardcoded: QA Assistant eyebrow, header icon geometry, shell gradient, card border/radius/shadow, primary and secondary action styling
 
 ## SecondaryViewShell
 

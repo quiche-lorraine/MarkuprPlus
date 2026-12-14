@@ -33,8 +33,8 @@ export interface ResolvedProcessTreeTermination {
 
 const WINDOWS_COMMAND_SHIM_SCRIPT = [
   "$ErrorActionPreference = 'Stop'",
-  '$cliArguments = @(ConvertFrom-Json -InputObject $env:MARKUPRPLUS_CLI_ARGUMENTS)',
-  '& $env:MARKUPRPLUS_CLI_EXECUTABLE @cliArguments',
+  '$cliArguments = @(ConvertFrom-Json -InputObject $env:QA_ASSISTANT_CLI_ARGUMENTS)',
+  '& $env:QA_ASSISTANT_CLI_EXECUTABLE @cliArguments',
   'exit $LASTEXITCODE',
 ].join('\n');
 
@@ -66,8 +66,8 @@ export function resolveCliInvocation(
     ],
     env: {
       ...(options.env ?? process.env),
-      MARKUPRPLUS_CLI_EXECUTABLE: options.executable,
-      MARKUPRPLUS_CLI_ARGUMENTS: JSON.stringify(options.args),
+      QA_ASSISTANT_CLI_EXECUTABLE: options.executable,
+      QA_ASSISTANT_CLI_ARGUMENTS: JSON.stringify(options.args),
     },
   };
 }

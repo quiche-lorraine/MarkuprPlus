@@ -9,7 +9,7 @@ const nativeMenuState = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: {
     getVersion: () => '3.0.0',
-    name: 'MarkuprPlus',
+    name: 'QA Assistant',
   },
   BrowserWindow: class BrowserWindow {},
   Menu: {
@@ -60,15 +60,15 @@ describe('native application menu public brand', () => {
     } as never);
     const helpMenu = nativeMenuState.template.find((item) => item.label === 'Help');
     const submenu = helpMenu?.submenu as MenuItemConstructorOptions[];
-    const website = submenu.find((item) => item.label === 'MarkuprPlus Website');
+    const website = submenu.find((item) => item.label === 'QA Assistant Website');
 
     if (typeof website?.click !== 'function') {
-      throw new Error('Expected a clickable MarkuprPlus Website menu item.');
+      throw new Error('Expected a clickable QA Assistant Website menu item.');
     }
     return website.click as () => unknown;
   }
 
-  it('shows the MarkuprPlus website and opens the canonical public URL', () => {
+  it('shows the QA Assistant website and opens the canonical public URL', () => {
     const click = websiteClick();
 
     expect(JSON.stringify(nativeMenuState.template)).not.toContain('MarkuprX');
@@ -92,7 +92,7 @@ describe('native application menu public brand', () => {
     await expect(Promise.resolve(result)).resolves.toBeUndefined();
     await vi.waitFor(() => {
       expect(consoleError).toHaveBeenCalledWith(
-        '[MenuManager] Failed to open the MarkuprPlus website:',
+        '[MenuManager] Failed to open the QA Assistant website:',
         expect.any(Error),
       );
     });

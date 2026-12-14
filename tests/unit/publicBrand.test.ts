@@ -18,9 +18,9 @@ afterEach(async () => {
     rm(root, { recursive: true, force: true })));
 });
 
-describe('MarkuprPlus public brand contract', () => {
+describe('QA Assistant public brand contract', () => {
   it('publishes the approved product name and destinations', () => {
-    expect(PUBLIC_BRAND_NAME).toBe('MarkuprPlus');
+    expect(PUBLIC_BRAND_NAME).toBe('QA Assistant');
     expect(PUBLIC_WEBSITE_URL).toBe('https://github.com/quiche-lorraine/qa-assistant');
     expect(PUBLIC_REPOSITORY_URL).toBe('https://github.com/quiche-lorraine/qa-assistant');
     expect(PUBLIC_CONTACT_URL).toBe(
@@ -30,7 +30,7 @@ describe('MarkuprPlus public brand contract', () => {
   });
 
   it('creates and retains the production user-data directory before applying the public name', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-runtime-brand-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-runtime-brand-'));
     temporaryRoots.push(root);
     const appDataDir = join(root, 'Application Support');
     const legacyUserDataDir = join(appDataDir, 'MarkuprX');
@@ -52,7 +52,7 @@ describe('MarkuprPlus public brand contract', () => {
       expect(directory.mode & 0o777).toBe(0o700);
     }
     expect(app.setPath).toHaveBeenCalledWith('userData', legacyUserDataDir);
-    expect(app.setName).toHaveBeenCalledWith('MarkuprPlus');
+    expect(app.setName).toHaveBeenCalledWith('QA Assistant');
   });
 
   it('uses the injected platform join contract for Windows application data', () => {
@@ -83,14 +83,14 @@ describe('MarkuprPlus public brand contract', () => {
 
     configureRuntimeBrand(app, false, { ensureDirectory });
 
-    expect(app.setName).toHaveBeenCalledWith('MarkuprPlus');
+    expect(app.setName).toHaveBeenCalledWith('QA Assistant');
     expect(app.setPath).not.toHaveBeenCalled();
     expect(app.getPath).not.toHaveBeenCalled();
     expect(ensureDirectory).not.toHaveBeenCalled();
   });
 
   it('does not install a path or public name when the legacy directory cannot be created', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-runtime-brand-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-runtime-brand-'));
     temporaryRoots.push(root);
     const blockedAppDataPath = join(root, 'not-a-directory');
     await writeFile(blockedAppDataPath, 'blocked');

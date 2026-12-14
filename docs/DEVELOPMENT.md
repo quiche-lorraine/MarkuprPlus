@@ -298,12 +298,12 @@ vi.mock('electron', () => ({
 The real Electron UI tests (`npm run test:ui-electron`) run in CI on Linux, inside the
 `mcr.microsoft.com/playwright:v<version>-noble` image that matches the installed
 `@playwright/test` version. The snapshots in `tests/ui/markuprx-electron.spec.ts-snapshots/`
-and the README screenshots in `docs/images/markuprplus/` are captured in that same image,
+and the README screenshots in `docs/images/qa-assistant/` are captured in that same image,
 so fonts and rendering match CI. To refresh them after a UI change, build the app and run
 the suite in the image with Docker:
 
 ```bash
-npm run build:desktop && docker run --rm --ipc=host --user 1001 -e HOME=/tmp/home -e CI=1 -e MARKUPRPLUS_UPDATE_PUBLIC_SCREENSHOTS=1 -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.62.1-noble bash -c 'mkdir -p "$HOME" && xvfb-run --auto-servernum npx playwright test --update-snapshots'
+npm run build:desktop && docker run --rm --ipc=host --user 1001 -e HOME=/tmp/home -e CI=1 -e QA_ASSISTANT_UPDATE_PUBLIC_SCREENSHOTS=1 -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.62.1-noble bash -c 'mkdir -p "$HOME" && xvfb-run --auto-servernum npx playwright test --update-snapshots'
 ```
 
 Look at every changed image before committing it. The checkout must be writable by uid 1001.

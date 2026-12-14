@@ -275,7 +275,7 @@ describe('formatIssueBody', () => {
     const item = makeFeedbackItem({ screenshotPaths: ['a.png', 'b.png'] });
     const body = formatIssueBody(item);
     expect(body).toContain('2 screenshot(s) captured');
-    expect(body).toContain('see the MarkuprPlus report for images');
+    expect(body).toContain('see the QA Assistant report for images');
     expect(body).not.toContain('MarkuprX');
   });
 
@@ -297,10 +297,10 @@ describe('formatIssueBody', () => {
     expect(body).toContain('`/path/to/report.md`');
   });
 
-  it('includes canonical MarkuprPlus attribution', () => {
+  it('includes canonical QA Assistant attribution', () => {
     const item = makeFeedbackItem();
     const body = formatIssueBody(item);
-    expect(body).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/qa-assistant)');
+    expect(body).toContain('[QA Assistant](https://github.com/quiche-lorraine/qa-assistant)');
     expect(body).not.toContain('MarkuprX');
     expect(body).not.toContain('markuprx.com');
   });
@@ -311,10 +311,10 @@ describe('formatIssueBody', () => {
 // ============================================================================
 
 describe('getLabelsForItem', () => {
-  it('always includes the MarkuprPlus label', () => {
+  it('always includes the QA Assistant label', () => {
     const item = makeFeedbackItem();
     const labels = getLabelsForItem(item);
-    expect(labels).toContain('MarkuprPlus');
+    expect(labels).toContain('QA Assistant');
   });
 
   it('includes category label for Bug', () => {
@@ -347,11 +347,11 @@ describe('getLabelsForItem', () => {
     expect(labels).toContain('priority: critical');
   });
 
-  it('returns exactly 3 labels (MarkuprPlus + category + severity)', () => {
+  it('returns exactly 3 labels (QA Assistant + category + severity)', () => {
     const item = makeFeedbackItem({ category: 'Bug', severity: 'High' });
     const labels = getLabelsForItem(item);
     expect(labels).toHaveLength(3);
-    expect(labels).toEqual(['MarkuprPlus', 'bug', 'priority: high']);
+    expect(labels).toEqual(['QA Assistant', 'bug', 'priority: high']);
   });
 });
 
@@ -360,12 +360,12 @@ describe('getLabelsForItem', () => {
 // ============================================================================
 
 describe('collectRequiredLabels', () => {
-  it('always includes the MarkuprPlus label', () => {
+  it('always includes the QA Assistant label', () => {
     const labels = collectRequiredLabels([]);
     expect(labels).toHaveLength(1);
     expect(labels[0]).toMatchObject({
-      name: 'MarkuprPlus',
-      description: 'Created from MarkuprPlus feedback session',
+      name: 'QA Assistant',
+      description: 'Created from QA Assistant feedback session',
     });
   });
 
@@ -376,8 +376,8 @@ describe('collectRequiredLabels', () => {
     ];
     const labels = collectRequiredLabels(items);
     const names = labels.map(l => l.name);
-    // MarkuprPlus, bug, priority: high -- no duplicates
-    expect(names).toEqual(['MarkuprPlus', 'bug', 'priority: high']);
+    // QA Assistant, bug, priority: high -- no duplicates
+    expect(names).toEqual(['QA Assistant', 'bug', 'priority: high']);
   });
 
   it('includes all unique categories and severities', () => {
@@ -511,7 +511,7 @@ describe('GitHubAPIClient', () => {
       const result = await client.createIssue(repo, {
         title: '[FB-001] Test issue',
         body: 'Test body',
-        labels: ['bug', 'MarkuprPlus'],
+        labels: ['bug', 'QA Assistant'],
       });
 
       expect(result.number).toBe(42);
@@ -531,7 +531,7 @@ describe('GitHubAPIClient', () => {
 
       const body = JSON.parse(fetchMock.mock.calls[0][1].body);
       expect(body.title).toBe('[FB-001] Test issue');
-      expect(body.labels).toEqual(['bug', 'MarkuprPlus']);
+      expect(body.labels).toEqual(['bug', 'QA Assistant']);
     });
 
     it('throws on API error', async () => {
@@ -569,7 +569,7 @@ describe('GitHubAPIClient', () => {
       // Verify create call
       expect(fetchMock).toHaveBeenCalledTimes(2);
       const createBody = JSON.parse(fetchMock.mock.calls[1][1].body);
-      expect(createBody.name).toBe('MarkuprPlus');
+      expect(createBody.name).toBe('QA Assistant');
       expect(createBody.color).toBe('6f42c1');
     });
 
@@ -645,7 +645,7 @@ describe('pushToGitHub', () => {
     expect(result.created[1].title).toContain('FB-002');
     expect(result.created[2].title).toContain('FB-003');
     expect(result.labelsCreated.length).toBeGreaterThan(0);
-    expect(result.labelsCreated).toContain('MarkuprPlus');
+    expect(result.labelsCreated).toContain('QA Assistant');
 
     // No fetch calls in dry-run mode
     expect(fetchMock).not.toHaveBeenCalled();
@@ -673,7 +673,7 @@ describe('pushToGitHub', () => {
     await expect(
       pushToGitHub({ repo, auth, reportPath: '/fake/empty.md', dryRun: true }),
     ).rejects.toThrow(
-      'No feedback items found in the report. Is this a valid MarkuprPlus report?',
+      'No feedback items found in the report. Is this a valid QA Assistant report?',
     );
   });
 
@@ -697,7 +697,7 @@ describe('pushToGitHub', () => {
     // verifyAccess
     fetchMock.mockResolvedValueOnce({ ok: true });
 
-    // ensureLabel calls (MarkuprPlus + bug + performance + enhancement + critical + high + low)
+    // ensureLabel calls (QA Assistant + bug + performance + enhancement + critical + high + low)
     // Each label: GET check — pretend all already exist
     for (let i = 0; i < 7; i++) {
       fetchMock.mockResolvedValueOnce({ ok: true });

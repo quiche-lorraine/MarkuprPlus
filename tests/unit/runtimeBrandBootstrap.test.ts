@@ -48,7 +48,7 @@ afterEach(async () => {
 
 describe('runtime brand bootstrap ordering', () => {
   it('pins production data and public name before importing main initialization', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-bootstrap-brand-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-bootstrap-brand-'));
     temporaryRoots.push(root);
     const appDataDir = join(root, 'Application Support');
     const legacyUserDataDir = join(appDataDir, 'MarkuprX');
@@ -62,13 +62,13 @@ describe('runtime brand bootstrap ordering', () => {
 
     expect(bootstrapState.events).toEqual([
       `setPath:userData:${legacyUserDataDir}`,
-      'setName:MarkuprPlus',
+      'setName:QA Assistant',
       'import:index',
     ]);
   });
 
   it('keeps every explicit harness path ahead of public naming and main initialization', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-bootstrap-brand-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-bootstrap-brand-'));
     temporaryRoots.push(root);
     const userDataDir = join(root, 'explicit-user-data');
     const documentsDir = join(root, 'explicit-documents');
@@ -86,14 +86,14 @@ describe('runtime brand bootstrap ordering', () => {
       `setPath:documents:${resolve(documentsDir)}`,
       `setPath:logs:${join(resolve(userDataDir), 'logs')}`,
       `setPath:temp:${join(resolve(userDataDir), 'temp')}`,
-      'setName:MarkuprPlus',
+      'setName:QA Assistant',
       'import:index',
     ]);
     expect(bootstrapState.app.setPath).toHaveBeenCalledTimes(4);
   });
 
   it('does not import main initialization when the production data directory cannot be created', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-bootstrap-brand-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-bootstrap-brand-'));
     temporaryRoots.push(root);
     const blockedAppDataPath = join(root, 'not-a-directory');
     await writeFile(blockedAppDataPath, 'blocked');
@@ -106,7 +106,7 @@ describe('runtime brand bootstrap ordering', () => {
   });
 
   it('isolates packaged smoke paths before public naming without enabling the E2E harness', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-packaged-smoke-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-packaged-smoke-'));
     temporaryRoots.push(root);
     const userDataDir = join(root, 'user-data');
     const documentsDir = join(root, 'documents');
@@ -117,7 +117,7 @@ describe('runtime brand bootstrap ordering', () => {
     vi.stubEnv('MARKUPRX_PACKAGE_SMOKE', '1');
     vi.stubEnv('MARKUPRX_PACKAGE_SMOKE_USER_DATA_DIR', userDataDir);
     vi.stubEnv('MARKUPRX_PACKAGE_SMOKE_DOCUMENTS_DIR', documentsDir);
-    process.argv.push('--markuprplus-package-smoke');
+    process.argv.push('--qa-assistant-package-smoke');
 
     await import('../../src/main/bootstrap');
 
@@ -126,13 +126,13 @@ describe('runtime brand bootstrap ordering', () => {
       `setPath:documents:${resolve(documentsDir)}`,
       `setPath:logs:${join(resolve(userDataDir), 'logs')}`,
       `setPath:temp:${join(resolve(userDataDir), 'temp')}`,
-      'setName:MarkuprPlus',
+      'setName:QA Assistant',
       'import:index',
     ]);
   });
 
   it('ignores packaged smoke environment variables without the explicit capability flag', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-packaged-smoke-'));
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-packaged-smoke-'));
     temporaryRoots.push(root);
     const appDataDir = join(root, 'Application Support');
     bootstrapState.app.isPackaged = true;
@@ -147,7 +147,7 @@ describe('runtime brand bootstrap ordering', () => {
 
     expect(bootstrapState.events).toEqual([
       `setPath:userData:${join(appDataDir, 'MarkuprX')}`,
-      'setName:MarkuprPlus',
+      'setName:QA Assistant',
       'import:index',
     ]);
   });

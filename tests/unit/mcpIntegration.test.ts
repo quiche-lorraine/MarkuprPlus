@@ -6,13 +6,13 @@ import { configureMcpClient } from '../../src/cli/McpIntegration';
 
 describe('MCP client integration setup', () => {
   let home: string;
-  beforeEach(async () => { home = await mkdtemp(join(tmpdir(), 'markuprplus-integrations-')); });
+  beforeEach(async () => { home = await mkdtemp(join(tmpdir(), 'qa-assistant-integrations-')); });
   afterEach(async () => { await rm(home, { recursive: true, force: true }); });
   const runtime = () => ({
     homeDirectory: home,
     platform: 'darwin' as const,
     nodePath: '/tools/Node Runtime/node',
-    serverPath: '/tools/MarkuprPlus/dist/mcp/index.mjs',
+    serverPath: '/tools/QA Assistant/dist/mcp/index.mjs',
     env: { PATH: '/tools:/usr/bin' },
   });
 
@@ -26,10 +26,10 @@ describe('MCP client integration setup', () => {
       custom: true,
       mcpServers: {
         existing: { command: 'keep' },
-        markuprplus: {
+        'qa-assistant': {
           type: 'local',
           command: '/tools/Node Runtime/node',
-          args: ['/tools/MarkuprPlus/dist/mcp/index.mjs'],
+          args: ['/tools/QA Assistant/dist/mcp/index.mjs'],
           tools: ['*'],
           env: { PATH: expect.stringContaining('/tools/Node Runtime') },
         },
@@ -46,7 +46,7 @@ describe('MCP client integration setup', () => {
     const options = { ...runtime(), env: { COPILOT_HOME: custom }, dryRun: true };
     const result = await configureMcpClient('copilot', options);
     expect(result.paths).toEqual([join(custom, 'mcp-config.json')]);
-    expect(result.preview).toContain('markuprplus');
+    expect(result.preview).toContain('qa-assistant');
     expect(await readdir(home)).toEqual([]);
   });
 
@@ -56,8 +56,8 @@ describe('MCP client integration setup', () => {
       join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json'),
       join(home, '.claude.json'),
     ]) {
-      expect(JSON.parse(await readFile(path, 'utf8')).mcpServers.markuprplus).toMatchObject({
-        command: '/tools/Node Runtime/node', args: ['/tools/MarkuprPlus/dist/mcp/index.mjs'],
+      expect(JSON.parse(await readFile(path, 'utf8')).mcpServers['qa-assistant']).toMatchObject({
+        command: '/tools/Node Runtime/node', args: ['/tools/QA Assistant/dist/mcp/index.mjs'],
       });
     }
   });
@@ -79,7 +79,7 @@ describe('MCP client integration setup', () => {
   it('requires force to replace a conflicting server and retains a backup', async () => {
     await mkdir(join(home, '.copilot'));
     const path = join(home, '.copilot', 'mcp-config.json');
-    const original = '{"mcpServers":{"markuprplus":{"command":"custom"}}}';
+    const original = '{"mcpServers":{"qa-assistant":{"command":"custom"}}}';
     await writeFile(path, original);
     await expect(configureMcpClient('copilot', runtime())).rejects.toThrow('--force');
     expect(await readFile(path, 'utf8')).toBe(original);
@@ -91,7 +91,7 @@ describe('MCP client integration setup', () => {
   it('previews Codex registration without requiring the CLI or changing config', async () => {
     const result = await configureMcpClient('codex', { ...runtime(), dryRun: true });
     expect(result.paths).toEqual([join(home, '.codex', 'config.toml')]);
-    expect(result.preview).toContain('[mcp_servers.markuprplus]');
+    expect(result.preview).toContain('[mcp_servers.qa-assistant]');
     expect(await readdir(home)).toEqual([]);
   });
 
@@ -112,8 +112,8 @@ describe('MCP client integration setup', () => {
       },
     });
     expect(calls[1]).toEqual(expect.arrayContaining([
-      'mcp', 'add', 'markuprplus', '--env', '--',
-      '/tools/Node Runtime/node', '/tools/MarkuprPlus/dist/mcp/index.mjs',
+      'mcp', 'add', 'qa-assistant', '--env', '--',
+      '/tools/Node Runtime/node', '/tools/QA Assistant/dist/mcp/index.mjs',
     ]));
     expect(await readFile(result.backupPaths[0], 'utf8')).toBe(original);
   });

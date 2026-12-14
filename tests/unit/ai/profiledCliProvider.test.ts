@@ -149,7 +149,7 @@ describe('CLI provider profiles', () => {
     });
 
     it('preserves login identity and default model without loading user tools, hooks or permissions', async () => {
-      const home = await mkdtemp(join(tmpdir(), 'markuprplus-copilot-test-'));
+      const home = await mkdtemp(join(tmpdir(), 'qa-assistant-copilot-test-'));
       const account = { host: 'https://github.com', login: 'tester' };
       let reportDirectory = '';
       try {
@@ -228,7 +228,7 @@ describe('CLI provider profiles', () => {
     });
 
     it('surfaces invalid user configuration rather than silently ignoring it', async () => {
-      const home = await mkdtemp(join(tmpdir(), 'markuprplus-copilot-test-'));
+      const home = await mkdtemp(join(tmpdir(), 'qa-assistant-copilot-test-'));
       try {
         await writeFile(join(home, 'config.json'), '{broken');
         const run = vi.fn(async () => result({ stdout: '1.0.83' }));
@@ -416,7 +416,7 @@ describe('CLI provider profiles', () => {
         'amp.permissions': [{
           tool: '*',
           action: 'reject',
-          message: 'MarkuprPlus report generation does not allow tool use.',
+          message: 'QA Assistant report generation does not allow tool use.',
         }],
       });
       return result({

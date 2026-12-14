@@ -23,7 +23,7 @@ if (typeof PRODUCT_NAME !== 'string' || PRODUCT_NAME.length === 0) {
   throw new Error('package.json productName is required for installer artwork');
 }
 
-// MarkuprPlus brand colors
+// QA Assistant brand colors
 const COLORS = {
   primary: '#6366f1',      // Indigo
   secondary: '#8b5cf6',    // Purple
@@ -94,7 +94,7 @@ async function createInstallerSidebar() {
       <circle cx="82" cy="80" r="40" fill="${COLORS.text}" fill-opacity="0.15"/>
       <circle cx="82" cy="80" r="35" fill="${COLORS.text}" fill-opacity="0.1"/>
 
-      <!-- M monogram for MarkuprPlus -->
+      <!-- M monogram for QA Assistant -->
       <text x="82" y="95" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700" fill="${COLORS.text}" text-anchor="middle">
         M
       </text>

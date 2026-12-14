@@ -18,7 +18,7 @@ import {
 } from '../fixtures/electronHarness';
 
 const applicationRoot = resolve(import.meta.dirname, '../..');
-const publicScreenshotRoot = join(applicationRoot, 'docs', 'images', 'markuprplus');
+const publicScreenshotRoot = join(applicationRoot, 'docs', 'images', 'qa-assistant');
 const publicScreenshotProofRoot = join(
   applicationRoot,
   'test-results',
@@ -32,7 +32,7 @@ const publicScreenshotNames = [
   'review-editor.png',
   'onboarding.png',
 ] as const;
-const updatePublicScreenshots = process.env.MARKUPRPLUS_UPDATE_PUBLIC_SCREENSHOTS === '1';
+const updatePublicScreenshots = process.env.QA_ASSISTANT_UPDATE_PUBLIC_SCREENSHOTS === '1';
 // The README screenshots are captured on Linux inside the pinned Playwright
 // container that CI uses, so local and CI renders share the same fonts.
 const publicScreenshotPlatform: NodeJS.Platform = 'linux';
@@ -175,9 +175,9 @@ async function expectNoLegacyBrandInVisibleCopy(page: Page): Promise<void> {
   expect(publicCopy).not.toContain('MarkuprX');
 }
 
-async function expectMarkuprPlusPublicCopy(page: Page): Promise<void> {
+async function expectQaAssistantPublicCopy(page: Page): Promise<void> {
   const publicCopy = await visibleAccessibleCopy(page);
-  expect(publicCopy).toContain('MarkuprPlus');
+  expect(publicCopy).toContain('QA Assistant');
   expect(publicCopy).not.toContain('MarkuprX');
 }
 
@@ -195,7 +195,7 @@ async function selectDeterministicWindow(
     const candidate = await selectorPromise;
     try {
       await expect(candidate.getByRole('main', {
-        name: 'Choose what MarkuprPlus should record',
+        name: 'Choose what QA Assistant should record',
       })).toBeVisible();
       selector = candidate;
     } catch (error) {
@@ -1149,7 +1149,7 @@ async function expectPublicPortraitScreenshot(
   }));
   expect(focusState).toEqual({ activeElement: 'body', focusVisible: [] });
   await expectNoHorizontalDocumentOverflow(page);
-  await expectMarkuprPlusPublicCopy(page);
+  await expectQaAssistantPublicCopy(page);
   const runtime = await page.evaluate(() => ({
     fontStatus: document.fonts.status,
     height: innerHeight,
@@ -1453,7 +1453,7 @@ async function expectHudWindow(
   expect(layout.bodyHeight).toBeLessThanOrEqual(layout.viewportHeight);
 }
 
-test.describe('MarkuprPlus desktop application', () => {
+test.describe('QA Assistant desktop application', () => {
   let application: ElectronApplication | null = null;
   let harness: ElectronHarnessEnvironment;
 
@@ -1492,38 +1492,38 @@ test.describe('MarkuprPlus desktop application', () => {
     await harness.cleanup();
   });
 
-  test('launches MarkuprPlus and shows the idle capture action', async () => {
+  test('launches QA Assistant and shows the idle capture action', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const window = launched.mainWindow;
 
-    await expect(window).toHaveTitle(/MarkuprPlus/);
+    await expect(window).toHaveTitle(/QA Assistant/);
     const startSession = window.getByRole('button', { name: /start session/i });
     await expect(startSession).toBeVisible();
     await expectPortraitWindow(application, window);
     await expectActionsWithinPortrait([startSession]);
   });
 
-  test('presents MarkuprPlus as the public desktop brand', async () => {
+  test('presents QA Assistant as the public desktop brand', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const window = launched.mainWindow;
 
-    await expect(window.getByText('MarkuprPlus', { exact: true }).first()).toBeVisible();
-    await expect(window).toHaveTitle('MarkuprPlus');
-    expect(await application.evaluate(({ app }) => app.getName())).toBe('MarkuprPlus');
+    await expect(window.getByText('QA Assistant', { exact: true }).first()).toBeVisible();
+    await expect(window).toHaveTitle('QA Assistant');
+    expect(await application.evaluate(({ app }) => app.getName())).toBe('QA Assistant');
     await expectNoLegacyBrandInVisibleCopy(window);
 
     const workspace = await openWorkspaceView(application, window, 'Settings');
-    await expect(workspace).toHaveTitle(/MarkuprPlus/);
-    await expect(workspace.getByText(/MarkuprPlus v/)).toBeVisible();
-    const settingsBack = workspace.getByRole('button', { name: 'Back to MarkuprPlus' });
+    await expect(workspace).toHaveTitle(/QA Assistant/);
+    await expect(workspace.getByText(/QA Assistant v/)).toBeVisible();
+    const settingsBack = workspace.getByRole('button', { name: 'Back to QA Assistant' });
     await expect(settingsBack).toBeVisible();
     await expectNoLegacyBrandInVisibleCopy(workspace);
     await settingsBack.click();
 
     await showWorkspaceView(workspace, 'History');
-    const historyBack = workspace.getByRole('button', { name: 'Back to MarkuprPlus' });
+    const historyBack = workspace.getByRole('button', { name: 'Back to QA Assistant' });
     await expect(historyBack).toBeVisible();
     await expectNoLegacyBrandInVisibleCopy(workspace);
     await historyBack.click();
@@ -1534,11 +1534,11 @@ test.describe('MarkuprPlus desktop application', () => {
       exact: true,
     });
     await expect(shortcuts).toBeVisible();
-    await expect(shortcuts.getByText('Exit MarkuprPlus', { exact: true })).toBeVisible();
+    await expect(shortcuts.getByText('Exit QA Assistant', { exact: true })).toBeVisible();
     await expectNoLegacyBrandInVisibleCopy(workspace);
   });
 
-  test('presents MarkuprPlus as the public desktop brand throughout onboarding', async () => {
+  test('presents QA Assistant as the public desktop brand throughout onboarding', async () => {
     await harness.cleanup();
     harness = await createElectronHarnessEnvironment({ showOnboarding: true });
     const launched = await launchApplication(harness);
@@ -1546,7 +1546,7 @@ test.describe('MarkuprPlus desktop application', () => {
     const window = await waitForWorkspaceWindow(application);
     const wizard = await expectContainedDialog(window, 'Setup wizard');
 
-    await expect(window.getByRole('heading', { name: 'Welcome to MarkuprPlus' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'Welcome to QA Assistant' })).toBeVisible();
     await expectNoLegacyBrandInVisibleCopy(window);
     await wizard.getByRole('button', { name: 'Get Started' }).click();
     await expect(window.getByRole('heading', { name: 'Microphone Access' })).toBeVisible();
@@ -2086,7 +2086,7 @@ test.describe('MarkuprPlus desktop application', () => {
     }, trustedUrl);
     expect(guardedState).toEqual({
       url: trustedUrl,
-      title: 'MarkuprPlus',
+      title: 'QA Assistant',
       hasStartAction: true,
     });
   });
@@ -2121,7 +2121,7 @@ test.describe('MarkuprPlus desktop application', () => {
       }
     };
     await expectWizardRegions('Get Started');
-    const welcomeHeading = window.getByRole('heading', { name: 'Welcome to MarkuprPlus' });
+    const welcomeHeading = window.getByRole('heading', { name: 'Welcome to QA Assistant' });
     await expect(welcomeHeading).toBeVisible();
     await expect.poll(() => welcomeHeading.evaluate((element) =>
       getComputedStyle(element.parentElement!).opacity)).toBe('1');
@@ -2874,7 +2874,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expect(advancedFromAffordance).toBeFocused();
     await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
 
-    await settings.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }).click();
+    await settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }).click();
     await expect(settings).toBeHidden();
     await showWorkspaceView(window, 'Settings');
     await expect(settings).toBeVisible();
@@ -2887,7 +2887,7 @@ test.describe('MarkuprPlus desktop application', () => {
     await expectStablePortraitSurface(window, 'Settings', 'light');
 
     await expectActionsWithinPortrait([
-      settings.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }),
+      settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
       settings.getByRole('button', { name: 'Reset All to Defaults', exact: true }),
     ]);
 
@@ -2911,11 +2911,11 @@ test.describe('MarkuprPlus desktop application', () => {
     ]);
     await expect(window.getByLabel('Theme Mode')).toHaveValue('light');
     await expect(window.locator('html')).toHaveAttribute('data-theme', 'light');
-    await expect(settings.getByText(/MarkuprPlus v\d+\.\d+\.\d+/)).toBeVisible();
+    await expect(settings.getByText(/QA Assistant v\d+\.\d+\.\d+/)).toBeVisible();
     await settingsScroller.evaluate((element) => { element.scrollTop = 0; });
     await expect.poll(() => settingsScroller.evaluate((element) => element.scrollTop)).toBe(0);
     await expectActionsWithinPortrait([
-      settings.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }),
+      settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
       window.getByLabel('Theme Mode'),
     ]);
     await expectPublicPortraitScreenshot(window, 'settings.png', 'settings-workspace.png');
@@ -2966,7 +2966,7 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(scrollLayout.scrollHeight).toBeGreaterThan(scrollLayout.clientHeight);
     expect(scrollLayout.scrollWidth).toBeLessThanOrEqual(scrollLayout.clientWidth);
     await expectActionsWithinPortrait([
-      shortcuts.getByRole('button', { name: 'Back to MarkuprPlus', exact: true }),
+      shortcuts.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
       shortcuts.getByRole('button', {
         name: 'Rebind Start/Stop Recording',
         exact: true,
@@ -3478,7 +3478,7 @@ test.describe('MarkuprPlus desktop application', () => {
     const selectorPromise = application.waitForEvent('window');
     await mainWindow.getByRole('button', { name: /start session/i }).click();
     const selector = await selectorPromise;
-    await expect(selector.getByRole('main', { name: 'Choose what MarkuprPlus should record' }))
+    await expect(selector.getByRole('main', { name: 'Choose what QA Assistant should record' }))
       .toBeVisible();
 
     await selector.keyboard.press('r');
@@ -4548,7 +4548,7 @@ test.describe('MarkuprPlus desktop application', () => {
     expect(await seriousAccessibilityViolations(historyWindow)).toEqual([]);
   });
 
-  test('writes five MarkuprPlus README screenshots at their window dimensions @public-screenshot', async () => {
+  test('writes five QA Assistant README screenshots at their window dimensions @public-screenshot', async () => {
     const entries = await readdir(publicScreenshotRoot).catch(() => []);
     expect(entries).toEqual(expect.arrayContaining([...publicScreenshotNames]));
     const proofEntries = await readdir(publicScreenshotProofRoot).catch(() => []);

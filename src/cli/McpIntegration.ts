@@ -45,7 +45,7 @@ async function readOptional(path: string): Promise<string | undefined> {
 
 async function backup(path: string, original: string | undefined): Promise<string[]> {
   if (original === undefined) return [];
-  const backupPath = `${path}.markuprplus-${randomUUID()}.bak`;
+  const backupPath = `${path}.qa-assistant-${randomUUID()}.bak`;
   await writeFile(backupPath, original, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
   return [backupPath];
 }
@@ -75,7 +75,7 @@ export async function configureMcpClient(
     const codexHome = resolve(options.env.CODEX_HOME?.trim() || join(options.homeDirectory, '.codex'));
     const path = join(codexHome, 'config.toml');
     result.paths = [path];
-    result.preview = `[mcp_servers.markuprplus]\ncommand = ${JSON.stringify(entry.command)}\nargs = ${JSON.stringify(entry.args)}\n\n[mcp_servers.markuprplus.env]\nPATH = ${JSON.stringify(entry.env.PATH)}\n`;
+    result.preview = `[mcp_servers.qa-assistant]\ncommand = ${JSON.stringify(entry.command)}\nargs = ${JSON.stringify(entry.args)}\n\n[mcp_servers.qa-assistant.env]\nPATH = ${JSON.stringify(entry.env.PATH)}\n`;
     if (options.dryRun) return result;
 
     const executable = await (options.findCodex ?? (async () => (
@@ -99,21 +99,21 @@ export async function configureMcpClient(
     if (!Array.isArray(configurations) || !configurations.every(isObject)) {
       throw new Error('Codex returned invalid MCP configuration. No changes were made.');
     }
-    const config = configurations.find((candidate) => candidate.name === 'markuprplus');
+    const config = configurations.find((candidate) => candidate.name === 'qa-assistant');
     if (config) {
       const transport = isObject(config.transport) ? config.transport : undefined;
       if (transport && transport.type === 'stdio'
         && transport.command === entry.command
         && isDeepStrictEqual(transport.args, entry.args)
         && isObject(transport.env) && transport.env.PATH === entry.env.PATH) return result;
-      if (!options.force) throw new Error(`markuprplus is already configured in ${path}. Use --force to replace it.`);
+      if (!options.force) throw new Error(`qa-assistant is already configured in ${path}. Use --force to replace it.`);
     }
     await ensureUnchanged(path, original);
     await mkdir(codexHome, { recursive: true });
     result.backupPaths = await backup(path, original);
     // Let Codex preserve TOML comments and unrelated settings with its own writer.
     const configured = await invoke([
-      'mcp', 'add', 'markuprplus', '--env', `PATH=${entry.env.PATH}`,
+      'mcp', 'add', 'qa-assistant', '--env', `PATH=${entry.env.PATH}`,
       '--', entry.command, ...entry.args,
     ]);
     if (configured.exitCode !== 0 || configured.timedOut || configured.truncated) {
@@ -135,7 +135,7 @@ export async function configureMcpClient(
           join(options.homeDirectory, '.claude.json'),
         ];
   const server = client === 'copilot' ? { type: 'local', ...entry, tools: ['*'] } : entry;
-  result.preview = JSON.stringify({ mcpServers: { markuprplus: server } }, null, 2);
+  result.preview = JSON.stringify({ mcpServers: { 'qa-assistant': server } }, null, 2);
 
   // Prepare every file first so an invalid Code config cannot partially install Chat.
   const prepared = await Promise.all(result.paths.map(async (path) => {
@@ -148,13 +148,13 @@ export async function configureMcpClient(
       throw new Error(`Invalid MCP configuration in ${path}: expected JSON objects.`);
     }
     const servers = (config.mcpServers ?? {}) as JsonObject;
-    const unchanged = isDeepStrictEqual(servers.markuprplus, server);
-    if (servers.markuprplus !== undefined && !unchanged && !options.force) {
-      throw new Error(`markuprplus is already configured in ${path}. Use --force to replace it.`);
+    const unchanged = isDeepStrictEqual(servers['qa-assistant'], server);
+    if (servers['qa-assistant'] !== undefined && !unchanged && !options.force) {
+      throw new Error(`qa-assistant is already configured in ${path}. Use --force to replace it.`);
     }
     return {
       path, original, unchanged,
-      contents: `${JSON.stringify({ ...config, mcpServers: { ...servers, markuprplus: server } }, null, 2)}\n`,
+      contents: `${JSON.stringify({ ...config, mcpServers: { ...servers, 'qa-assistant': server } }, null, 2)}\n`,
     };
   }));
   if (options.dryRun) return result;
@@ -177,10 +177,10 @@ export async function configureMcpClient(
 
 export function registerIntegrationCommand(program: Command): void {
   program.command('integrate')
-    .description('Connect Copilot CLI, the Claude Mac app (Chat and Code), or Codex to MarkuprPlus MCP')
+    .description('Connect Copilot CLI, the Claude Mac app (Chat and Code), or Codex to QA Assistant MCP')
     .addArgument(new Argument('<client>', 'Client to configure').choices([...CLIENTS]))
     .option('--dry-run', 'Preview the server entry and target paths without changing configuration')
-    .option('--force', 'Replace an existing markuprplus server entry, keeping a backup')
+    .option('--force', 'Replace an existing qa-assistant server entry, keeping a backup')
     .action(async (client: McpClient, flags: { dryRun?: boolean; force?: boolean }) => {
       try {
         const cliPath = await realpath(resolve(process.argv[1]));
@@ -194,7 +194,7 @@ export function registerIntegrationCommand(program: Command): void {
         result.paths.forEach((path) => console.log(`  ${path}`));
         if (flags.dryRun) console.log(result.preview);
         result.backupPaths.forEach((path) => console.log(`Backup: ${path}`));
-        if (!flags.dryRun) console.log('Restart the client to load MarkuprPlus MCP.');
+        if (!flags.dryRun) console.log('Restart the client to load QA Assistant MCP.');
       } catch (error) {
         console.error(error instanceof Error ? error.message : 'MCP integration setup failed.');
         process.exitCode = 1;

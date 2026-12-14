@@ -30,7 +30,7 @@ describe('startup Whisper model download', () => {
   let requests: Array<{ request: Request; options: RequestOptions; respond: (response: IncomingMessage) => void }>;
 
   beforeEach(() => {
-    directory = mkdtempSync(join(tmpdir(), 'markuprplus-model-test-'));
+    directory = mkdtempSync(join(tmpdir(), 'qa-assistant-model-test-'));
     vi.spyOn(app, 'getPath').mockReturnValue(directory);
     manager = new ModelDownloadManager();
     const getInfo = manager.getModelInfo.bind(manager);

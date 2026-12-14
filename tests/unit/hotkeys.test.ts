@@ -57,7 +57,7 @@ describe('hotkeys helpers', () => {
   it('uses the same public exit copy as the Keyboard Shortcuts surface', () => {
     expect(getHotkeyById('quit')).toMatchObject({
       label: 'Quit',
-      description: 'Exit MarkuprPlus',
+      description: 'Exit QA Assistant',
     });
   });
 

@@ -39,7 +39,7 @@ afterEach(async () => {
 });
 
 describe('settings file public brand', () => {
-  it('offers the MarkuprPlus settings filename for export', async () => {
+  it('offers the QA Assistant settings filename for export', async () => {
     vi.mocked(app.getPath).mockReturnValue('/Documents');
     vi.mocked(dialog.showSaveDialog).mockResolvedValue({ canceled: true, filePath: '' });
     registerSettingsHandlers(context((updates) => ({ ...DEFAULT_SETTINGS, ...updates })), {} as SessionActions);
@@ -47,13 +47,13 @@ describe('settings file public brand', () => {
     await registeredHandler(IPC_CHANNELS.SETTINGS_EXPORT)({});
 
     expect(dialog.showSaveDialog).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Export MarkuprPlus Settings',
-      defaultPath: join('/Documents', 'MarkuprPlus-settings.json'),
+      title: 'Export QA Assistant Settings',
+      defaultPath: join('/Documents', 'QA Assistant-settings.json'),
     }));
   });
 
-  it('imports an existing legacy-named settings file through the MarkuprPlus dialog', async () => {
-    const root = await mkdtemp(join(tmpdir(), 'markuprplus-settings-import-'));
+  it('imports an existing legacy-named settings file through the QA Assistant dialog', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'qa-assistant-settings-import-'));
     temporaryRoots.push(root);
     const legacySettingsPath = join(root, 'MarkuprX-settings.json');
     await writeFile(legacySettingsPath, JSON.stringify({ theme: 'dark' }));
@@ -70,7 +70,7 @@ describe('settings file public brand', () => {
     const result = await registeredHandler(IPC_CHANNELS.SETTINGS_IMPORT)({});
 
     expect(dialog.showOpenDialog).toHaveBeenCalledWith(expect.objectContaining({
-      title: 'Import MarkuprPlus Settings',
+      title: 'Import QA Assistant Settings',
       filters: [{ name: 'JSON', extensions: ['json'] }],
     }));
     expect(update).toHaveBeenCalledWith({ theme: 'dark' });

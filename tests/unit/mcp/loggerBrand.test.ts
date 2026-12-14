@@ -11,6 +11,6 @@ describe('MCP diagnostic branding', () => {
 
     log('ready');
 
-    expect(write).toHaveBeenCalledWith('[MarkuprPlus-mcp] ready\n');
+    expect(write).toHaveBeenCalledWith('[qa-assistant-mcp] ready\n');
   });
 });

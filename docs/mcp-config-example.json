@@ -1,7 +1,7 @@
 {
   "mcpServers": {
-    "markuprplus": {
-      "command": "markuprplus-mcp",
+    "qa-assistant": {
+      "command": "qa-assistant-mcp",
       "args": []
     }
   }

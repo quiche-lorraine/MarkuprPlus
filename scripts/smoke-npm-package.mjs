@@ -10,19 +10,19 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 const tarballArgument = process.argv[2];
 if (!tarballArgument) {
-  console.error('Usage: node scripts/smoke-npm-package.mjs <markuprplus-tarball>');
+  console.error('Usage: node scripts/smoke-npm-package.mjs <qa-assistant-tarball>');
   process.exit(2);
 }
 
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'));
 const tarball = resolve(tarballArgument);
 assert.equal(basename(tarball), `${packageJson.name}-${packageJson.version}.tgz`);
-const temporaryRoot = mkdtempSync(join(tmpdir(), 'markuprplus-npm-smoke-'));
+const temporaryRoot = mkdtempSync(join(tmpdir(), 'qa-assistant-npm-smoke-'));
 const prefix = join(temporaryRoot, 'prefix');
 const executableSuffix = process.platform === 'win32' ? '.cmd' : '';
 const binDirectory = process.platform === 'win32' ? prefix : join(prefix, 'bin');
-const cli = join(binDirectory, `markuprplus${executableSuffix}`);
-const mcp = join(binDirectory, `markuprplus-mcp${executableSuffix}`);
+const cli = join(binDirectory, `qa-assistant${executableSuffix}`);
+const mcp = join(binDirectory, `qa-assistant-mcp${executableSuffix}`);
 
 function inheritedEnvironment() {
   return Object.fromEntries(
@@ -44,8 +44,8 @@ try {
   assert.equal(version, packageJson.version);
 
   const help = execFileSync(cli, ['--help'], { encoding: 'utf8' });
-  assert.match(help, /^Usage: markuprplus/m);
-  assert.match(help, /MarkuprPlus/);
+  assert.match(help, /^Usage: qa-assistant/m);
+  assert.match(help, /QA Assistant/);
 
   const environment = inheritedEnvironment();
   delete environment.ANTHROPIC_API_KEY;
@@ -60,11 +60,11 @@ try {
     stderr += chunk.toString();
   });
 
-  client = new Client({ name: 'markuprplus-package-smoke', version: '1.0.0' });
+  client = new Client({ name: 'qa-assistant-package-smoke', version: '1.0.0' });
   await client.connect(transport);
 
   assert.deepEqual(client.getServerVersion(), {
-    name: 'MarkuprPlus',
+    name: 'QA Assistant',
     version: packageJson.version,
   });
 

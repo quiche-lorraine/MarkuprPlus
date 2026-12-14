@@ -82,7 +82,7 @@ describe('MCP public branding', () => {
 
     for (const name of ['push_to_github', 'push_to_linear']) {
       const reportPath = tools.find((tool) => tool.name === name)?.schema.reportPath;
-      expect(reportPath?.description).toContain('MarkuprPlus markdown report');
+      expect(reportPath?.description).toContain('QA Assistant markdown report');
       expect(reportPath?.description).not.toContain('MarkuprX');
     }
   });

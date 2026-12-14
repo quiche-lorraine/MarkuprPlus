@@ -11,8 +11,8 @@ type BrandVerifier = {
 };
 
 const compatiblePackageJson = {
-  name: 'markuprplus',
-  productName: 'MarkuprPlus',
+  name: 'qa-assistant',
+  productName: 'QA Assistant',
   version: '3.2.0',
   homepage: 'https://github.com/quiche-lorraine/qa-assistant',
   repository: {
@@ -24,8 +24,8 @@ const compatiblePackageJson = {
   },
   private: true,
   bin: {
-    markuprplus: 'dist/cli/index.mjs',
-    'markuprplus-mcp': 'dist/mcp/index.mjs',
+    'qa-assistant': 'dist/cli/index.mjs',
+    'qa-assistant-mcp': 'dist/mcp/index.mjs',
   },
   scripts: {},
 };
@@ -57,8 +57,8 @@ async function scan(
 }
 
 describe('repository brand audit', () => {
-  it('accepts the MarkuprPlus public product name', async () => {
-    await expect(scan({ 'README.md': 'MarkuprPlus' })).resolves.toEqual([]);
+  it('accepts the QA Assistant public product name', async () => {
+    await expect(scan({ 'README.md': 'QA Assistant' })).resolves.toEqual([]);
   });
 
   it('rejects stale public packaging metadata and accepts canonical destinations', async () => {
@@ -81,7 +81,7 @@ describe('repository brand audit', () => {
       },
       bugs: { url: `${legacyRepository}/issues` },
     })).toEqual(expect.arrayContaining([
-      'package.json: expected productName="MarkuprPlus"',
+      'package.json: expected productName="QA Assistant"',
       'package.json: expected homepage="https://github.com/quiche-lorraine/qa-assistant"',
       'package.json: expected repository={"type":"git","url":"git+https://github.com/quiche-lorraine/qa-assistant.git"}',
       'package.json: expected bugs={"url":"https://github.com/quiche-lorraine/qa-assistant/issues"}',
@@ -102,7 +102,7 @@ describe('repository brand audit', () => {
     })).toContain('electron-builder.yml:1: legacy packaging display name');
   });
 
-  it.each(['MarkuprX', 'MarkuprPlus'])(
+  it.each(['MarkuprX', 'QA Assistant'])(
     'rejects a hardcoded %s Windows publisher instead of guessing the certificate subject',
     async (publisherName) => {
       expect(await scan({
@@ -147,7 +147,7 @@ describe('repository brand audit', () => {
       tracked,
       (file) => {
         if (file === 'missing-tracked-file.md') throw new Error('ENOENT: tracked file is missing');
-        return 'MarkuprPlus';
+        return 'QA Assistant';
       },
       compatiblePackageJson,
     )).toThrow(/ENOENT.*tracked file is missing/i);

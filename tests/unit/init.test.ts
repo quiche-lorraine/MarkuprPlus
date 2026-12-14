@@ -208,7 +208,7 @@ describe('init', () => {
       const appended = mockAppendFile.mock.calls[0][1] as string;
       expect(appended).toContain('./markuprx-output');
       expect(appended).toContain('.markuprx-watch.log');
-      expect(appended).toContain('# MarkuprPlus output');
+      expect(appended).toContain('# QA Assistant output');
       expect(appended).not.toContain('# markuprx output');
     });
 

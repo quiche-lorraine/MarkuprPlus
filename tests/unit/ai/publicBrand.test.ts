@@ -4,7 +4,7 @@ import { StructuredMarkdownBuilder } from '../../../src/main/ai/StructuredMarkdo
 
 describe('AI-generated public attribution', () => {
   it('identifies the current product in the provider system prompt', () => {
-    expect(ANALYSIS_SYSTEM_PROMPT).toContain("MarkuprPlus's AI analysis engine");
+    expect(ANALYSIS_SYSTEM_PROMPT).toContain("QA Assistant's AI analysis engine");
     expect(ANALYSIS_SYSTEM_PROMPT).not.toContain('MarkuprX');
   });
 
@@ -34,7 +34,7 @@ describe('AI-generated public attribution', () => {
       },
     );
 
-    expect(markdown).toContain('[MarkuprPlus](https://github.com/quiche-lorraine/qa-assistant)');
+    expect(markdown).toContain('[QA Assistant](https://github.com/quiche-lorraine/qa-assistant)');
     expect(markdown).not.toContain('MarkuprX');
     expect(markdown).not.toContain('markuprx.com');
   });

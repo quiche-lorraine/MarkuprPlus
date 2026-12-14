@@ -17,10 +17,10 @@ describe('CLI public branding', () => {
     );
   });
 
-  it('presents the markuprplus command and preserves compatible project paths', async () => {
+  it('presents the qa-assistant command and preserves compatible project paths', async () => {
     const cacheDirectory = join(process.cwd(), 'node_modules', '.cache');
     await mkdir(cacheDirectory, { recursive: true });
-    const outputDirectory = await mkdtemp(join(cacheDirectory, 'markuprplus-cli-help-'));
+    const outputDirectory = await mkdtemp(join(cacheDirectory, 'qa-assistant-cli-help-'));
     temporaryDirectories.push(outputDirectory);
     const outputPath = join(outputDirectory, 'index.mjs');
 
@@ -39,8 +39,8 @@ describe('CLI public branding', () => {
       cwd: process.cwd(),
     });
 
-    expect(stdout).toContain('Usage: markuprplus');
-    expect(stdout).toContain('MarkuprPlus');
+    expect(stdout).toContain('Usage: qa-assistant');
+    expect(stdout).toContain('QA Assistant');
     expect(stdout).toContain('.markuprx.json');
     expect(stdout).not.toContain('MarkuprX');
   });

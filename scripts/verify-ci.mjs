@@ -100,7 +100,7 @@ for (const operatingSystem of ['windows-latest', 'ubuntu-latest']) {
   }
 }
 
-// MarkuprPlus is distributed for Windows and Linux only (ADR 3).
+// QA Assistant is distributed for Windows and Linux only (ADR 3).
 for (const [jobName, job] of Object.entries(workflow.jobs || {})) {
   const runners = [job?.['runs-on'], ...(job?.strategy?.matrix?.os || [])].map(String);
   if (runners.some((runner) => runner.startsWith('macos'))) {

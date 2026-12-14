@@ -1,12 +1,12 @@
-# Code Signing & Notarization Guide for MarkuprPlus
+# Code Signing & Notarization Guide for QA Assistant
 
 This guide explains how to set up Apple code signing and notarization so
-MarkuprPlus installs and launches without Gatekeeper warnings.
+QA Assistant installs and launches without Gatekeeper warnings.
 
 ## Why Code Signing Matters
 
 Without code signing and notarization, macOS Gatekeeper will:
-- Refuse to open the app ("MarkuprPlus is damaged and can't be opened")
+- Refuse to open the app ("QA Assistant is damaged and can't be opened")
 - Show "unidentified developer" warnings
 - Force users through System Settings to allow the app
 
@@ -82,7 +82,7 @@ preferred for CI because it is scoped and does not expire with a password reset.
 
 1. Go to https://appleid.apple.com
 2. Sign in, then open "App-Specific Passwords"
-3. Generate one named "MarkuprPlus Notarization"
+3. Generate one named "QA Assistant Notarization"
 4. Note your 10-character **Team ID** (Developer Portal > Membership)
 
 ---
@@ -249,7 +249,7 @@ directory rather than re-signing in place.
 
 This is the Gatekeeper message for an unsigned or unnotarized download. It
 means the release was published without notarization. Removing quarantine
-locally (`xattr -cr /Applications/MarkuprPlus.app`) hides the symptom on your
+locally (`xattr -cr /Applications/QA Assistant.app`) hides the symptom on your
 own machine but does nothing for users — fix the release instead.
 
 ### Notarization timeout

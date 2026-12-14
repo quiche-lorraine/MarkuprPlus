@@ -11,7 +11,7 @@ const { secureStores } = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({
   app: {
-    getPath: vi.fn(() => '/tmp/markuprplus-keytar-test'),
+    getPath: vi.fn(() => '/tmp/qa-assistant-keytar-test'),
     getName: vi.fn(() => 'markuprx'),
     getVersion: vi.fn(() => '3.2.0'),
     isReady: vi.fn(() => true),
@@ -43,7 +43,7 @@ vi.mock('electron-store', () => ({
       get store() {
         return Object.fromEntries(data);
       },
-      path: '/tmp/markuprplus-keytar-test/settings.json',
+      path: '/tmp/qa-assistant-keytar-test/settings.json',
     };
   }),
 }));

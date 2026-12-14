@@ -62,12 +62,12 @@ function canonicalDistributablePatterns(version) {
   const escapedVersion = escapedRegex(version);
   const suffix = '(?:\\.blockmap)?';
   return [
-    new RegExp(`^markuprplus-${escapedVersion}-(?:x64|arm64|universal)\\.dmg${suffix}$`),
-    new RegExp(`^MarkuprPlus-${escapedVersion}(?:-(?:x64|arm64|universal))?-mac\\.zip${suffix}$`),
-    new RegExp(`^markuprplus-Setup-${escapedVersion}\\.exe${suffix}$`),
-    new RegExp(`^MarkuprPlus ${escapedVersion}\\.(?:exe|msi)${suffix}$`),
-    new RegExp(`^markuprplus-${escapedVersion}-(?:x86_64|arm64)\\.AppImage${suffix}$`),
-    new RegExp(`^markuprplus-${escapedVersion}-(?:amd64|arm64)\\.deb${suffix}$`),
+    new RegExp(`^qa-assistant-${escapedVersion}-(?:x64|arm64|universal)\\.dmg${suffix}$`),
+    new RegExp(`^QA Assistant-${escapedVersion}(?:-(?:x64|arm64|universal))?-mac\\.zip${suffix}$`),
+    new RegExp(`^qa-assistant-Setup-${escapedVersion}\\.exe${suffix}$`),
+    new RegExp(`^QA Assistant ${escapedVersion}\\.(?:exe|msi)${suffix}$`),
+    new RegExp(`^qa-assistant-${escapedVersion}-(?:x86_64|arm64)\\.AppImage${suffix}$`),
+    new RegExp(`^qa-assistant-${escapedVersion}-(?:amd64|arm64)\\.deb${suffix}$`),
   ];
 }
 
@@ -83,11 +83,11 @@ async function assertReleaseArtifacts(root, requireArtifacts) {
     !canonicalPatterns.some((pattern) => pattern.test(basename(artifact))));
   if (noncanonical.length > 0) {
     throw new Error(
-      `Noncanonical MarkuprPlus distributable filename:\n${noncanonical.join('\n')}`,
+      `Noncanonical QA Assistant distributable filename:\n${noncanonical.join('\n')}`,
     );
   }
   if (requireArtifacts && artifacts.length === 0) {
-    throw new Error(`No MarkuprPlus distributable artifacts found under ${root}.`);
+    throw new Error(`No QA Assistant distributable artifacts found under ${root}.`);
   }
 }
 
@@ -137,12 +137,12 @@ async function assertPublicPackageLayout(resources) {
 
   if (layout?.startsWith('mac-')) {
     const appRoot = dirname(dirname(resources));
-    if (basename(appRoot) !== 'MarkuprPlus.app') {
+    if (basename(appRoot) !== 'QA Assistant.app') {
       throw new Error(
-        `Packaged macOS application must be named MarkuprPlus.app: ${appRoot}`,
+        `Packaged macOS application must be named QA Assistant.app: ${appRoot}`,
       );
     }
-    const executable = join(appRoot, 'Contents', 'MacOS', 'MarkuprPlus');
+    const executable = join(appRoot, 'Contents', 'MacOS', 'qa-assistant');
     if (!(await exists(executable))) {
       throw new Error(`Packaged macOS executable is missing: ${executable}`);
     }
@@ -151,9 +151,9 @@ async function assertPublicPackageLayout(resources) {
     const plist = await readFile(plistPath, 'utf8').catch(() => '');
     if (!plist) throw new Error(`Packaged macOS Info.plist is missing: ${plistPath}`);
     const expectedMetadata = {
-      CFBundleDisplayName: 'MarkuprPlus',
-      CFBundleName: 'MarkuprPlus',
-      CFBundleExecutable: 'MarkuprPlus',
+      CFBundleDisplayName: 'QA Assistant',
+      CFBundleName: 'QA Assistant',
+      CFBundleExecutable: 'qa-assistant',
       CFBundleIdentifier: 'com.eddiesanjuan.markuprx',
     };
     for (const [key, expected] of Object.entries(expectedMetadata)) {
@@ -174,7 +174,7 @@ async function assertPublicPackageLayout(resources) {
   }
 
   if (layout?.startsWith('win-')) {
-    const executable = join(dirname(resources), 'MarkuprPlus.exe');
+    const executable = join(dirname(resources), 'qa-assistant.exe');
     if (!(await exists(executable))) {
       throw new Error(`Packaged Windows executable is missing: ${executable}`);
     }
@@ -182,7 +182,7 @@ async function assertPublicPackageLayout(resources) {
   }
 
   if (layout?.startsWith('linux-')) {
-    const executable = join(dirname(resources), 'MarkuprPlus');
+    const executable = join(dirname(resources), 'QA Assistant');
     if (!(await exists(executable))) {
       throw new Error(`Packaged Linux executable is missing: ${executable}`);
     }
@@ -374,7 +374,7 @@ async function findNativeLibraries(root, depth = 0) {
 await assertReleaseArtifacts(releaseRoot, !dirOnly);
 const resourceDirectories = await findResourceDirectories(releaseRoot);
 if (resourceDirectories.length === 0) {
-  throw new Error(`No packaged MarkuprPlus runtime found under ${releaseRoot}.`);
+  throw new Error(`No packaged QA Assistant runtime found under ${releaseRoot}.`);
 }
 
 for (const resources of resourceDirectories) {

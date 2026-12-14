@@ -142,9 +142,9 @@ describe('MCP Server Factory', () => {
     expect(mockRegisterResources).toHaveBeenCalledWith(server);
   });
 
-  it('uses the public MarkuprPlus server display name', () => {
+  it('uses the public QA Assistant server display name', () => {
     const server = createServer();
-    expect(server).toHaveProperty('name', 'MarkuprPlus');
+    expect(server).toHaveProperty('name', 'QA Assistant');
   });
 
   it('sets a version string on the server', () => {

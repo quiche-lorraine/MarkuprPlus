@@ -122,7 +122,7 @@ test('lists, deletes and chooses the default local Whisper model in Settings', a
 });
 
 test('downloads and reuses a real Whisper model automatically on desktop startup', async () => {
-  test.skip(process.env.MARKUPRPLUS_TEST_WHISPER_DOWNLOAD !== '1', 'Opt-in 75 MB public model download');
+  test.skip(process.env.QA_ASSISTANT_TEST_WHISPER_DOWNLOAD !== '1', 'Opt-in 75 MB public model download');
   test.setTimeout(180_000);
   const harness = await createElectronHarnessEnvironment();
   const env = { ...harness.env, MARKUPRX_E2E_DOWNLOAD_MODELS: '1' };

@@ -1,6 +1,6 @@
 # DMG Background Image Instructions
 
-Create a professional DMG background for MarkuprPlus installation.
+Create a professional DMG background for QA Assistant installation.
 
 ## Specifications
 
@@ -25,7 +25,7 @@ The DMG window has two drop zones:
 - **Applications folder** at position (480, 170) - right side
 
 Finder renders both icons and labels. Do not add background placeholders or
-duplicate `MarkuprPlus` / `Applications` labels; align any glow or decoration
+duplicate `QA Assistant` / `Applications` labels; align any glow or decoration
 to the exact centers above.
 
 ### Visual Elements
@@ -42,7 +42,7 @@ to the exact centers above.
    - Position: centered, below the arrow (y~280)
 
 3. **App Branding** (optional)
-   - Small MarkuprPlus logo in top-left corner
+   - Small QA Assistant logo in top-left corner
    - Very subtle, ~40px height
 
 ### Color Palette

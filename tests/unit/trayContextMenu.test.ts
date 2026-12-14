@@ -45,7 +45,7 @@ function menuOrder(
 }
 
 describe('tray context menu', () => {
-  it('keeps approved actions in order and uses public MarkuprPlus copy on macOS', () => {
+  it('keeps approved actions in order and uses public QA Assistant copy on macOS', () => {
     const template = buildTrayContextMenuTemplate({
       platform: 'darwin',
       state: 'idle',
@@ -61,9 +61,9 @@ describe('tray context menu', () => {
       'Help',
       'Contact',
       '---',
-      'About MarkuprPlus',
+      'About QA Assistant',
       '---',
-      'Quit MarkuprPlus',
+      'Quit QA Assistant',
     ]);
     expect(menuOrder(template).join(' ')).not.toContain('MarkuprX');
   });
@@ -83,8 +83,8 @@ describe('tray context menu', () => {
   });
 
   it.each([
-    ['win32', 'Exit MarkuprPlus'],
-    ['linux', 'Exit MarkuprPlus'],
+    ['win32', 'Exit QA Assistant'],
+    ['linux', 'Exit QA Assistant'],
   ] as const)('uses Exit copy on %s', (platform, exitLabel) => {
     const template = buildTrayContextMenuTemplate({
       platform,
@@ -93,7 +93,7 @@ describe('tray context menu', () => {
     });
 
     expect(menuOrder(template).at(-1)).toBe(exitLabel);
-    expect(template.some(({ label }) => label === 'Quit MarkuprPlus')).toBe(false);
+    expect(template.some(({ label }) => label === 'Quit QA Assistant')).toBe(false);
   });
 
   it.each([
@@ -113,7 +113,7 @@ describe('tray context menu', () => {
       const recordingItem = template.find(({ label }) => label === recordingLabel);
 
       expect(recordingItem?.enabled).toBe(enabled);
-      expect(template.at(-1)?.label).toBe('Quit MarkuprPlus');
+      expect(template.at(-1)?.label).toBe('Quit QA Assistant');
     },
   );
 
@@ -129,7 +129,7 @@ describe('tray context menu', () => {
     clickItem(template, 'Settings...');
     clickItem(template, 'Help');
     clickItem(template, 'Contact');
-    clickItem(template, 'Quit MarkuprPlus');
+    clickItem(template, 'Quit QA Assistant');
 
     await vi.waitFor(() => {
       expect(actions.openExternal).toHaveBeenCalledTimes(2);

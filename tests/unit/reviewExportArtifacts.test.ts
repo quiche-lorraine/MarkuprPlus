@@ -38,7 +38,7 @@ const WEBP_BYTES = Buffer.from(
 );
 
 async function fixtureRoot(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), 'markuprplus-export-artifact-'));
+  const root = await mkdtemp(join(tmpdir(), 'qa-assistant-export-artifact-'));
   fixtureRoots.push(root);
   return root;
 }

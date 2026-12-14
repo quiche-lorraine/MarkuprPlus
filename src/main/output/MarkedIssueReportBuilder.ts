@@ -9,7 +9,8 @@ import type { FeedbackItem as MarkdownFeedbackItem } from './MarkdownGenerator';
 const COMMENT_LOOKBACK_MS = 30_000;
 const PRECEDING_FALLBACK_MS = 12_000;
 const INLINE_TIMESTAMP_FALLBACK_MS = 30_000;
-const INLINE_EVIDENCE_BLOCK = /\n?<!-- markuprplus:marked-evidence:(MX-\d{3}):start -->\n[\s\S]*?<!-- markuprplus:marked-evidence:\1:end -->\n?/g;
+// Reports written before the rename use the markuprplus prefix.
+const INLINE_EVIDENCE_BLOCK = /\n?<!-- (markuprplus|qa-assistant):marked-evidence:(MX-\d{3}):start -->\n[\s\S]*?<!-- \1:marked-evidence:\2:end -->\n?/g;
 const MATCH_STOP_WORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'being', 'but', 'by',
   'can', 'could', 'did', 'do', 'does', 'for', 'from', 'had', 'has', 'have',
@@ -118,11 +119,11 @@ function inlineEvidenceMarkdown(
         issue.evidenceWarning || 'No marked screenshot could be recovered for this issue.',
       )}`;
   return [
-    `<!-- markuprplus:marked-evidence:${displayId}:start -->`,
+    `<!-- qa-assistant:marked-evidence:${displayId}:start -->`,
     `#### Marked Evidence (${displayId})`,
     '',
     evidence,
-    `<!-- markuprplus:marked-evidence:${displayId}:end -->`,
+    `<!-- qa-assistant:marked-evidence:${displayId}:end -->`,
   ].join('\n');
 }
 

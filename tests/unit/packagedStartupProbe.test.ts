@@ -25,7 +25,7 @@ function probeHarness(options: {
   return {
     child,
     signals,
-    run: () => runStartupProbe('/fixture/MarkuprPlus', [], {}, {
+    run: () => runStartupProbe('/fixture/QA Assistant', [], {}, {
       spawnProcess: () => child,
       readyTimeoutMs: options.readyTimeoutMs ?? 100,
       shutdownGraceMs: options.shutdownGraceMs ?? 20,
@@ -71,7 +71,7 @@ describe('packaged startup probe teardown', () => {
     const harness = probeHarness();
     const probe = harness.run();
 
-    harness.child.stdout.emit('data', '[Main] MarkuprPlus initialization complete');
+    harness.child.stdout.emit('data', '[Main] QA Assistant initialization complete');
     await Promise.resolve();
     harness.child.emit('close', 0, 'SIGINT');
 
