@@ -216,7 +216,11 @@ async function selectDeterministicWindow(
   await expect(windowMode)
     .toHaveAttribute('aria-pressed', 'true');
 
-  const annotationPromise = application.waitForEvent('window');
+  // Wait for the annotation overlay itself: another window (a selector being
+  // replaced, for example) can open first and close right away.
+  const annotationPromise = application.waitForEvent('window', {
+    predicate: (page) => page.url().includes('overlay=annotation'),
+  });
   await selector.mouse.click(120, 120).catch((error) => {
     // A successful selection intentionally destroys this window. Depending on
     // scheduling, Playwright can observe that before its synthetic mouseup.
