@@ -307,6 +307,7 @@ jobs:
           echo "| Platform | Download |" >> $NOTES
           echo "|----------|----------|" >> $NOTES
           echo "| Windows | \`qa-assistant-Setup-${VERSION}.exe\` |" >> $NOTES
+          echo "| Windows (portable) | \`qa-assistant-${VERSION}-portable.exe\` |" >> $NOTES
           echo "| Linux (AppImage) | \`qa-assistant-${VERSION}-x86_64.AppImage\` |" >> $NOTES
           echo "| Linux (Debian/Ubuntu) | \`qa-assistant-${VERSION}-amd64.deb\` |" >> $NOTES
           echo "| CLI / MCP companion | \`qa-assistant-${VERSION}.tgz\` |" >> $NOTES

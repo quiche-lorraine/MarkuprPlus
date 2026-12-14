@@ -138,6 +138,9 @@ nsis:
   include: build/installer.nsh
   deleteAppDataOnUninstall: false
 
+portable:
+  artifactName: "qa-assistant-${version}-portable.exe"
+
 # =============================================================================
 # Linux Configuration (for future use)
 # =============================================================================

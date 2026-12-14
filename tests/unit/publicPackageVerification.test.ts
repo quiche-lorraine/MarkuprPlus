@@ -430,13 +430,16 @@ describe('public package verification', () => {
     expect(result.stderr).toContain('Noncanonical QA Assistant distributable filename');
   });
 
+  // The contract follows package.json, so it keeps holding after each release.
+  const packageVersion = JSON.parse(readFileSync('package.json', 'utf8')).version as string;
+
   it.each([
-    'qa-assistant-3.2.0-arm64.dmg',
-    'QA Assistant-3.2.0-arm64-mac.zip',
-    'qa-assistant-Setup-3.2.0.exe',
-    'QA Assistant 3.2.0.exe',
-    'qa-assistant-3.2.0-x86_64.AppImage',
-    'qa-assistant-3.2.0-amd64.deb',
+    `qa-assistant-${packageVersion}-arm64.dmg`,
+    `QA Assistant-${packageVersion}-arm64-mac.zip`,
+    `qa-assistant-Setup-${packageVersion}.exe`,
+    `qa-assistant-${packageVersion}-portable.exe`,
+    `qa-assistant-${packageVersion}-x86_64.AppImage`,
+    `qa-assistant-${packageVersion}-amd64.deb`,
   ])('accepts the canonical filename contract before runtime verification: %s', (name) => {
     const root = fixture();
     writeFileSync(join(root, name), 'fixture');

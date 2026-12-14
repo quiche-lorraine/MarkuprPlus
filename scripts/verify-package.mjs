@@ -65,7 +65,7 @@ function canonicalDistributablePatterns(version) {
     new RegExp(`^qa-assistant-${escapedVersion}-(?:x64|arm64|universal)\\.dmg${suffix}$`),
     new RegExp(`^QA Assistant-${escapedVersion}(?:-(?:x64|arm64|universal))?-mac\\.zip${suffix}$`),
     new RegExp(`^qa-assistant-Setup-${escapedVersion}\\.exe${suffix}$`),
-    new RegExp(`^QA Assistant ${escapedVersion}\\.(?:exe|msi)${suffix}$`),
+    new RegExp(`^qa-assistant-${escapedVersion}-portable\\.exe${suffix}$`),
     new RegExp(`^qa-assistant-${escapedVersion}-(?:x86_64|arm64)\\.AppImage${suffix}$`),
     new RegExp(`^qa-assistant-${escapedVersion}-(?:amd64|arm64)\\.deb${suffix}$`),
   ];
