@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* **history:** compact session history list ([#29](https://github.com/quiche-lorraine/qa-assistant/issues/29)) ([f5ba8bf](https://github.com/quiche-lorraine/qa-assistant/commit/f5ba8bfb2973fa646379edd22fb4de974e4cc570))
+* **popover:** shrink the small window to a compact bar ([#26](https://github.com/quiche-lorraine/qa-assistant/issues/26)) ([ee0b363](https://github.com/quiche-lorraine/qa-assistant/commit/ee0b363a449af3851d782f3838d056de26064c47))
+* **settings:** compact settings page with section menu ([#30](https://github.com/quiche-lorraine/qa-assistant/issues/30)) ([edd82dc](https://github.com/quiche-lorraine/qa-assistant/commit/edd82dc818c750166da7b536741b7d2b28f0b9b1))
+* **workspace:** cleaner workspace with icons and one-page settings ([#28](https://github.com/quiche-lorraine/qa-assistant/issues/28)) ([6272ed4](https://github.com/quiche-lorraine/qa-assistant/commit/6272ed47ca04ddcda282677ac712d55d0b6c5651))
+* **workspace:** drop the back arrow from workspace views ([#31](https://github.com/quiche-lorraine/qa-assistant/issues/31)) ([4d96d19](https://github.com/quiche-lorraine/qa-assistant/commit/4d96d19f742d81866191f3933033c2fa8a1a85d5))
+
 ## [0.2.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
