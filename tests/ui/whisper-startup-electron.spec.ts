@@ -30,7 +30,7 @@ test('shows background model progress and download failures in Settings', async 
     await page.getByRole('navigation', { name: 'Workspace' })
       .getByRole('button', { name: 'Settings', exact: true })
       .click();
-    await page.locator('#markuprx-settings-tab-advanced').click();
+    await page.locator('#markuprx-settings-advanced').scrollIntoViewIfNeeded();
     const vocabularyHints = page.getByRole('textbox', { name: 'Whisper vocabulary hints', exact: true });
     await vocabularyHints.fill('card, potion, HUD');
     await vocabularyHints.blur();
@@ -89,7 +89,7 @@ test('lists, deletes and chooses the default local Whisper model in Settings', a
     await page.getByRole('navigation', { name: 'Workspace' })
       .getByRole('button', { name: 'Settings', exact: true })
       .click();
-    await page.locator('#markuprx-settings-tab-advanced').click();
+    await page.locator('#markuprx-settings-advanced').scrollIntoViewIfNeeded();
 
     const list = page.getByRole('list', { name: 'Whisper models' });
     const row = (model: string) => list.locator(`li[data-model="${model}"]`);

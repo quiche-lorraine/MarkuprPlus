@@ -24,42 +24,41 @@ export const styles: Record<string, ExtendedCSSProperties> = {
     whiteSpace: 'nowrap',
   },
 
-  sectionRail: {
+  // One group per former tab, stacked on one page.
+  group: {
     display: 'flex',
-    gap: 6,
-    padding: '8px 12px',
-    overflowX: 'auto',
-    overflowY: 'hidden',
-    scrollbarWidth: 'none',
-  },
-
-  railTab: {
-    display: 'inline-flex',
-    flex: '0 0 calc((100% - 12px) / 3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
+    flexDirection: 'column',
+    gap: 20,
     minWidth: 0,
-    minHeight: 36,
-    padding: '7px 10px',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'transparent',
-    borderRadius: 9,
-    background: 'transparent',
-    color: 'var(--text-tertiary)',
-    whiteSpace: 'nowrap',
+    scrollMarginTop: 12,
   },
 
-  railTabActive: {
-    borderColor: 'var(--accent-muted)',
+  groupTitle: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    margin: 0,
+    paddingBottom: 10,
+    borderBottom: '1px solid var(--border-subtle)',
+    fontSize: 18,
+    fontWeight: 650,
+    color: 'var(--text-primary)',
+  },
+
+  groupIcon: {
+    display: 'inline-grid',
+    placeItems: 'center',
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     background: 'var(--accent-subtle)',
     color: 'var(--text-link)',
+    flex: 'none',
   },
 
   portraitPanel: {
     display: 'grid',
-    gap: 24,
+    gap: 40,
     minWidth: 0,
     padding: 'var(--ff-portrait-inline-inset)',
   },

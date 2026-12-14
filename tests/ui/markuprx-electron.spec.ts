@@ -642,56 +642,37 @@ async function expectActionsWithinPortrait(actions: Locator[]): Promise<void> {
   }
 }
 
-async function expectSettingsTabUnobscured(
-  settings: Locator,
-  tabName: string,
-  direction: 'forward' | 'backward',
-): Promise<void> {
-  const rail = settings.getByRole('tablist', { name: 'Settings sections' });
-  const tab = rail.getByRole('tab', { name: tabName, exact: true });
-  const affordance = settings.getByRole('button', {
-    name: direction === 'forward'
-      ? 'Show more settings sections'
-      : 'Show previous settings sections',
-    exact: true,
-  });
-  await expect(tab).toHaveAttribute('aria-selected', 'true');
-  await expect(affordance).toHaveAttribute('data-direction', direction);
-  const readLayout = () => tab.evaluate((element) => {
-    const railElement = element.closest<HTMLElement>('[role="tablist"]')!;
-    const control = railElement.parentElement!
-      .querySelector<HTMLElement>('.ff-settings-section-rail__more')!;
-    const tabBox = element.getBoundingClientRect();
-    const railBox = railElement.getBoundingClientRect();
-    const controlBox = control.getBoundingClientRect();
-    return {
-      leftVisible: tabBox.left >= railBox.left - 0.5,
-      rightVisible: tabBox.right <= controlBox.left + 0.5,
-      widthPositive: tabBox.width > 0,
-      heightPositive: tabBox.height > 0,
-      tabLeft: tabBox.left,
-      tabRight: tabBox.right,
-      railLeft: railBox.left,
-      controlLeft: controlBox.left,
-      scrollLeft: railElement.scrollLeft,
-      maximumScroll: railElement.scrollWidth - railElement.clientWidth,
-    };
-  });
-  if (process.env.PORTRAIT_VISUAL_DIAGNOSTICS === '1') {
-    console.log(`[settings-rail] ${tabName}: ${JSON.stringify(await readLayout())}`);
-  }
-  await expect.poll(readLayout).toEqual({
-    leftVisible: true,
-    rightVisible: true,
-    widthPositive: true,
-    heightPositive: true,
-    tabLeft: expect.any(Number),
-    tabRight: expect.any(Number),
-    railLeft: expect.any(Number),
-    controlLeft: expect.any(Number),
-    scrollLeft: expect.any(Number),
-    maximumScroll: expect.any(Number),
-  });
+const SETTINGS_SECTION_IDS: Record<string, string> = {
+  General: 'general',
+  Recording: 'recording',
+  Appearance: 'appearance',
+  Hotkeys: 'hotkeys',
+  Providers: 'providers',
+  Advanced: 'advanced',
+};
+
+function settingsSection(scope: Page | Locator, name: string): Locator {
+  return scope.locator(`#markuprx-settings-${SETTINGS_SECTION_IDS[name]}`);
+}
+
+async function revealSettingsSection(scope: Page | Locator, name: string): Promise<Locator> {
+  const section = settingsSection(scope, name);
+  await section.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  return section;
+}
+
+async function expectSettingsSectionAtTop(settings: Locator, name: string): Promise<void> {
+  const heading = settingsSection(settings, name).getByRole('heading', { level: 2 });
+  await expect(heading).toHaveText(name);
+  await expect.poll(() => heading.evaluate((element) => {
+    const scroller = document.getElementById('markuprx-settings-panel')!;
+    const headingBox = element.getBoundingClientRect();
+    const scrollerBox = scroller.getBoundingClientRect();
+    const atEnd = scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1;
+    return headingBox.top >= scrollerBox.top - 1
+      && headingBox.bottom <= scrollerBox.bottom + 1
+      && (atEnd || headingBox.top - scrollerBox.top < 40);
+  })).toBe(true);
 }
 
 async function setRendererTheme(
@@ -1623,7 +1604,7 @@ test.describe('QA Assistant desktop application', () => {
     application = launched.application;
     const window = launched.mainWindow;
     const workspace = await openWorkspaceView(application, window, 'Settings');
-    await workspace.getByRole('tab', { name: 'Recording', exact: true }).click();
+    await revealSettingsSection(workspace, 'Recording');
     const countdownSetting = workspace.getByRole('combobox', {
       name: 'Countdown Before Recording',
     });
@@ -1706,7 +1687,7 @@ test.describe('QA Assistant desktop application', () => {
     expect(helpMenuLabels).not.toContain('Feature Request...');
 
     const workspace = await openWorkspaceView(application, window, 'Settings');
-    await workspace.getByRole('tab', { name: 'General', exact: true }).click();
+    await revealSettingsSection(workspace, 'General');
     await expect(workspace.getByText('Software Update', { exact: true })).toHaveCount(0);
     await expect(workspace.getByRole('button', { name: 'Check for Updates' })).toHaveCount(0);
   });
@@ -2741,21 +2722,19 @@ test.describe('QA Assistant desktop application', () => {
     expect(await seriousAccessibilityViolations(popover)).toEqual([]);
 
     const window = await openWorkspaceView(application, popover, 'Settings');
-    await expect(window.getByRole('heading', { name: 'Settings' })).toBeVisible();
+    await expect(window.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
     await expect(window.getByRole('region', { name: 'Settings', exact: true })).toBeVisible();
     await window.waitForTimeout(500);
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
 
     for (const theme of ['light', 'dark'] as const) {
-      const appearance = window.getByRole('tab', { name: 'Appearance', exact: true });
-      await appearance.click();
+      await revealSettingsSection(window, 'Appearance');
       await window.getByLabel('Theme Mode').selectOption(theme);
       await expect(window.locator('html')).toHaveAttribute('data-theme', theme);
 
-      for (const tabName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced']) {
-        const tab = window.getByRole('tab', { name: tabName, exact: true });
-        await tab.click();
-        await expect(tab).toHaveAttribute('aria-selected', 'true');
+      for (const sectionName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced']) {
+        const section = await revealSettingsSection(window, sectionName);
+        await expect(section.getByRole('heading', { level: 2 })).toBeInViewport();
         await expectSinglePortraitScroller(window, 'Settings');
         await expectStablePortraitSurface(window, 'Settings', theme);
       }
@@ -2765,12 +2744,6 @@ test.describe('QA Assistant desktop application', () => {
     try {
       await expectNoHorizontalDocumentOverflow(window);
       await expectSinglePortraitScroller(window, 'Settings');
-      const advancedAtZoom = window.getByRole('tab', { name: 'Advanced', exact: true });
-      await advancedAtZoom.focus();
-      await window.keyboard.press('Home');
-      const generalAtZoom = window.getByRole('tab', { name: 'General', exact: true });
-      await expect(generalAtZoom).toBeFocused();
-      await expect(generalAtZoom).toHaveAttribute('aria-selected', 'true');
       expect(await seriousAccessibilityViolations(window)).toEqual([]);
     } finally {
       await setActiveWindowZoom(application, window, 1);
@@ -2782,19 +2755,13 @@ test.describe('QA Assistant desktop application', () => {
       forcedColors: matchMedia('(forced-colors: active)').matches,
       reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     }))).toEqual({ forcedColors: true, reducedMotion: true });
-    const general = window.getByRole('tab', { name: 'General', exact: true });
-    await general.click();
-    await general.focus();
-    await window.keyboard.press('ArrowRight');
-    const recording = window.getByRole('tab', { name: 'Recording', exact: true });
-    await expect(recording).toBeFocused();
-    await expect(recording).toHaveAttribute('aria-selected', 'true');
+    await revealSettingsSection(window, 'Recording');
     await expectNoHorizontalDocumentOverflow(window);
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
     await window.emulateMedia({ reducedMotion: 'no-preference', forcedColors: 'none' });
   });
 
-  test('reveals an automatically selected Advanced tab without stealing heading focus', async () => {
+  test('shows every settings section on one page, in order, with focus on the heading', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const popover = launched.mainWindow;
@@ -2806,9 +2773,12 @@ test.describe('QA Assistant desktop application', () => {
     const window = await openWorkspaceView(application, popover, 'Settings');
     const settings = window.getByRole('region', { name: 'Settings', exact: true });
     const heading = settings.getByRole('heading', { name: 'Settings', exact: true });
-    await expect(settings.getByRole('tab', { name: 'Advanced', exact: true }))
-      .toHaveAttribute('aria-selected', 'true');
-    await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
+    await expect(settings.getByRole('tablist')).toHaveCount(0);
+    await expect(settings.getByRole('tab')).toHaveCount(0);
+    expect(await settings.getByRole('heading', { level: 2 }).allTextContents()).toEqual([
+      'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced',
+    ]);
+    await expectSettingsSectionAtTop(settings, 'General');
     await expect(heading).toBeFocused();
   });
 
@@ -2818,7 +2788,7 @@ test.describe('QA Assistant desktop application', () => {
     const popover = launched.mainWindow;
 
     const window = await openWorkspaceView(application, popover, 'Settings');
-    await window.getByRole('tab', { name: 'Advanced', exact: true }).click();
+    await revealSettingsSection(window, 'Advanced');
     const refresh = window.getByRole('button', { name: 'Refresh providers' });
     const checkingStatuses = window.getByText('Checking availability…', { exact: true });
 
@@ -2829,7 +2799,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(checkingStatuses).toHaveCount(0, { timeout: 10_000 });
   });
 
-  test('reveals AI Setup selection while leaving focus on its initiating control', async () => {
+  test('scrolls to the Advanced section from AI Setup while leaving focus on it', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const popover = launched.mainWindow;
@@ -2840,16 +2810,12 @@ test.describe('QA Assistant desktop application', () => {
 
     const window = await openWorkspaceView(application, popover, 'Settings');
     const settings = window.getByRole('region', { name: 'Settings', exact: true });
-    await expect(settings.getByRole('tab', { name: 'Advanced', exact: true }))
-      .toHaveAttribute('aria-selected', 'true');
-    const general = settings.getByRole('tab', { name: 'General', exact: true });
-    await general.click();
-    await expectSettingsTabUnobscured(settings, 'General', 'forward');
+    await expectSettingsSectionAtTop(settings, 'General');
 
     const aiSetup = settings.getByRole('button', { name: 'AI Setup', exact: true });
     await aiSetup.focus();
     await aiSetup.press('Enter');
-    await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
+    await expectSettingsSectionAtTop(settings, 'Advanced');
     await expect(aiSetup).toBeFocused();
   });
 
@@ -2858,6 +2824,12 @@ test.describe('QA Assistant desktop application', () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const popover = launched.mainWindow;
+    // Every section is on one page, so the output folder is always on screen:
+    // show a neutral path instead of the harness's temporary folder.
+    await popover.evaluate(() => window.markuprx.settings.set(
+      'outputDirectory',
+      '/home/tester/Documents/QA Assistant',
+    ));
     const window = await openWorkspaceView(application, popover, 'Settings');
     await setRendererTheme(window, 'light');
     await expectPortraitWindow(application, window);
@@ -2872,96 +2844,22 @@ test.describe('QA Assistant desktop application', () => {
       'Settings',
       settings.getByRole('button', { name: 'Browse...' }),
     );
-    const rail = settings.getByRole('tablist', { name: 'Settings sections' });
-    await expect(rail).toBeVisible();
-    expect(await rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-    const railAffordance = settings.getByRole('button', {
-      name: 'Show more settings sections',
-      exact: true,
-    });
-    await expect(railAffordance).toBeVisible();
-    await expect(railAffordance).toHaveAttribute('data-direction', 'forward');
-    const railLayout = await rail.evaluate((element) => {
-      const tabs = Array.from(element.querySelectorAll<HTMLElement>('[role="tab"]'));
-      const affordance = element.parentElement!
-        .querySelector<HTMLElement>('.ff-settings-section-rail__more')!;
-      const railBox = element.getBoundingClientRect();
-      const affordanceBox = affordance.getBoundingClientRect();
-      return {
-        scrollbarDisplay: getComputedStyle(element, '::-webkit-scrollbar').display,
-        affordanceLeft: affordanceBox.left,
-        firstThree: tabs.slice(0, 3).map((tab) => {
-          const box = tab.getBoundingClientRect();
-          return { left: box.left, right: box.right };
-        }),
-        fourthLeft: tabs[3].getBoundingClientRect().left,
-        railLeft: railBox.left,
-        railRight: railBox.right,
-      };
-    });
-    expect(railLayout.scrollbarDisplay).toBe('none');
-    for (const tab of railLayout.firstThree) {
-      expect(tab.left).toBeGreaterThanOrEqual(railLayout.railLeft);
-      expect(tab.right).toBeLessThanOrEqual(railLayout.affordanceLeft);
-    }
-    expect(railLayout.fourthLeft).toBeGreaterThanOrEqual(railLayout.railRight);
-
-    await railAffordance.click();
-    const hotkeys = rail.getByRole('tab', { name: 'Hotkeys', exact: true });
-    await expect(hotkeys).toBeFocused();
-    await expect(hotkeys).toHaveAttribute('aria-selected', 'true');
-    await expectSettingsTabUnobscured(settings, 'Hotkeys', 'forward');
-    const moreSections = settings.getByRole('button', {
-      name: 'Show more settings sections',
-      exact: true,
-    });
-    await moreSections.press('Enter');
-    const providersFromAffordance = rail.getByRole('tab', { name: 'Providers', exact: true });
-    await expect(providersFromAffordance).toBeFocused();
-    await expectSettingsTabUnobscured(settings, 'Providers', 'forward');
-    await moreSections.press('Enter');
-    const advancedFromAffordance = rail.getByRole('tab', {
-      name: 'Advanced',
-      exact: true,
-    });
-    await expect(advancedFromAffordance).toBeFocused();
-    await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
+    await expect(settings.getByRole('tablist')).toHaveCount(0);
 
     await settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }).click();
     await expect(settings).toBeHidden();
     await showWorkspaceView(window, 'Settings');
     await expect(settings).toBeVisible();
-    const generalBeforeScreenshot = rail.getByRole('tab', { name: 'General', exact: true });
-    await expect(settings.getByRole('button', {
-      name: 'Show more settings sections',
-      exact: true,
-    })).toHaveAttribute('data-direction', 'forward');
-    await expect(generalBeforeScreenshot).toHaveAttribute('aria-selected', 'true');
+    await expectSettingsSectionAtTop(settings, 'General');
     await expectStablePortraitSurface(window, 'Settings', 'light');
 
     await expectActionsWithinPortrait([
       settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
-      settings.getByRole('button', { name: 'Reset All to Defaults', exact: true }),
     ]);
+    const resetAll = settings.getByRole('button', { name: 'Reset All to Defaults', exact: true });
+    await resetAll.scrollIntoViewIfNeeded();
+    await expectActionsWithinPortrait([resetAll]);
 
-    const appearanceForScreenshot = rail.getByRole('tab', {
-      name: 'Appearance',
-      exact: true,
-    });
-    await appearanceForScreenshot.click();
-    await expect(appearanceForScreenshot).toHaveAttribute('aria-selected', 'true');
-    expect(await rail.locator('[role="tab"][aria-selected="false"]').evaluateAll((tabs) =>
-      tabs.map((tab) => ({
-        borderColor: getComputedStyle(tab).borderColor,
-        inlineBorderColor: (tab as HTMLElement).style.borderColor,
-        label: tab.textContent?.trim(),
-      })))).toEqual([
-      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'General' },
-      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Recording' },
-      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Hotkeys' },
-      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Providers' },
-      { borderColor: 'rgba(0, 0, 0, 0)', inlineBorderColor: 'transparent', label: 'Advanced' },
-    ]);
     await expect(window.getByLabel('Theme Mode')).toHaveValue('light');
     await expect(window.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(settings.getByText(/QA Assistant v\d+\.\d+\.\d+/)).toBeVisible();
@@ -2969,17 +2867,14 @@ test.describe('QA Assistant desktop application', () => {
     await expect.poll(() => settingsScroller.evaluate((element) => element.scrollTop)).toBe(0);
     await expectActionsWithinPortrait([
       settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }),
-      window.getByLabel('Theme Mode'),
     ]);
+    // The Providers section, further down the same page, names the harness's
+    // temporary providers.json: show the usual location instead.
+    await settings.getByText('/user-data/providers.json').evaluate((element) => {
+      element.textContent = '~/.config/…/providers.json';
+    });
     await expectPublicPortraitScreenshot(window, 'settings.png', 'settings-workspace.png');
 
-    const general = rail.getByRole('tab', { name: 'General', exact: true });
-    await general.focus();
-    await window.keyboard.press('End');
-    const advanced = rail.getByRole('tab', { name: 'Advanced', exact: true });
-    await expect(advanced).toBeFocused();
-    await expect(advanced).toHaveAttribute('aria-selected', 'true');
-    await expectSettingsTabUnobscured(settings, 'Advanced', 'backward');
     expect(await seriousAccessibilityViolations(window)).toEqual([]);
   });
 
@@ -3457,7 +3352,7 @@ test.describe('QA Assistant desktop application', () => {
     let popover = launched.mainWindow;
 
     let window = await openWorkspaceView(application, popover, 'Settings');
-    await window.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await revealSettingsSection(window, 'Appearance');
     await window.getByLabel('Theme Mode').selectOption('dark');
     await expect.poll(() => window.evaluate(() =>
       document.documentElement.getAttribute('data-theme'))).toBe('dark');
@@ -3499,8 +3394,8 @@ test.describe('QA Assistant desktop application', () => {
     }))).toEqual({ theme: 'dark', accent: customAccent });
 
     window = await openWorkspaceView(application, popover, 'Settings');
-    await window.getByRole('tab', { name: 'Appearance', exact: true }).click();
-    await window.getByTitle('Reset section to defaults').click();
+    const appearanceSection = await revealSettingsSection(window, 'Appearance');
+    await appearanceSection.getByTitle('Reset section to defaults').click();
     await expect.poll(() => window.evaluate(async () => ({
       theme: await window.markuprx.settings.get('theme'),
       accentColor: await window.markuprx.settings.get('accentColor'),
@@ -4046,7 +3941,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(mainWindow.getByRole('button', { name: 'Open Review Editor' })).toHaveCount(0);
 
     const settingsWorkspace = await openWorkspaceView(application, mainWindow, 'Settings');
-    await settingsWorkspace.getByRole('tab', { name: 'Appearance', exact: true }).click();
+    await revealSettingsSection(settingsWorkspace, 'Appearance');
     await settingsWorkspace.getByLabel('Theme Mode').selectOption('light');
     await expect.poll(() => settingsWorkspace.evaluate(() =>
       document.documentElement.getAttribute('data-theme'))).toBe('light');

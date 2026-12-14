@@ -17,16 +17,18 @@ import { KeyboardShortcuts } from '../components/KeyboardShortcuts';
 import { Onboarding } from '../components/Onboarding';
 import { SessionHistory } from '../components/SessionHistory';
 import { SettingsPanel } from '../components/SettingsPanel';
+import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import { SETTINGS_UPDATED_EVENT } from '../sync/settingsSync';
+import { Icon, type IconName } from './icons';
 import { SessionsView, type SessionSelectionRequest } from './SessionsView';
 import { rebindShortcut, shortcutBindingsFrom } from './shortcutRebind';
 import './workspace.css';
 
-const NAVIGATION_ITEMS: ReadonlyArray<{ view: WorkspaceView; label: string }> = [
-  { view: 'sessions', label: 'Sessions' },
-  { view: 'history', label: 'History' },
-  { view: 'settings', label: 'Settings' },
-  { view: 'shortcuts', label: 'Shortcuts' },
+const NAVIGATION_ITEMS: ReadonlyArray<{ view: WorkspaceView; label: string; icon: IconName }> = [
+  { view: 'sessions', label: 'Sessions', icon: 'sessions' },
+  { view: 'history', label: 'History', icon: 'history' },
+  { view: 'settings', label: 'Settings', icon: 'settings' },
+  { view: 'shortcuts', label: 'Shortcuts', icon: 'shortcuts' },
 ];
 
 function announceSettingsUpdated(detail: Record<string, string>): void {
@@ -142,6 +144,10 @@ export function WorkspaceApp(): React.ReactElement {
   return (
     <div className="ws-app">
       <nav className="ws-rail" aria-label="Workspace">
+        <p className="ws-rail__brand">
+          <span className="ws-rail__mark" aria-hidden="true">QA</span>
+          <span>{PUBLIC_BRAND_NAME}</span>
+        </p>
         {NAVIGATION_ITEMS.map((item) => (
           <button
             key={item.view}
@@ -153,7 +159,8 @@ export function WorkspaceApp(): React.ReactElement {
               setView(item.view);
             }}
           >
-            {item.label}
+            <Icon name={item.icon} size={18} />
+            <span>{item.label}</span>
           </button>
         ))}
       </nav>
@@ -161,6 +168,7 @@ export function WorkspaceApp(): React.ReactElement {
       <div className="ws-content">
         {transcriptionReady === false && view !== 'settings' && (
           <aside className="ws-notice" aria-label="Transcription setup">
+            <span className="ws-notice__icon"><Icon name="warning" size={18} /></span>
             <p className="ws-notice__text">
               Narration will not be transcribed: no Whisper model is ready and no transcription
               provider is set up. Recording still works.
@@ -188,7 +196,7 @@ export function WorkspaceApp(): React.ReactElement {
               key={settingsKey}
               isOpen
               onClose={backToSessions}
-              initialTab={settingsTab}
+              initialSection={settingsTab}
             />
           </div>
         )}

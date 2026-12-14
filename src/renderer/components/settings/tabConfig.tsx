@@ -1,13 +1,14 @@
 import React from 'react';
 
-export type SettingsTab = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'providers' | 'advanced';
+/** The sections of the settings page, in the order they are shown. */
+export type SettingsSectionId = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'providers' | 'advanced';
 
-export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
+export const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: React.ReactNode }[] = [
   {
     id: 'general',
     label: 'General',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path
           d="M10 12a2 2 0 100-4 2 2 0 000 4z"
           stroke="currentColor"
@@ -26,7 +27,7 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
     id: 'recording',
     label: 'Recording',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
         <circle cx="10" cy="10" r="3" fill="currentColor" />
       </svg>
@@ -36,7 +37,7 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
     id: 'appearance',
     label: 'Appearance',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path
           d="M3 10a7 7 0 1014 0 7 7 0 00-14 0z"
           stroke="currentColor"
@@ -50,7 +51,7 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
     id: 'hotkeys',
     label: 'Hotkeys',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <rect
           x="2"
           y="5"
@@ -69,7 +70,7 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
     id: 'providers',
     label: 'Providers',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <rect x="3" y="3" width="14" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
         <rect x="3" y="12" width="14" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
         <circle cx="6.5" cy="5.5" r="1" fill="currentColor" />
@@ -81,7 +82,7 @@ export const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] =
     id: 'advanced',
     label: 'Advanced',
     icon: (
-      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path
           d="M4 5h12M4 10h12M4 15h12"
           stroke="currentColor"

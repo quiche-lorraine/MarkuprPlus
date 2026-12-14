@@ -14,6 +14,7 @@ import {
   retranscriptionOptions,
   type RetranscriptionOption,
 } from './retranscription';
+import { Icon } from './icons';
 
 export interface RetranscribeSectionProps {
   sessionId: string;
@@ -98,8 +99,8 @@ export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeS
         : null;
 
   return (
-    <section className="ws-section" aria-label="Transcription">
-      <h3 className="ws-section__title">Transcription</h3>
+    <section className="ws-section ws-card" aria-label="Transcription">
+      <h3 className="ws-section__title"><Icon name="mic" />Transcription</h3>
       {report.retranscription && (
         <p className="ws-muted ws-retranscribe__last">
           Last transcribed again with {report.retranscription.engine} on{' '}
@@ -111,7 +112,7 @@ export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeS
       ) : (
         <div className="ws-retranscribe">
           <select
-            className="ws-btn ws-retranscribe__engine"
+            className="ws-select ws-retranscribe__engine"
             aria-label="Transcription engine"
             value={value}
             disabled={busy || !options}
@@ -128,7 +129,8 @@ export function RetranscribeSection({ sessionId, report, onDone }: RetranscribeS
             onClick={start}
             title="Transcribe the recorded audio again and rebuild the feedback items"
           >
-            {busy ? 'Transcribing…' : 'Transcribe Again'}
+            <Icon name="refresh" />
+            <span>{busy ? 'Transcribing…' : 'Transcribe Again'}</span>
           </button>
         </div>
       )}
