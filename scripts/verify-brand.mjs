@@ -84,7 +84,6 @@ export function findBrandViolations(files, readFile, packageJson) {
   const expectedPackageFields = {
     name: 'markuprplus',
     productName: 'MarkuprPlus',
-    version: '3.2.0',
     homepage: 'https://github.com/quiche-lorraine/MarkuprPlus',
     repository: {
       type: 'git',
@@ -99,6 +98,10 @@ export function findBrandViolations(files, readFile, packageJson) {
     if (JSON.stringify(packageJson[field]) !== JSON.stringify(expected)) {
       violations.push(`package.json: expected ${field}=${JSON.stringify(expected)}`);
     }
+  }
+  // release-please moves the version on: only its shape is checked here.
+  if (typeof packageJson.version !== 'string' || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(packageJson.version)) {
+    violations.push('package.json: version must be a semantic version');
   }
   for (const [name, command] of Object.entries(packageJson.scripts || {})) {
     if (typeof command === 'string' && /electron-builder\b.*--publish\b/.test(command)) {

@@ -1,7 +1,8 @@
 # =============================================================================
 # MarkuprPlus Release Pipeline
 # =============================================================================
-# Triggered on version tags (v*)
+# Called by release-please.yml once release-please has created the release
+# and its v* tag; can also be run by hand on an existing tag to rebuild it.
 # Builds installers for Windows and Linux (MarkuprPlus is not distributed
 # for macOS) and the CLI/MCP companion package.
 # Creates GitHub Release with changelog and assets
@@ -10,9 +11,20 @@
 name: Release
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # release-please creates the tag with the default token, which starts no
+  # `push: tags` workflow: release-please.yml calls this one instead.
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to build, such as v3.3.0
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build again, such as v3.3.0
+        required: true
+        type: string
 
 # Only one release at a time
 concurrency:
@@ -36,11 +48,18 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Extract version from tag
         id: version
         run: |
-          TAG_VERSION=${GITHUB_REF#refs/tags/v}
+          TAG="${{ inputs.tag }}"
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+            echo "Error: $TAG is not a v* version tag"
+            exit 1
+          fi
+          TAG_VERSION=${TAG#v}
           echo "version=$TAG_VERSION" >> $GITHUB_OUTPUT
 
           # Check if this is a prerelease (alpha, beta, rc)
@@ -74,6 +93,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -131,6 +152,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -202,6 +225,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v6
@@ -258,6 +283,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.tag }}
           fetch-depth: 0
 
       - name: Download all artifacts
@@ -268,28 +294,14 @@ jobs:
       - name: Display artifact structure
         run: find artifacts -type f | head -50
 
-      - name: Generate release notes
-        id: changelog
+      - name: Write downloads and checksums
         run: |
-          # Written to its own file so the curated CHANGELOG.md is left intact.
+          # release-please already wrote the changes into the release body;
+          # this adds the downloads and their checksums below them.
           NOTES=RELEASE_NOTES.md
-          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-          CURRENT_TAG=${{ github.ref_name }}
           VERSION=${{ needs.validate-tag.outputs.version }}
 
-          echo "## What's Changed" > $NOTES
-          echo "" >> $NOTES
-
-          if [ -n "$PREVIOUS_TAG" ]; then
-            echo "Changes since $PREVIOUS_TAG:" >> $NOTES
-            echo "" >> $NOTES
-            git log $PREVIOUS_TAG..$CURRENT_TAG --pretty=format:"- %s (%h)" --no-merges >> $NOTES
-          else
-            echo "Initial release" >> $NOTES
-          fi
-
-          echo "" >> $NOTES
-          echo "" >> $NOTES
+          echo "" > $NOTES
           echo "## Downloads" >> $NOTES
           echo "" >> $NOTES
           echo "| Platform | Download |" >> $NOTES
@@ -310,9 +322,10 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: ${{ inputs.tag }}
           name: MarkuprPlus v${{ needs.validate-tag.outputs.version }}
           body_path: RELEASE_NOTES.md
+          append_body: true
           draft: false
           prerelease: ${{ needs.validate-tag.outputs.is-prerelease == 'true' }}
           files: |
@@ -332,7 +345,7 @@ jobs:
       - name: Verify companion release asset
         run: |
           VERSION=${{ needs.validate-tag.outputs.version }}
-          gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets[].name' \
+          gh release view "${{ inputs.tag }}" --json assets --jq '.assets[].name' \
             | grep -Fx "markuprplus-${VERSION}.tgz"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
