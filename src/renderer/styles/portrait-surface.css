@@ -731,3 +731,74 @@
     justify-self: start;
   }
 }
+
+/* Settings: section menu on the left, compact cards on the right. */
+.ff-settings-card {
+  min-width: 0;
+}
+
+#markuprx-settings-panel {
+  container-type: inline-size;
+}
+
+.ff-settings-layout {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.ff-settings-nav {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+.ff-settings-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ff-settings-nav__item:hover {
+  background: var(--surface-inset);
+  color: var(--text-primary);
+}
+
+.ff-settings-nav__item[aria-current="true"] {
+  background: var(--accent-subtle);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.ff-settings-nav__icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-link);
+}
+
+.ff-settings-nav__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+@container (max-width: 680px) {
+  .ff-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ff-settings-nav {
+    display: none;
+  }
+}

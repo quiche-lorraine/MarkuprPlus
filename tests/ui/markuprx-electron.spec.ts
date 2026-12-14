@@ -932,6 +932,38 @@ async function expectStablePortraitSurface(
   expect(await seriousAccessibilityViolations(page)).toEqual([]);
 }
 
+async function expectCompactSettingsPage(settings: Locator): Promise<void> {
+  // A section menu sits beside compact cards; it lists every section in
+  // order, marks the one on screen and jumps to the one picked.
+  const menu = settings.getByRole('navigation', { name: 'Settings sections' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('button')).toHaveText([
+    'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced',
+  ]);
+  await expect(menu.getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'true');
+  const cards = await settings.locator('.ff-settings-card').evaluateAll((elements) => (
+    elements.slice(0, 4).map((element) => {
+      const style = getComputedStyle(element);
+      return { paddingTop: style.paddingTop, paddingLeft: style.paddingLeft };
+    })
+  ));
+  expect(cards.length).toBeGreaterThan(0);
+  for (const card of cards) {
+    expect(card).toEqual({ paddingTop: '10px', paddingLeft: '14px' });
+  }
+  const menuBox = await menu.boundingBox();
+  const generalBox = await settings.locator('#markuprx-settings-general').boundingBox();
+  expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(generalBox!.x);
+
+  await menu.getByRole('button', { name: 'Advanced' }).click();
+  await expect(menu.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-current', 'true');
+  await expect(settings.getByRole('heading', { name: 'Advanced', exact: true })).toBeInViewport();
+  // The menu stays on screen while the page scrolls.
+  await expect(menu).toBeInViewport();
+  await menu.getByRole('button', { name: 'General' }).click();
+  await expect(menu.getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'true');
+}
+
 async function expectCompactHistoryRows(page: Page, history: Locator): Promise<void> {
   // History lists one session per dense line across the whole panel: title,
   // counts, date and actions side by side, no tall cards.
@@ -2875,11 +2907,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(settings).toBeVisible();
     const settingsScroller = await expectSinglePortraitScroller(window, 'Settings');
     await expectStablePortraitSurface(window, 'Settings', 'light');
-    await expectNormalizedPortraitMetrics(
-      window,
-      'Settings',
-      settings.getByRole('button', { name: 'Browse...' }),
-    );
+    await expectCompactSettingsPage(settings);
     await expect(settings.getByRole('tablist')).toHaveCount(0);
 
     await settings.getByRole('button', { name: 'Back to QA Assistant', exact: true }).click();
