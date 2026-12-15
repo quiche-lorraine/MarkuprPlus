@@ -322,18 +322,18 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
         {checkedIds.size > 0 && (
           <footer className="ws-selection" aria-label="Export selection">
             <span className="ws-selection__count">{checkedIds.size} selected</span>
+            <button type="button" className="ws-btn ws-btn--quiet ws-selection__clear" onClick={() => setCheckedIds(new Set())}>
+              <Icon name="close" />
+              <span>Clear</span>
+            </button>
             <button
               type="button"
-              className="ws-btn ws-btn--primary"
+              className="ws-btn ws-btn--primary ws-selection__export"
               disabled={exporting}
               onClick={() => { void exportForAgent([...checkedIds]); }}
             >
               <Icon name="agent" />
               <span>Export for Agent</span>
-            </button>
-            <button type="button" className="ws-btn ws-btn--quiet" onClick={() => setCheckedIds(new Set())}>
-              <Icon name="close" />
-              <span>Clear</span>
             </button>
           </footer>
         )}
