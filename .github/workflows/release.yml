@@ -34,6 +34,9 @@ concurrency:
 env:
   NODE_VERSION: '22'
 
+permissions:
+  contents: read
+
 jobs:
   # ===========================================================================
   # Validate Release Tag
