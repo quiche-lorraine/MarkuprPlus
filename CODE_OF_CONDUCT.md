@@ -4,6 +4,6 @@ This project follows the [Contributor Covenant v2.1](https://www.contributor-cov
 
 ## Enforcement
 
-Report violations to: **conduct@markuprx.app**
+Report violations privately to the maintainers through the [Quiche Lorraine Games GitHub organization](https://github.com/quiche-lorraine), or through a private vulnerability report on the repository if the matter is sensitive.
 
 All reports will be reviewed and investigated promptly.

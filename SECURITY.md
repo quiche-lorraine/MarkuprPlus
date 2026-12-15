@@ -1,17 +1,21 @@
 # Security Policy
 
+QA Assistant is a fork of [MarkuprPlus](https://github.com/hashfunction/MarkuprPlus). Report vulnerabilities in the original project to its maintainers; this policy covers QA Assistant.
+
 ## Supported Versions
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 2.x     | Yes                |
-| < 2.0   | No                 |
+Only the latest QA Assistant release receives security fixes.
+
+| Version         | Supported |
+| --------------- | --------- |
+| Latest release  | Yes       |
+| Older releases  | No        |
 
 ## Reporting a Vulnerability
 
 **Do not open a public issue for security vulnerabilities.**
 
-Please email security concerns directly to **eddie@efsanjuan.com** with:
+Report it privately through GitHub: open the [Security tab](https://github.com/quiche-lorraine/qa-assistant/security) of the repository and choose **Report a vulnerability**. Include:
 
 - A description of the vulnerability
 - Steps to reproduce or a proof-of-concept
@@ -20,15 +24,17 @@ Please email security concerns directly to **eddie@efsanjuan.com** with:
 
 ### Response Timeline
 
-- **Acknowledgment:** Within 48 hours of your report.
-- **Fix target:** Within 7 days for confirmed vulnerabilities.
+QA Assistant is maintained by a small studio, so these are targets rather than guarantees:
+
+- **Acknowledgment:** Within 7 days of your report.
+- **Fix target:** As soon as possible for confirmed vulnerabilities, depending on severity.
 - **Disclosure:** Coordinated with the reporter once a fix is released.
 
 ### What Counts as a Security Issue
 
 - Data leaks (session recordings, transcripts, or settings exposed unintentionally)
 - Code injection (XSS, command injection, or unsafe eval paths)
-- Permission escalation (bypassing macOS permission checks)
+- Permission escalation (bypassing screen, microphone or file access checks)
 - Credential exposure (API keys written to logs, unencrypted storage, or clipboard leaks)
 
 ### Credit

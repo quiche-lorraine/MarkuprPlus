@@ -24,6 +24,9 @@ on:
 env:
   NODE_VERSION: '22'
 
+permissions:
+  contents: read
+
 jobs:
   # ===========================================================================
   # Check for Changes

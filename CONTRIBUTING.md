@@ -43,7 +43,8 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 1. **Open an authorized source checkout**:
    ```bash
-   cd markuprx
+   git clone https://github.com/quiche-lorraine/qa-assistant.git
+   cd qa-assistant
    ```
 
 2. **Install dependencies**:

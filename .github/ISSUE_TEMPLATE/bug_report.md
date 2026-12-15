@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug to help us improve markuprx
+about: Report a bug to help us improve QA Assistant
 title: '[Bug] '
 labels: bug
 assignees: ''
@@ -30,9 +30,9 @@ If applicable, add screenshots to help explain the problem.
 
 ## Environment
 
-- **OS**: [e.g., macOS 14.0, Windows 11]
-- **markuprx Version**: [from Settings footer, e.g., 2.2.0]
-- **Installation Method**: [e.g., DMG, installer, AppImage]
+- **OS**: [e.g., Windows 11, Ubuntu 24.04 (X11 or Wayland)]
+- **QA Assistant Version**: [from Settings footer, e.g., 0.5.1]
+- **Installation Method**: [e.g., Windows installer, portable exe, AppImage, .deb]
 
 ## Logs
 
@@ -52,5 +52,5 @@ Add any other context about the problem here.
 ## Checklist
 
 - [ ] I have searched existing issues to ensure this is not a duplicate
-- [ ] I have tried the latest version of markuprx
+- [ ] I have tried the latest version of QA Assistant
 - [ ] I have included all relevant information above
