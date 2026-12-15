@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/quiche-lorraine/qa-assistant/compare/v0.5.0...v0.5.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **providers:** find Claude Code and other CLIs on Windows ([#37](https://github.com/quiche-lorraine/qa-assistant/issues/37)) ([df6891f](https://github.com/quiche-lorraine/qa-assistant/commit/df6891fbe42e61603b16f62b474c5f39748cbe80))
+
 ## [0.5.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.4.0...v0.5.0) (2026-12-14)
 
 
