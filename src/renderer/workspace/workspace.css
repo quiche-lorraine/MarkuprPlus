@@ -343,6 +343,7 @@ html[data-theme='light'] {
 .ws-list {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   padding: 4px 8px 12px;
   border-top: 1px solid var(--ws-border);
@@ -475,18 +476,32 @@ html[data-theme='light'] {
 /* Export selection */
 .ws-selection {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 10px 12px;
+  gap: 6px 8px;
+  padding: 8px 12px 12px;
   border-top: 1px solid var(--ws-border);
   background: var(--ws-surface);
 }
 
 .ws-selection__count {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
   font-size: 12px;
   font-weight: 600;
   color: var(--ws-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-selection__clear {
+  padding-inline: 6px;
+}
+
+.ws-selection__export {
+  flex: 1 0 100%;
+  justify-content: center;
 }
 
 /* -------------------------------------------------- Selected session */
