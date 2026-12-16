@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/quiche-lorraine/qa-assistant/compare/v0.6.0...v0.6.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **session:** stop losing recordings and running Whisper twice ([#46](https://github.com/quiche-lorraine/qa-assistant/issues/46)) ([e24e267](https://github.com/quiche-lorraine/qa-assistant/commit/e24e267209ae68a5e4b12b1b4b3374aba52e1b46))
+
 ## [0.6.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.5.1...v0.6.0) (2026-12-16)
 
 
