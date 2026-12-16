@@ -6,7 +6,7 @@
 
 QA Assistant is a macOS/Windows menu bar app and CLI/MCP tool that intelligently captures developer feedback. It records your screen and voice simultaneously, then uses an intelligent post-processing pipeline to correlate transcript timestamps with the screen recording -- extracting the right frames at the right moments and stitching everything into a structured, AI-ready Markdown document. The output is purpose-built for AI coding agents: every screenshot placed exactly where it belongs, every issue clearly documented.
 
-This repository is the Quiche Lorraine Games internal fork of `hashfunction/MarkuprPlus`, targeting Windows and Linux. It is not published to npm (`"private": true`). Product framing, milestones and tasks live in Ariane (product QA Assistant).
+This repository is the Quiche Lorraine Games internal fork of `hashfunction/MarkuprPlus`, targeting Windows and Linux. It is not published to npm (`"private": true`).
 
 QA Assistant also ships as:
 - **CLI tool** (`qa-assistant analyze ./recording.mov`, after `npm run build:cli && npm link`) -- headless video analysis pipeline
