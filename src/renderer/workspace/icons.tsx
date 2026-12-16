@@ -27,7 +27,10 @@ export type IconName =
   | 'mic'
   | 'report'
   | 'warning'
-  | 'empty';
+  | 'empty'
+  | 'upload'
+  | 'sync'
+  | 'link';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   sessions: (
@@ -130,6 +133,24 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M12 4 21 19.5H3L12 4Z" />
       <path d="M12 10v4M12 17v.5" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 .5 8.97" />
+      <path d="M12 20v-8M8.75 15 12 11.75 15.25 15" />
+    </>
+  ),
+  sync: (
+    <>
+      <path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 .5 8.97" />
+      <path d="M12 11.5v8M8.75 16.25 12 19.5l3.25-3.25" />
+    </>
+  ),
+  link: (
+    <>
+      <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+      <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
     </>
   ),
   empty: (

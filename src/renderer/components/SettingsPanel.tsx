@@ -8,7 +8,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import { PortraitSurface } from './PortraitSurface';
-import { GeneralTab, RecordingTab, AppearanceTab, HotkeysTab, ProvidersTab, AdvancedTab, SETTINGS_SECTIONS } from './settings';
+import { GeneralTab, RecordingTab, AppearanceTab, HotkeysTab, ProvidersTab, FeedbackServiceTab, AdvancedTab, SETTINGS_SECTIONS } from './settings';
 import type { SettingsSectionId } from './settings';
 import { styles } from './settings/settingsStyles';
 import { useSettingsPanel } from './settings/useSettingsPanel';
@@ -107,6 +107,8 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             onRefreshAnalysisProviders={s.refreshAnalysisProviders}
           />
         );
+      case 'feedback-service':
+        return <FeedbackServiceTab settings={s.settings} onSettingChange={s.handleSettingChange} />;
       case 'advanced':
         return (
           <AdvancedTab

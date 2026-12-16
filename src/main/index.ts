@@ -143,6 +143,14 @@ import {
   nearestCaptureContext,
 } from './pipeline/CaptureMomentHints';
 import { protectRendererNavigation } from './security/NavigationGuard';
+import {
+  FEEDBACK_SERVICE_SECRET,
+  getFeedbackSync,
+  initFeedbackSync,
+  startFeedbackSyncTimer,
+  stopFeedbackSyncTimer,
+  syncFeedbackServiceQuietly,
+} from './feedbackService';
 
 // Guard against stdio EIO crashes when the parent terminal/PTY closes.
 type ConsoleMethod = (...args: unknown[]) => void;
@@ -1660,6 +1668,9 @@ async function stopSession(): Promise<{
     // Notify renderer only after final post-processing/trace bookkeeping is finished.
     safeSendToRenderer(IPC_CHANNELS.SESSION_COMPLETE, serializeSession(session));
     workspaceWindow?.send(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, { sessionId: session.id });
+    if (settingsManager?.get('feedbackServiceAutoUpload')) {
+      void autoUploadSession(saveResult.sessionDir);
+    }
     safeSendToRenderer(IPC_CHANNELS.OUTPUT_READY, {
       markdown: markdownForPayload,
       sessionId: session.id,
@@ -1752,6 +1763,41 @@ function cancelSession(): { success: boolean } {
   }
 
   return { success: true };
+}
+
+// =============================================================================
+// Feedback service (qa-assistant-web)
+// =============================================================================
+
+function setupFeedbackService(syncInBackground: boolean): void {
+  initFeedbackSync({
+    getServiceUrl: () => settingsManager?.get('feedbackServiceUrl') ?? '',
+    getToken: async () => (await settingsManager?.getApiKey(FEEDBACK_SERVICE_SECRET)) ?? null,
+    getLastSync: () => settingsManager?.get('feedbackServiceLastSync') ?? '',
+    setLastSync: (value) => {
+      settingsManager?.set('feedbackServiceLastSync', value);
+    },
+    listSessions: () => fileManager.listSessions(),
+    appVersion: app.getVersion(),
+    onSessionsChanged: () => {
+      workspaceWindow?.send(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, {});
+    },
+  });
+  if (syncInBackground) {
+    startFeedbackSyncTimer();
+    void syncFeedbackServiceQuietly();
+  }
+}
+
+async function autoUploadSession(sessionDir: string): Promise<void> {
+  const sync = getFeedbackSync();
+  if (!sync || !(await sync.isConfigured().catch(() => false))) {
+    return;
+  }
+  const result = await sync.uploadSession(sessionDir);
+  if (!result.ok) {
+    console.warn('[Main] Could not send the session to the feedback service:', result.error);
+  }
 }
 
 // =============================================================================
@@ -2162,6 +2208,7 @@ app.whenReady().then(async () => {
   // 10. Setup IPC handlers
   setupIPC();
   setupElectronTestHarnessIPC();
+  setupFeedbackService(!electronTestHarnessAllowed());
 
   if ((!electronTestHarnessAllowed() || process.env.MARKUPRX_E2E_DOWNLOAD_MODELS === '1')
     && process.env.MARKUPRX_PACKAGE_SMOKE !== '1') {
@@ -2256,6 +2303,7 @@ app.on('will-quit', async () => {
   teardownAudioTelemetry = [];
   hotkeyManager.unregisterAll();
   captureOverlayManager.destroy();
+  stopFeedbackSyncTimer();
   workspaceWindow?.destroy();
   popover?.destroy();
   trayManager.destroy();

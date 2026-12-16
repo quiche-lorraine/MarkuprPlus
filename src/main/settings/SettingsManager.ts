@@ -163,6 +163,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   analysisModelsByProvider: {},
   debugMode: false,
   keepAudioBackups: false,
+  feedbackServiceUrl: '',
+  feedbackServiceAutoUpload: false,
+  feedbackServiceLastSync: '',
 
   // Onboarding
   hasCompletedOnboarding: false,
@@ -215,6 +218,9 @@ const SETTINGS_SCHEMA = {
   },
   debugMode: { type: 'boolean' },
   keepAudioBackups: { type: 'boolean' },
+  feedbackServiceUrl: { type: 'string' },
+  feedbackServiceAutoUpload: { type: 'boolean' },
+  feedbackServiceLastSync: { type: 'string' },
   hasCompletedOnboarding: { type: 'boolean' },
   suppressPermissionPrompts: { type: 'boolean' },
 } as const;

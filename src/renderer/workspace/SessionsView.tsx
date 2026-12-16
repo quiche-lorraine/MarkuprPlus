@@ -19,6 +19,7 @@ import { Icon } from './icons';
 import { SessionEditor } from './SessionEditor';
 import { RetranscribeSection } from './RetranscribeSection';
 import { RegenerateReportSection } from './RegenerateReportSection';
+import { FeedbackServiceSection } from './FeedbackServiceSection';
 import {
   countSessionsByStatus,
   filterSessions,
@@ -67,6 +68,22 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [showRawReport, setShowRawReport] = useState(false);
   const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(() => new Set());
   const [exporting, setExporting] = useState(false);
+  const [serviceConfigured, setServiceConfigured] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+
+  // The feedback service actions show only once an address and a token are set.
+  const checkServiceConfigured = useCallback(async () => {
+    try {
+      const [url, hasToken] = await Promise.all([
+        window.markuprx.settings.get('feedbackServiceUrl'),
+        window.markuprx.feedbackService.hasToken(),
+      ]);
+      setServiceConfigured(typeof url === 'string' && url.trim().length > 0 && hasToken);
+    } catch {
+      setServiceConfigured(false);
+    }
+  }, []);
 
   const refreshSessions = useCallback(async () => {
     try {
@@ -81,16 +98,20 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
 
   useEffect(() => {
     void refreshSessions();
+    void checkServiceConfigured();
     const unsubscribe = window.markuprx.workspace.onSessionsChanged(() => {
       void refreshSessions();
     });
-    const onFocus = () => { void refreshSessions(); };
+    const onFocus = () => {
+      void refreshSessions();
+      void checkServiceConfigured();
+    };
     window.addEventListener('focus', onFocus);
     return () => {
       unsubscribe();
       window.removeEventListener('focus', onFocus);
     };
-  }, [refreshSessions]);
+  }, [refreshSessions, checkServiceConfigured]);
 
   const visibleSessions = useMemo(
     () => filterSessions(sessions, query, statusFilter),
@@ -217,6 +238,39 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
     }
   }, [selected, showNotice]);
 
+  const uploadSelected = useCallback(async () => {
+    if (!selected || uploading) return;
+    setUploading(true);
+    try {
+      const result = await window.markuprx.feedbackService.uploadSession(selected.id);
+      if (result.ok) {
+        showNotice('Session sent to the feedback service');
+        void refreshSessions();
+      } else {
+        showNotice(result.error ?? 'Unable to send the session.');
+      }
+    } finally {
+      setUploading(false);
+    }
+  }, [selected, uploading, showNotice, refreshSessions]);
+
+  const syncStatuses = useCallback(async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      const result = await window.markuprx.feedbackService.sync();
+      if (result.ok) {
+        const count = result.updated ?? 0;
+        showNotice(count === 0 ? 'Statuses are up to date' : `${count} session${count === 1 ? '' : 's'} updated from the service`);
+        void refreshSessions();
+      } else {
+        showNotice(result.error ?? 'Unable to sync with the feedback service.');
+      }
+    } finally {
+      setSyncing(false);
+    }
+  }, [syncing, showNotice, refreshSessions]);
+
   const handleSaved = useCallback(() => {
     setReportRevision((revision) => revision + 1);
     void refreshSessions();
@@ -245,6 +299,18 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
           >
             <Icon name="refresh" />
           </button>
+          {serviceConfigured && (
+            <button
+              type="button"
+              className="ws-btn ws-btn--icon ws-btn--quiet"
+              onClick={() => { void syncStatuses(); }}
+              disabled={syncing}
+              aria-label="Sync statuses with the feedback service"
+              title="Sync statuses with the feedback service"
+            >
+              <Icon name="sync" />
+            </button>
+          )}
         </header>
         <label className="ws-field">
           <Icon name="search" />
@@ -314,6 +380,11 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                   <span className="ws-meta" title={countOf(session.screenshotCount, 'screenshot')}>
                     <Icon name="image" size={13} />{countOf(session.screenshotCount, 'screenshot')}
                   </span>
+                  {session.remote && (
+                    <span className="ws-meta ws-meta--sent" title="Sent to the feedback service">
+                      <Icon name="upload" size={13} />Sent
+                    </span>
+                  )}
                 </span>
               </button>
             </div>
@@ -417,6 +488,20 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                   <Icon name="folder" />
                   <span>Open Folder</span>
                 </button>
+                {serviceConfigured && (
+                  <button
+                    type="button"
+                    className="ws-btn"
+                    disabled={uploading}
+                    onClick={() => { void uploadSelected(); }}
+                    title={selected.remote
+                      ? 'Send this session again to the feedback service; its status there is kept'
+                      : 'Send this session to the feedback service, without the video'}
+                  >
+                    <Icon name="upload" />
+                    <span>{uploading ? 'Sending…' : selected.remote ? 'Send Again' : 'Send'}</span>
+                  </button>
+                )}
               </div>
             </header>
 
@@ -425,6 +510,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
 
             {reportState === 'ready' && report && (
               <div className="ws-main__body" tabIndex={0} role="region" aria-label="Session report">
+                {selected.remote && <FeedbackServiceSection remote={selected.remote} />}
                 <RetranscribeSection sessionId={selected.id} report={report} onDone={handleSaved} />
                 <RegenerateReportSection sessionId={selected.id} report={report} onDone={handleSaved} />
                 {report.screenshots.length > 0 && (

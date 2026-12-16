@@ -8,6 +8,7 @@
 import { ipcMain, dialog, app } from 'electron';
 import { adoptOpenAiKey, LEGACY_OPENAI_SECRET } from '../providers/legacyOpenAi';
 import { getProviderConfigStore } from '../providers';
+import { FEEDBACK_SERVICE_SECRET } from '../feedbackService/FeedbackServiceClient';
 import * as fs from 'fs/promises';
 import { join } from 'path';
 import { sessionController } from '../SessionController';
@@ -208,6 +209,7 @@ export function registerSettingsHandlers(ctx: IpcContext, actions: SessionAction
 
     await settingsManager.deleteApiKey('openai').catch(() => {});
     await settingsManager.deleteApiKey('anthropic').catch(() => {});
+    await settingsManager.deleteApiKey(FEEDBACK_SERVICE_SECRET).catch(() => {});
 
     settingsManager.reset();
     crashRecovery.discardIncompleteSession();

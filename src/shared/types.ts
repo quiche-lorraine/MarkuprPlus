@@ -323,6 +323,14 @@ export interface AppSettings {
   debugMode: boolean;
   keepAudioBackups: boolean;
 
+  // Feedback service (qa-assistant-web)
+  /** Base URL of the hosted feedback service; empty when not configured. */
+  feedbackServiceUrl: string;
+  /** Send each finished session to the service automatically. */
+  feedbackServiceAutoUpload: boolean;
+  /** Last `statusUpdatedAt` read from the service, used as `since` next time. */
+  feedbackServiceLastSync: string;
+
   // Onboarding
   hasCompletedOnboarding: boolean;
   /** User asked not to be reminded about missing system permissions. */
@@ -395,6 +403,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   analysisModelsByProvider: {},
   debugMode: false,
   keepAudioBackups: false,
+
+  // Feedback service
+  feedbackServiceUrl: '',
+  feedbackServiceAutoUpload: false,
+  feedbackServiceLastSync: '',
 
   // Onboarding
   hasCompletedOnboarding: false,
@@ -543,6 +556,12 @@ export const IPC_CHANNELS = {
   OUTPUT_GET_SESSION_METADATA: 'markuprx:output:get-session-metadata',
   OUTPUT_DELETE_SESSION: 'markuprx:output:delete-session',
   OUTPUT_SET_SESSION_STATUS: 'markuprx:output:set-session-status',
+  FEEDBACK_SERVICE_TEST: 'markuprx:feedback-service:test',
+  FEEDBACK_SERVICE_SET_TOKEN: 'markuprx:feedback-service:set-token',
+  FEEDBACK_SERVICE_HAS_TOKEN: 'markuprx:feedback-service:has-token',
+  FEEDBACK_SERVICE_DELETE_TOKEN: 'markuprx:feedback-service:delete-token',
+  FEEDBACK_SERVICE_UPLOAD_SESSION: 'markuprx:feedback-service:upload-session',
+  FEEDBACK_SERVICE_SYNC: 'markuprx:feedback-service:sync',
   OUTPUT_DELETE_SESSIONS: 'markuprx:output:delete-sessions',
   OUTPUT_EXPORT_SESSION: 'markuprx:output:export-session',
   OUTPUT_EXPORT_SESSIONS: 'markuprx:output:export-sessions',

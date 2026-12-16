@@ -1,7 +1,7 @@
 import React from 'react';
 
 /** The sections of the settings page, in the order they are shown. */
-export type SettingsSectionId = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'providers' | 'advanced';
+export type SettingsSectionId = 'general' | 'recording' | 'appearance' | 'hotkeys' | 'providers' | 'feedback-service' | 'advanced';
 
 export const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: React.ReactNode }[] = [
   {
@@ -75,6 +75,22 @@ export const SETTINGS_SECTIONS: { id: SettingsSectionId; label: string; icon: Re
         <rect x="3" y="12" width="14" height="5" rx="1.5" stroke="currentColor" strokeWidth="1.5" />
         <circle cx="6.5" cy="5.5" r="1" fill="currentColor" />
         <circle cx="6.5" cy="14.5" r="1" fill="currentColor" />
+      </svg>
+    ),
+  },
+  {
+    id: 'feedback-service',
+    label: 'Feedback Service',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path
+          d="M6 15.5H5a3.5 3.5 0 01-.6-6.95A5 5 0 0114 7.1a3.75 3.75 0 011 7.4h-1"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M10 17.5v-7M7.5 13l2.5-2.5 2.5 2.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
   },
