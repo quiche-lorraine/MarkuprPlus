@@ -1,8 +1,9 @@
-import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  restoreTempRecording,
   buildRecoveredSession,
   saveRecoveredSession,
 } from '../../src/main/recovery/RecoveredSessionWriter';
@@ -131,5 +132,28 @@ describe('RecoveredSessionWriter', () => {
     expect(metadata.screenshotCount).toBe(1);
     expect(metadata.markedIssues[0].screenshotPath)
       .toBe('screenshots/marked-issue-001.png');
+  });
+});
+
+describe('restoreTempRecording', () => {
+  it('moves the crashed session recording into the session folder and links it', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'markuprx-restore-recording-'));
+    const recordings = join(root, 'recordings');
+    const sessionDir = join(root, 'session');
+    await mkdir(recordings);
+    await mkdir(sessionDir);
+    await writeFile(join(recordings, 'abc.webm'), 'video-bytes');
+    await writeFile(join(recordings, 'abc-audio.wav'), 'audio');
+    await writeFile(join(recordings, 'other.webm'), 'other');
+    const report = join(sessionDir, 'feedback-report.md');
+    await writeFile(report, '# Report\n');
+
+    const restored = await restoreTempRecording(recordings, 'abc', sessionDir, report);
+
+    expect(restored).toBe(join(sessionDir, 'session-recording.webm'));
+    expect(await readFile(restored!, 'utf8')).toBe('video-bytes');
+    expect(await readFile(report, 'utf8')).toContain('(./session-recording.webm)');
+    expect((await readdir(recordings)).sort()).toEqual(['abc-audio.wav', 'other.webm']);
+    expect(await restoreTempRecording(recordings, 'missing', sessionDir, report)).toBeNull();
   });
 });

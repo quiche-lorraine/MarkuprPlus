@@ -99,6 +99,7 @@ import {
   getActiveScreenRecordings,
   getFinalizedScreenRecordings,
   getMarkedIssueArtifactStore,
+  recordingsTempDir,
 } from './ipc';
 import { disposeProviderConfigStore, getProviderConfigStore } from './providers';
 import { syncJsonReport } from './output/JsonReportWriter';
@@ -976,9 +977,11 @@ async function attachRecordingToSessionOutput(
 
   const extension = extname(artifact.tempPath) || extensionFromMimeType(artifact.mimeType);
   const finalPath = join(sessionDir, `session-recording${extension}`);
+  let copied = false;
 
   try {
     await fs.copyFile(artifact.tempPath, finalPath);
+    copied = true;
 
     // Append recording link to the report for agent context replay.
     let markdown = await fs.readFile(markdownPath, 'utf-8');
@@ -998,20 +1001,28 @@ async function attachRecordingToSessionOutput(
     return undefined;
   } finally {
     deleteFinalizedRecording(sessionId);
-    await fs.unlink(artifact.tempPath).catch(() => {
-      // Best-effort cleanup for temp artifacts.
-    });
+    if (copied) {
+      await fs.unlink(artifact.tempPath).catch(() => {
+        // Best-effort cleanup for temp artifacts.
+      });
+    } else {
+      // The temp file is the only copy left: keep it so the recording is not lost.
+      console.warn(`[Main] Session recording kept at ${artifact.tempPath}`);
+    }
   }
 }
 
 async function attachAudioToSessionOutput(
+  sessionId: string,
   sessionDir: string,
   markdownPath: string
 ): Promise<{ path: string; bytesWritten: number; durationMs: number; mimeType: string } | undefined> {
   const basePath = join(sessionDir, 'session-audio');
+  let exportedToDisk = false;
 
   try {
     const exported = await sessionController.exportCapturedAudio(basePath);
+    exportedToDisk = true;
     if (!exported || exported.bytesWritten <= 0) {
       return undefined;
     }
@@ -1030,6 +1041,14 @@ async function attachAudioToSessionOutput(
     };
   } catch (error) {
     console.warn('[Main] Failed to attach session audio to output:', error);
+    if (!exportedToDisk) {
+      // The audio only exists in memory: write it next to the temp recordings before clearing it.
+      const fallbackBase = join(recordingsTempDir(), `${sessionId}-audio`);
+      const fallback = await sessionController.exportCapturedAudio(fallbackBase).catch(() => null);
+      if (fallback) {
+        console.warn(`[Main] Session audio kept at ${fallback.path}`);
+      }
+    }
     return undefined;
   } finally {
     sessionController.clearCapturedAudio();
@@ -1165,6 +1184,9 @@ async function stopSession(): Promise<{
   error?: string;
 }> {
   let stoppedSessionId: string | null = null;
+  let reportSaved = false;
+  // Until the report is on disk, the crash snapshot and temp recording are the only copy.
+  let keepForRecovery = false;
   const stopStartedAt = Date.now();
   let aiDurationMs = 0;
   let saveDurationMs = 0;
@@ -1227,9 +1249,6 @@ async function stopSession(): Promise<{
     const session = await sessionController.stop();
     stopStopPhaseTicker();
 
-    // Stop crash recovery tracking
-    crashRecovery.stopTracking();
-
     if (!session) {
       windowsTaskbar?.clearProgress();
       return {
@@ -1266,7 +1285,7 @@ async function stopSession(): Promise<{
         },
       );
       session.metadata.markedIssues = structuredClone(initiallyAssignedIssues);
-      sessionController.setMarkedIssues(initiallyAssignedIssues);
+      sessionController.setMarkedIssues(initiallyAssignedIssues, session.id);
     }
 
     if (!hasTranscript && !hasRecording && !hasMarkedIssues) {
@@ -1354,14 +1373,15 @@ async function stopSession(): Promise<{
     saveDurationMs = Date.now() - saveStartedAt;
     console.log(`[Main:stopSession] Step 3/6 complete: save took ${saveDurationMs}ms`);
     if (!saveResult.success) {
-      await cleanupRecordingArtifacts(session.id);
+      keepForRecovery = true;
       sessionController.clearCapturedAudio();
       windowsTaskbar?.clearProgress();
       return {
         success: false,
-        error: saveResult.error || 'Unable to save session report.',
+        error: `${saveResult.error || 'Unable to save session report.'} The session will be offered for recovery at next launch.`,
       };
     }
+    reportSaved = true;
     emitProcessingProgress(64, 'saving');
 
     if (reportProfile.format === 'json') {
@@ -1395,7 +1415,7 @@ async function stopSession(): Promise<{
         }));
       }
       session.metadata.markedIssues = structuredClone(finalizedMarkedIssues);
-      sessionController.setMarkedIssues(finalizedMarkedIssues);
+      sessionController.setMarkedIssues(finalizedMarkedIssues, session.id);
     }
 
     console.log('[Main:stopSession] Step 4/6: Attaching recording and audio artifacts...');
@@ -1406,6 +1426,7 @@ async function stopSession(): Promise<{
     );
 
     const audioArtifact = await attachAudioToSessionOutput(
+      session.id,
       saveResult.sessionDir,
       saveResult.markdownPath
     );
@@ -1416,14 +1437,14 @@ async function stopSession(): Promise<{
         recordingMimeType: recordingArtifact.mimeType,
         recordingBytes: recordingArtifact.bytesWritten,
         videoStartTime: recordingArtifact.startTime || session.metadata.videoStartTime,
-      });
+      }, session.id);
     }
     if (audioArtifact) {
       sessionController.setSessionMetadata({
         audioPath: audioArtifact.path,
         audioBytes: audioArtifact.bytesWritten,
         audioDurationMs: audioArtifact.durationMs,
-      });
+      }, session.id);
     }
     console.log(
       `[Main:stopSession] Step 4/6 complete: recording=${recordingArtifact ? `${recordingArtifact.bytesWritten}B` : 'none'}, ` +
@@ -1470,7 +1491,8 @@ async function stopSession(): Promise<{
             providedTranscriptSegments.length > 0
               ? providedTranscriptSegments
               : undefined,
-          preferProvidedSegments: session.metadata.transcriptionSource?.kind === 'provider',
+          // Whisper or a provider already transcribed this audio at stop: don't run Whisper again.
+          preferProvidedSegments: Boolean(session.metadata.transcriptionSource),
           onProgress: (progress: PostProcessProgress) => {
             const bounded = Math.max(0, Math.min(100, progress.percent));
             // Map pipeline-local progress into the global stop-session range.
@@ -1531,7 +1553,7 @@ async function stopSession(): Promise<{
         },
       );
       session.metadata.markedIssues = structuredClone(finalizedMarkedIssues);
-      sessionController.setMarkedIssues(finalizedMarkedIssues);
+      sessionController.setMarkedIssues(finalizedMarkedIssues, session.id);
       if (postProcessResult) {
         postProcessResult.extractedFrames = removeClaimedTranscriptFrames(
           postProcessResult.extractedFrames,
@@ -1725,7 +1747,9 @@ async function stopSession(): Promise<{
       error: transcriptionFailure?.message,
     };
   } catch (error) {
-    if (stoppedSessionId) {
+    if (stoppedSessionId && !reportSaved) {
+      keepForRecovery = true;
+    } else if (stoppedSessionId) {
       await cleanupRecordingArtifacts(stoppedSessionId);
     }
     stopStopPhaseTicker();
@@ -1737,6 +1761,10 @@ async function stopSession(): Promise<{
       success: false,
       error: message,
     };
+  } finally {
+    if (!keepForRecovery) {
+      crashRecovery.stopTracking(stoppedSessionId ?? undefined);
+    }
   }
 }
 

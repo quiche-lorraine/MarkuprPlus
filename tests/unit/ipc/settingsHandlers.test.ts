@@ -42,11 +42,13 @@ vi.mock('../../../src/main/CrashRecovery', () => ({
 vi.mock('../../../src/main/output', () => ({
   fileManager: {
     getOutputDirectory: vi.fn(() => '/tmp/test-output'),
+    listSessions: vi.fn(async () => [{ dir: '/tmp/test-output/session-1', metadata: {} }]),
     saveSession: vi.fn(async () => ({ success: true, sessionDir: '/tmp/saved' })),
   },
 }));
 
 vi.mock('../../../src/main/recovery/RecoveredSessionWriter', () => ({
+  restoreTempRecording: vi.fn(async () => null),
   saveRecoveredSession: vi.fn(async () => ({
     session: {
       id: 'recovered-1',
@@ -62,6 +64,7 @@ vi.mock('../../../src/main/recovery/RecoveredSessionWriter', () => ({
 }));
 
 vi.mock('../../../src/main/ipc/captureHandlers', () => ({
+  recordingsTempDir: vi.fn(() => '/tmp/test-recordings'),
   getMarkedIssueArtifactStore: vi.fn(() => ({
     promoteIssues: vi.fn(),
     cleanupSession: vi.fn(),
@@ -191,6 +194,14 @@ describe('registerSettingsHandlers', () => {
       expect(settingsMgr.reset).toHaveBeenCalled();
       expect(crashRecovery.discardIncompleteSession).toHaveBeenCalled();
       expect(crashRecovery.clearCrashLogs).toHaveBeenCalled();
+    });
+
+    it('removes only session folders and exports, never the output folder itself', async () => {
+      const fsPromises = await import('fs/promises');
+      vi.mocked(fsPromises.rm).mockClear();
+      await handlers.get(IPC_CHANNELS.SETTINGS_CLEAR_ALL_DATA)!({});
+      const removed = vi.mocked(fsPromises.rm).mock.calls.map(([target]) => String(target).replace(/\\/g, '/'));
+      expect(removed).toEqual(['/tmp/test-output/session-1', '/tmp/test-output/exports']);
     });
   });
 

@@ -343,7 +343,9 @@ export class CrashRecoveryManager {
   /**
    * Stop tracking the current session (normal completion)
    */
-  stopTracking(): void {
+  stopTracking(sessionId?: string): void {
+    // A finished session's pipeline must not stop the tracking of a newer session.
+    if (sessionId && this.currentSession && this.currentSession.id !== sessionId) return;
     errorHandler.log('info', 'Stopping session tracking', {
       component: 'CrashRecovery',
       operation: 'stopTracking',

@@ -73,4 +73,18 @@ describe('SessionController marked issues', () => {
     expect(controller.setMarkedIssues([markedIssue(1)])).toBe(false);
     expect(controller.getMarkedIssues()).toEqual([]);
   });
+
+  it('ignores late writes from a finished session once another session is active', () => {
+    const controller = activeController();
+    controllers.push(controller);
+    const activeId = controller.getSession()!.id;
+
+    expect(controller.setMarkedIssues([markedIssue(1)], 'finished-session')).toBe(false);
+    expect(controller.setSessionMetadata({ audioPath: '/old/audio.wav' }, 'finished-session')).toBe(false);
+    expect(controller.getMarkedIssues()).toEqual([]);
+    expect(controller.getSession()?.metadata.audioPath).toBeUndefined();
+
+    expect(controller.setSessionMetadata({ audioPath: '/new/audio.wav' }, activeId)).toBe(true);
+    expect(controller.getSession()?.metadata.audioPath).toBe('/new/audio.wav');
+  });
 });

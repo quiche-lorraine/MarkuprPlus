@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises';
+import * as path from 'node:path';
 import type { SaveResult, MarkdownDocument } from '../output/FileManager';
 import {
   adaptSessionForReview,
@@ -179,4 +180,31 @@ export async function saveRecoveredSession(
     reportPath: saved.markdownPath,
     sessionDir: saved.sessionDir,
   };
+}
+
+/**
+ * Moves a crashed session's screen recording (written chunk by chunk to the temp folder)
+ * into its recovered session folder and links it from the report.
+ */
+export async function restoreTempRecording(
+  recordingsDir: string,
+  sessionId: string,
+  sessionDir: string,
+  markdownPath: string,
+): Promise<string | null> {
+  const files = await fs.readdir(recordingsDir).catch(() => [] as string[]);
+  const name = files.find((file) => file.startsWith(`${sessionId}.`));
+  if (!name) return null;
+  const tempPath = path.join(recordingsDir, name);
+  if ((await fs.stat(tempPath)).size === 0) return null;
+
+  const finalPath = path.join(sessionDir, `session-recording${path.extname(name)}`);
+  await fs.copyFile(tempPath, finalPath);
+  await fs.appendFile(
+    markdownPath,
+    `\n## Session Recording\n- [Open full recording](./${path.basename(finalPath)})\n`,
+    'utf8',
+  );
+  await fs.unlink(tempPath).catch(() => undefined);
+  return finalPath;
 }

@@ -785,8 +785,10 @@ export class SessionController {
     };
   }
 
-  setMarkedIssues(issues: MarkedIssuePayload[]): boolean {
+  /** `sessionId` makes a late write from a finished session's pipeline a no-op once another session started. */
+  setMarkedIssues(issues: MarkedIssuePayload[], sessionId?: string): boolean {
     if (!this.session || issues.length > 200) return false;
+    if (sessionId && this.session.id !== sessionId) return false;
     this.session.metadata.markedIssues = cloneMarkedIssues(issues);
     this.persistSession();
     this.emitStatus();
@@ -817,8 +819,8 @@ export class SessionController {
   /**
    * Update metadata fields on the active session.
    */
-  setSessionMetadata(updates: Partial<SessionMetadata>): boolean {
-    if (!this.session) {
+  setSessionMetadata(updates: Partial<SessionMetadata>, sessionId?: string): boolean {
+    if (!this.session || (sessionId && this.session.id !== sessionId)) {
       return false;
     }
 
