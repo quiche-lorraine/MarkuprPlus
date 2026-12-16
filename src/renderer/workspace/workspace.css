@@ -429,6 +429,57 @@ html[data-theme='light'] {
   opacity: 0.8;
 }
 
+.ws-meta--sent {
+  color: var(--ws-accent);
+}
+
+/* Feedback service details */
+.ws-remote__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--ws-text-muted);
+}
+
+.ws-remote__pending {
+  color: var(--ws-warn);
+}
+
+.ws-remote__note {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid var(--ws-accent);
+  border-radius: 0 var(--ws-radius) var(--ws-radius) 0;
+  background: var(--ws-surface);
+  color: var(--ws-text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ws-remote__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  max-width: 100%;
+  color: var(--ws-accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.ws-remote__link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ws-remote__link:hover {
+  text-decoration: underline;
+}
+
 /* Status chips */
 .ws-status {
   flex: none;

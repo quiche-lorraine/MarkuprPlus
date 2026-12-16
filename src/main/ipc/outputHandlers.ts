@@ -48,6 +48,8 @@ import {
   type SessionReportContent,
 } from '../../shared/types';
 import type { IpcContext } from './types';
+import { getFeedbackSync } from '../feedbackService';
+import { parseRemoteSessionState, type RemoteSessionState } from '../../shared/feedbackService';
 
 // =============================================================================
 // Session History Types and Helpers
@@ -64,6 +66,7 @@ interface ListedSessionMetadata {
     name?: string;
   };
   status?: unknown;
+  remote?: unknown;
 }
 
 interface SessionHistoryItem {
@@ -77,6 +80,7 @@ interface SessionHistoryItem {
   folder: string;
   transcriptionPreview?: string;
   status: SessionStatus;
+  remote: RemoteSessionState | null;
 }
 
 async function waitForElectronTestReviewSaveDelay(): Promise<void> {
@@ -150,6 +154,7 @@ async function buildSessionHistoryItem(
     folder: dir,
     transcriptionPreview,
     status: normalizeSessionStatus(metadata.status),
+    remote: parseRemoteSessionState(metadata.remote),
   };
 }
 
@@ -439,6 +444,10 @@ export function registerOutputHandlers(ctx: IpcContext): void {
           return { success: false, error: 'Invalid session path' };
         }
         await writeSessionStatus(dir, status);
+        // A session already on the feedback service sends the change there too.
+        void getFeedbackSync()?.pushStatus(dir, status).catch((error: unknown) => {
+          console.warn('[Main] Status kept locally; it will be sent at the next sync:', error);
+        });
         return { success: true };
       } catch (error) {
         console.error('[Main] Failed to set session status:', error);

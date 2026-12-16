@@ -3,6 +3,7 @@
  */
 
 import { normalizeSessionStatus, type SessionStatus } from '../../shared/sessionStatus';
+import type { RemoteSessionState } from '../../shared/feedbackService';
 
 export type SessionStatusFilter = SessionStatus | 'all';
 
@@ -17,6 +18,8 @@ export interface WorkspaceSessionSummary {
   transcriptionPreview?: string;
   /** Missing on sessions listed by an older main process; reads as `triage`. */
   status?: SessionStatus;
+  /** Copy of the session on the feedback service, when it was sent. */
+  remote?: RemoteSessionState | null;
 }
 
 /**

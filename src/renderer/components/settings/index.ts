@@ -3,6 +3,7 @@ export { RecordingTab } from './RecordingTab';
 export { AppearanceTab } from './AppearanceTab';
 export { HotkeysTab } from './HotkeysTab';
 export { ProvidersTab } from './ProvidersTab';
+export { FeedbackServiceTab } from './FeedbackServiceTab';
 export { AdvancedTab } from './AdvancedTab';
 export { SETTINGS_SECTIONS } from './tabConfig';
 export type { SettingsSectionId } from './tabConfig';

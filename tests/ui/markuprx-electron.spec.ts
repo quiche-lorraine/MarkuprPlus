@@ -648,6 +648,7 @@ const SETTINGS_SECTION_IDS: Record<string, string> = {
   Appearance: 'appearance',
   Hotkeys: 'hotkeys',
   Providers: 'providers',
+  'Feedback Service': 'feedback-service',
   Advanced: 'advanced',
 };
 
@@ -949,7 +950,7 @@ async function expectCompactSettingsPage(settings: Locator): Promise<void> {
   const menu = settings.getByRole('navigation', { name: 'Settings sections' });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('button')).toHaveText([
-    'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced',
+    'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Feedback Service', 'Advanced',
   ]);
   await expect(menu.getByRole('button', { name: 'General' })).toHaveAttribute('aria-current', 'true');
   const cards = await settings.locator('.ff-settings-card').evaluateAll((elements) => (
@@ -2815,7 +2816,7 @@ test.describe('QA Assistant desktop application', () => {
       await window.getByLabel('Theme Mode').selectOption(theme);
       await expect(window.locator('html')).toHaveAttribute('data-theme', theme);
 
-      for (const sectionName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced']) {
+      for (const sectionName of ['General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Feedback Service', 'Advanced']) {
         const section = await revealSettingsSection(window, sectionName);
         await expect(section.getByRole('heading', { level: 2 })).toBeInViewport();
         await expectSinglePortraitScroller(window, 'Settings');
@@ -2859,7 +2860,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(settings.getByRole('tablist')).toHaveCount(0);
     await expect(settings.getByRole('tab')).toHaveCount(0);
     expect(await settings.getByRole('heading', { level: 2 }).allTextContents()).toEqual([
-      'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Advanced',
+      'General', 'Recording', 'Appearance', 'Hotkeys', 'Providers', 'Feedback Service', 'Advanced',
     ]);
     await expectSettingsSectionAtTop(settings, 'General');
     await expect(heading).toBeFocused();

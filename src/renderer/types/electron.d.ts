@@ -7,6 +7,12 @@
 
 import type { SessionStatus } from '../../shared/sessionStatus';
 import type {
+  FeedbackServiceConnectionResult,
+  FeedbackServiceSyncResult,
+  FeedbackServiceUploadResult,
+  RemoteSessionState,
+} from '../../shared/feedbackService';
+import type {
   ProviderConfigSaveResult,
   ProviderConfigState,
   ProviderConnectionTestResult,
@@ -270,6 +276,21 @@ interface SessionHistoryItem {
   folder: string;
   transcriptionPreview?: string;
   status: SessionStatus;
+  /** Copy of the session on the feedback service, when it was sent. */
+  remote?: RemoteSessionState | null;
+}
+
+/**
+ * Hosted feedback service (qa-assistant-web). The token can be set, checked
+ * and deleted, never read back.
+ */
+interface FeedbackServiceAPI {
+  setToken: (token: string) => Promise<boolean>;
+  hasToken: () => Promise<boolean>;
+  deleteToken: () => Promise<boolean>;
+  testConnection: (url?: string, token?: string) => Promise<FeedbackServiceConnectionResult>;
+  uploadSession: (sessionId: string) => Promise<FeedbackServiceUploadResult>;
+  sync: () => Promise<FeedbackServiceSyncResult>;
 }
 
 /**
@@ -488,6 +509,7 @@ export interface MarkuprXAPI {
   navigation: NavigationAPI;
   window: WindowAPI;
   workspace: WorkspaceAPI;
+  feedbackService: FeedbackServiceAPI;
   popover: PopoverAPI;
   crashRecovery: CrashRecoveryAPI;
   updates: UpdatesAPI;

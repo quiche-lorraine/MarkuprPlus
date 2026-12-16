@@ -12,6 +12,7 @@ export { registerOutputHandlers } from './outputHandlers';
 export { registerWindowHandlers } from './windowHandlers';
 export { registerAnalysisProviderHandlers } from './analysisProviderHandlers';
 export { registerProviderConfigHandlers } from './providerConfigHandlers';
+export { registerFeedbackServiceHandlers } from './feedbackServiceHandlers';
 export type { IpcContext, SessionActions } from './types';
 
 // Re-export capture utilities used by the main entry point
@@ -36,6 +37,7 @@ import { registerOutputHandlers } from './outputHandlers';
 import { registerWindowHandlers } from './windowHandlers';
 import { registerAnalysisProviderHandlers } from './analysisProviderHandlers';
 import { registerProviderConfigHandlers } from './providerConfigHandlers';
+import { registerFeedbackServiceHandlers } from './feedbackServiceHandlers';
 
 /**
  * Register all IPC handlers in a single call.
@@ -49,4 +51,5 @@ export function registerAllHandlers(ctx: IpcContext, actions: SessionActions): v
   registerWindowHandlers(ctx);
   registerAnalysisProviderHandlers(ctx);
   registerProviderConfigHandlers(ctx);
+  registerFeedbackServiceHandlers(ctx);
 }

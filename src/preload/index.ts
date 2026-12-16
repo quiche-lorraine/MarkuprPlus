@@ -16,6 +16,11 @@ import type { UiLanguage } from '../shared/uiLanguage';
 import type { WorkspaceNavigation } from '../shared/workspaceNavigation';
 import type { SessionStatus } from '../shared/sessionStatus';
 import type {
+  FeedbackServiceConnectionResult,
+  FeedbackServiceSyncResult,
+  FeedbackServiceUploadResult,
+} from '../shared/feedbackService';
+import type {
   ProviderConfigSaveResult,
   ProviderConfigState,
   ProviderConnectionTestResult,
@@ -1203,6 +1208,27 @@ const markuprxApi = {
   },
 
   // Workspace window events
+  feedbackService: {
+    setToken: (token: string): Promise<boolean> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_SET_TOKEN, token);
+    },
+    hasToken: (): Promise<boolean> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_HAS_TOKEN);
+    },
+    deleteToken: (): Promise<boolean> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_DELETE_TOKEN);
+    },
+    testConnection: (url?: string, token?: string): Promise<FeedbackServiceConnectionResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_TEST, url, token);
+    },
+    uploadSession: (sessionId: string): Promise<FeedbackServiceUploadResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_UPLOAD_SESSION, sessionId);
+    },
+    sync: (): Promise<FeedbackServiceSyncResult> => {
+      return ipcRenderer.invoke(IPC_CHANNELS.FEEDBACK_SERVICE_SYNC);
+    },
+  },
+
   workspace: {
     onSessionsChanged: createEventSubscriber<{ sessionId: string }>(
       IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED
