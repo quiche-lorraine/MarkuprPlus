@@ -231,3 +231,13 @@ Optional API keys (stored securely in OS keychain):
 - CLI and MCP builds use esbuild (see `scripts/build-cli.mjs` and `scripts/build-mcp.mjs`)
 - Not published to npm; the package exposes the `qa-assistant` CLI and `qa-assistant-mcp` binaries for local use (`npm link`)
 - Legacy identifiers (`com.eddiesanjuan.markuprx` app ID, `MarkuprX` user-data directory, `.markuprx.json`) are kept on purpose so existing settings and sessions survive upgrades
+
+## Tracking in Ariane
+
+This repository is tracked in Ariane, the studio's product memory: product "QA Assistant", ULID `01M9Q69JAV1KP37ZCGYZWZRJ58`. Tasks, milestones and decisions live there.
+
+- Before coding, find the Ariane task for the requested work and read its brief (`get_task_brief`) and acceptance criteria. If there is no task, ask before creating one.
+- When you start, set the task to `in_progress`.
+- One PR per task, with the line `Ariane: <task ULID>` in its description: this is what links the PR to the task.
+- When you finish, check the acceptance criteria you actually verified, and record in Ariane any decision made along the way.
+- Skills: `ariane:tache` to handle a task end to end, `ariane:guide` to pick the Ariane tools and follow their rules.
