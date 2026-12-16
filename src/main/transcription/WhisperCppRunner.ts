@@ -4,12 +4,22 @@ import { mkdtemp, readFile, rm, writeFile } from 'fs/promises';
 import { createRequire } from 'module';
 import { dirname, join, resolve } from 'path';
 import { promisify } from 'util';
-import { tmpdir } from 'os';
+import { constants, setPriority, tmpdir } from 'os';
 import { encodeFloat32Pcm16Wav } from '../audio/audioUtils';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import type { WhisperTranscriptResult } from './types';
 
 const execFileAsync = promisify(execFile);
+
+/** Keep the PC usable while Whisper fills the CPU; failing to lower it is harmless. */
+function lowerProcessPriority(pid: number | undefined): void {
+  if (!pid) return;
+  try {
+    setPriority(pid, constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {
+    // Not allowed on this system: Whisper simply runs at normal priority.
+  }
+}
 const localRequire = createRequire(import.meta.url);
 
 export interface WhisperCppArgumentsInput {
@@ -194,12 +204,14 @@ export async function runWhisperCppOnSamples(
     });
 
     try {
-      await execFileAsync(binaryPath, args, {
+      const run = execFileAsync(binaryPath, args, {
         cwd: whisperDirectory,
         env: whisperRuntimeEnvironment(),
         timeout: input.timeoutMs ?? 60_000,
         maxBuffer: 4 * 1024 * 1024,
       });
+      lowerProcessPriority(run.child.pid);
+      await run;
     } catch (error) {
       const code = typeof error === 'object' && error && 'code' in error
         ? String((error as { code?: unknown }).code || '')

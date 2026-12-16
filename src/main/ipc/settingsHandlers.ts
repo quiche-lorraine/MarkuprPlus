@@ -15,8 +15,9 @@ import { sessionController } from '../SessionController';
 import { hotkeyManager } from '../HotkeyManager';
 import { crashRecovery } from '../CrashRecovery';
 import { fileManager } from '../output';
-import { saveRecoveredSession } from '../recovery/RecoveredSessionWriter';
-import { getMarkedIssueArtifactStore } from './captureHandlers';
+import { AGENT_EXPORT_DIRECTORY } from '../output/AgentExport';
+import { restoreTempRecording, saveRecoveredSession } from '../recovery/RecoveredSessionWriter';
+import { getMarkedIssueArtifactStore, recordingsTempDir } from './captureHandlers';
 import { isElectronTestHarnessAllowed } from '../e2e/ElectronTestHarness';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import {
@@ -204,8 +205,14 @@ export function registerSettingsHandlers(ctx: IpcContext, actions: SessionAction
       return;
     }
 
-    const outputDirectory = settingsManager.get('outputDirectory');
-    await fs.rm(outputDirectory, { recursive: true, force: true }).catch(() => {});
+    // Only remove what the app wrote: the output folder may be a user folder such as Documents.
+    const sessions = await fileManager.listSessions();
+    for (const { dir } of sessions) {
+      await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+    await fs
+      .rm(join(fileManager.getOutputDirectory(), AGENT_EXPORT_DIRECTORY), { recursive: true, force: true })
+      .catch(() => {});
 
     await settingsManager.deleteApiKey('openai').catch(() => {});
     await settingsManager.deleteApiKey('anthropic').catch(() => {});
@@ -549,6 +556,14 @@ export function registerSettingsHandlers(ctx: IpcContext, actions: SessionAction
         promoteIssues: (id, issues, sessionDir) =>
           artifacts.promoteIssues(id, issues, sessionDir),
         cleanupSession: (id) => artifacts.cleanupSession(id),
+      });
+      await restoreTempRecording(
+        recordingsTempDir(),
+        session.id,
+        recovered.sessionDir,
+        recovered.reportPath,
+      ).catch((error) => {
+        console.warn('[Recovery] Failed to restore the screen recording:', error);
       });
       // Only clear the recovery snapshot after every required report write succeeds.
       crashRecovery.discardIncompleteSession();

@@ -96,6 +96,11 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Where screen recordings are written while a session runs; crash recovery reads them back from here. */
+export function recordingsTempDir(): string {
+  return join(app.getPath('temp'), 'markuprx-recordings');
+}
+
 export function extensionFromMimeType(mimeType?: string): string {
   const normalized = (mimeType || '').toLowerCase();
   if (normalized.includes('mp4')) {
@@ -336,7 +341,7 @@ export function registerCaptureHandlers(ctx: IpcContext): void {
         }
 
         const extension = extensionFromMimeType(mimeType);
-        const recordingsDir = join(app.getPath('temp'), 'markuprx-recordings');
+        const recordingsDir = recordingsTempDir();
         await fs.mkdir(recordingsDir, { recursive: true });
 
         const tempPath = join(recordingsDir, `${sessionId}${extension}`);
