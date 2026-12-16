@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.5.1...v0.6.0) (2026-12-16)
+
+
+### Features
+
+* send sessions to the feedback service and sync their status ([#42](https://github.com/quiche-lorraine/qa-assistant/issues/42)) ([7e2b972](https://github.com/quiche-lorraine/qa-assistant/commit/7e2b9729abfde2ee985d112d9782233bc802f393))
+
+
+### Bug Fixes
+
+* **ui:** keep the session selection bar readable in a narrow sidebar ([#40](https://github.com/quiche-lorraine/qa-assistant/issues/40)) ([a7b8605](https://github.com/quiche-lorraine/qa-assistant/commit/a7b8605c5037908518c2658d5141d42b23d9ae5b))
+
 ## [0.5.1](https://github.com/quiche-lorraine/qa-assistant/compare/v0.5.0...v0.5.1) (2026-12-14)
 
 
