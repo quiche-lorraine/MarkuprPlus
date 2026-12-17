@@ -145,7 +145,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   audioDeviceId: null,
 
   // Advanced
-  analysisProvider: 'anthropic-api',
+  analysisProvider: 'rules',
   analysisModelsByProvider: {},
   feedbackServiceUrl: '',
   feedbackServiceAutoUpload: false,
@@ -180,7 +180,7 @@ const SETTINGS_SCHEMA = {
   analysisProvider: {
     type: 'string',
     anyOf: [
-      { enum: [...ANALYSIS_PROVIDERS, 'anthropic', 'codex'] },
+      { enum: [...ANALYSIS_PROVIDERS, 'anthropic', 'anthropic-api', 'codex'] },
       { pattern: '^report:[a-z0-9][a-z0-9._-]{0,63}$' },
     ],
   },

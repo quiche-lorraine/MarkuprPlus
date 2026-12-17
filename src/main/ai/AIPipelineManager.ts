@@ -68,7 +68,7 @@ function reportAttempts(options: PipelineProcessOptions, chain: ModelRefConfig[]
     const { provider } = options.selection;
     return [{ provider, modelId: options.selection.modelId?.trim() || builtInModel(provider) }];
   }
-  const primary = options.settingsManager.get('analysisProvider') || 'anthropic-api';
+  const primary = options.settingsManager.get('analysisProvider') || 'rules';
   const attempts: ReportAttempt[] = [];
   const seen = new Set<string>();
   const add = (provider: AnalysisProvider, modelId: string | null) => {
@@ -182,7 +182,7 @@ function fallbackConnectionForProvider(
   provider: Exclude<AnalysisProvider, 'rules'>,
 ): AnalysisConnection {
   if (provider.endsWith('-cli')) return 'cli';
-  if (provider === 'anthropic-api' || isConfiguredReportProviderRef(provider)) return 'cloud';
+  if (isConfiguredReportProviderRef(provider)) return 'cloud';
   return 'local';
 }
 

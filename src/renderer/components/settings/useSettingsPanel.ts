@@ -15,38 +15,13 @@ import type {
   WhisperModelCheckResult,
 } from '../../../shared/types';
 import { DEFAULT_SETTINGS, DEFAULT_HOTKEY_CONFIG } from '../../../shared/types';
-import type { ApiKeyState } from '../primitives';
 import { getAnalysisProviderViewState } from './analysisProviderViewState';
 
 // ============================================================================
 // Constants
 // ============================================================================
 
-const MASKED_API_KEY_PLACEHOLDER = '********';
-const API_TEST_TIMEOUT_MS = 15000;
-const API_SAVE_TIMEOUT_MS = 12000;
-
 export type SettingsSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
-
-const buildProviderTestFailureMessage = (provider: 'OpenAI' | 'Anthropic', error: unknown): string => {
-  const detail = error instanceof Error ? error.message : 'Unknown error';
-  return `Failed to test ${provider} API key: ${detail}`;
-};
-
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutMessage: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
-    promise
-      .then((value) => {
-        clearTimeout(timeout);
-        resolve(value);
-      })
-      .catch((error) => {
-        clearTimeout(timeout);
-        reject(error);
-      });
-  });
-}
 
 // ============================================================================
 // Hook
@@ -56,9 +31,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   // State
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
-  const [anthropicApiKey, setAnthropicApiKey] = useState<ApiKeyState>({
-    value: '', visible: false, testing: false, valid: null, error: null,
-  });
   const [saveStatus, setSaveStatus] = useState<SettingsSaveStatus>('idle');
   const [saveError, setSaveError] = useState<string | null>(null);
   const [appVersion, setAppVersion] = useState('');
@@ -67,14 +39,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   const [whisperModelStatus, setWhisperModelStatus] = useState<WhisperModelCheckResult | null>(null);
   const [isRepairingLocalTranscription, setIsRepairingLocalTranscription] = useState(false);
   const [localTranscriptionError, setLocalTranscriptionError] = useState<string | null>(null);
-  const hasAnthropicKey = useCallback(async (): Promise<boolean> => {
-    try {
-      return await window.markuprx.settings.hasApiKey('anthropic');
-    } catch {
-      return false;
-    }
-  }, []);
-
   const refreshAnalysisProviders = useCallback(async (force = true): Promise<AnalysisProviderStatus[]> => {
     setIsScanningProviders(true);
     try {
@@ -140,15 +104,11 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
         const loadedSettings = { ...DEFAULT_SETTINGS, ...allSettings };
         setSettings(loadedSettings);
 
-        const [devices, , anthropicKeySaved] = await Promise.all([
+        const [devices] = await Promise.all([
           window.markuprx.audio.getDevices(),
           refreshAnalysisProviders(false),
-          hasAnthropicKey(),
         ]);
         setAudioDevices(devices);
-        if (anthropicKeySaved) {
-          setAnthropicApiKey((prev) => ({ ...prev, value: MASKED_API_KEY_PLACEHOLDER, valid: true }));
-        }
         try {
           const ver = await window.markuprx.version();
           setAppVersion(ver);
@@ -161,7 +121,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     };
 
     loadSettings();
-  }, [isOpen, hasAnthropicKey, refreshAnalysisProviders]);
+  }, [isOpen, refreshAnalysisProviders]);
 
   // ---------------------------------------------------------------------------
   // Setting change handlers
@@ -260,82 +220,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     },
     [settings.hotkeys]
   );
-
-  // ---------------------------------------------------------------------------
-  // API key handlers
-  // ---------------------------------------------------------------------------
-
-  const handleAnthropicApiKeyChange = useCallback((value: string) => {
-    setAnthropicApiKey((prev) => ({ ...prev, value, valid: null, error: null }));
-  }, []);
-
-  const handleToggleAnthropicApiKeyVisibility = useCallback(() => {
-    setAnthropicApiKey((prev) => ({ ...prev, visible: !prev.visible }));
-  }, []);
-
-  const handleTestAnthropicApiKey = useCallback(async () => {
-    setAnthropicApiKey((prev) => ({ ...prev, testing: true, error: null }));
-    try {
-      let candidateKey = anthropicApiKey.value.trim();
-      if (candidateKey === MASKED_API_KEY_PLACEHOLDER) {
-        const storedKey = await window.markuprx.settings.getApiKey('anthropic');
-        if (!storedKey) {
-          setAnthropicApiKey((prev) => ({
-            ...prev, valid: false,
-            error: 'No saved Anthropic key found. Paste your key and test again.',
-          }));
-          return;
-        }
-        candidateKey = storedKey.trim();
-      }
-      const validation = await withTimeout(
-        window.markuprx.settings.testApiKey('anthropic', candidateKey),
-        API_TEST_TIMEOUT_MS,
-        'Anthropic API test timed out. Please try again.'
-      );
-      if (validation.valid) {
-        setSaveStatus('saving');
-        setSaveError(null);
-        const saved = await withTimeout(
-          window.markuprx.settings.setApiKey('anthropic', candidateKey),
-          API_SAVE_TIMEOUT_MS,
-          'Saving Anthropic key timed out. Please try again.'
-        );
-        if (!saved) {
-          const message = 'Anthropic key validated, but local save verification failed. Relaunch app and try again.';
-          setSaveStatus('error');
-          setSaveError(message);
-          setAnthropicApiKey((prev) => ({
-            ...prev, valid: false,
-            error: message,
-          }));
-          return;
-        }
-        await refreshAnalysisProviders(true);
-        setAnthropicApiKey((prev) => ({ ...prev, valid: true }));
-        window.dispatchEvent(new CustomEvent('markuprx:settings-updated', { detail: { type: 'api-key', provider: 'anthropic' } }));
-        setSaveStatus('saved');
-      } else {
-        setAnthropicApiKey((prev) => ({
-          ...prev, valid: false,
-          error: validation.error || 'Anthropic API key test failed. Please try again.',
-        }));
-      }
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'Unable to save this setting.';
-      setSaveStatus('error');
-      setSaveError(message);
-      console.error('Failed to save setting:', error);
-      setAnthropicApiKey((prev) => ({
-        ...prev, valid: false,
-        error: buildProviderTestFailureMessage('Anthropic', error),
-      }));
-    } finally {
-      setAnthropicApiKey((prev) => ({ ...prev, testing: false }));
-    }
-  }, [anthropicApiKey.value, refreshAnalysisProviders]);
 
   // ---------------------------------------------------------------------------
   // Reset handlers
@@ -475,7 +359,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     try {
       await window.markuprx.settings.clearAllData();
       setSettings(DEFAULT_SETTINGS);
-      setAnthropicApiKey({ value: '', visible: false, testing: false, valid: null, error: null });
       setAnalysisProviderStatuses([]);
       window.dispatchEvent(new CustomEvent('markuprx:settings-updated', { detail: { type: 'reset' } }));
     } catch (error) {
@@ -535,7 +418,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     // State
     settings,
     audioDevices,
-    anthropicApiKey,
     saveStatus,
     saveError,
     appVersion,
@@ -554,9 +436,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     refreshAnalysisProviders,
 
     // API key handlers
-    handleAnthropicApiKeyChange,
-    handleToggleAnthropicApiKeyVisibility,
-    handleTestAnthropicApiKey,
 
     // Reset handlers
     resetGeneralSection,

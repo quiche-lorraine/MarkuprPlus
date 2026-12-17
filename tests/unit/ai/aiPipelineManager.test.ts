@@ -174,28 +174,6 @@ describe('AIPipelineManager provider routing', () => {
     expect(saved.analyze).not.toHaveBeenCalled();
   });
 
-  it('uses the Anthropic API adapter only when selected', async () => {
-    const anthropic = adapter(
-      'anthropic-api',
-      'Anthropic API',
-      'cloud',
-      async () => analysis('Anthropic found one issue.'),
-    );
-    const result = await processSession(sessionFixture, {
-      settingsManager: settings('anthropic-api', {
-        'anthropic-api': 'claude-sonnet-custom',
-      }),
-      dependencies: dependencies([anthropic]),
-    });
-
-    expect(anthropic.analyze).toHaveBeenCalledWith(sessionFixture, 'claude-sonnet-custom');
-    expect(result.pipelineOutput).toMatchObject({
-      requestedProvider: 'anthropic-api',
-      actualProvider: 'anthropic-api',
-      connection: 'cloud',
-    });
-  });
-
   it('returns local rules without constructing a provider registry', async () => {
     const createProviderRegistry = vi.fn(() => new AnalysisProviderRegistry([]));
     const result = await processSession(sessionFixture, {

@@ -1,37 +1,28 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppSettings, WhisperModelCheckResult } from '../../../shared/types';
 import { useTheme } from '../../hooks/useTheme';
-import { SettingsSection, ApiKeyInput, DangerButton } from '../primitives';
-import type { ApiKeyState } from '../primitives';
+import { SettingsSection, DangerButton } from '../primitives';
 import { styles } from './settingsStyles';
 import { WhisperModelList } from './WhisperModelList';
 
 export const AdvancedTab: React.FC<{
   settings: AppSettings;
-  anthropicApiKey: ApiKeyState;
   whisperModelStatus: WhisperModelCheckResult | null;
   isRepairingLocalTranscription: boolean;
   localTranscriptionError: string | null;
   onSettingChange: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onRepairLocalTranscription: () => void;
-  onAnthropicApiKeyChange: (value: string) => void;
-  onToggleAnthropicApiKeyVisibility: () => void;
-  onTestAnthropicApiKey: () => void;
   onClearAllData: () => void;
   onExportSettings: () => void;
   onImportSettings: () => void;
   onResetSection: () => void;
 }> = ({
   settings,
-  anthropicApiKey,
   whisperModelStatus,
   isRepairingLocalTranscription,
   localTranscriptionError,
   onSettingChange,
   onRepairLocalTranscription,
-  onAnthropicApiKeyChange,
-  onToggleAnthropicApiKeyVisibility,
-  onTestAnthropicApiKey,
   onClearAllData,
   onExportSettings,
   onImportSettings,
@@ -147,37 +138,6 @@ export const AdvancedTab: React.FC<{
         </span>
       </div>
     </SettingsSection>
-
-    {settings.analysisProvider === 'anthropic-api' && (
-      <SettingsSection
-        title="Anthropic API Key"
-        description="Required only when Anthropic API is selected above"
-      >
-      <div style={styles.serviceInfo}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M4 20L10.5 4h3L20 20h-3.5l-1.3-3.3H8.8L7.5 20H4zM9.9 13.9h4.2L12 8.4l-2.1 5.5z"
-            fill={colors.status.warning}
-          />
-        </svg>
-        <div>
-          <span style={styles.serviceName}>Anthropic Analysis</span>
-          <span style={styles.serviceDescription}>
-            Used to generate structured, agent-ready markdown insights from your capture session.
-          </span>
-        </div>
-      </div>
-      <ApiKeyInput
-        label="API Key"
-        description="Used only for Anthropic analysis"
-        serviceName="Anthropic"
-        apiKey={anthropicApiKey}
-        onApiKeyChange={onAnthropicApiKeyChange}
-        onToggleVisibility={onToggleAnthropicApiKeyVisibility}
-        onTest={onTestAnthropicApiKey}
-      />
-      </SettingsSection>
-    )}
 
     <SettingsSection title="Settings Management">
       <div style={styles.settingRow}>

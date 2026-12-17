@@ -24,12 +24,11 @@ describe('analysis provider options', () => {
       'aider-cli',
       'ollama',
       'lmstudio',
-      'anthropic-api',
       'rules',
     ]);
     expect(PROVIDER_OPTIONS.map(({ connectionBadge }) => connectionBadge)).toEqual([
       'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI', 'CLI',
-      'Local', 'Local', 'Cloud', 'Local',
+      'Local', 'Local', 'Local',
     ]);
   });
 
@@ -39,7 +38,6 @@ describe('analysis provider options', () => {
     expect(getModelControlMode('codex-cli')).toBe('default-or-custom');
     expect(getModelControlMode('claude-cli')).toBe('default-or-custom');
     expect(getModelControlMode('github-copilot-cli')).toBe('default-or-custom');
-    expect(getModelControlMode('anthropic-api')).toBe('default-or-custom');
     expect(getModelControlMode('amp-cli')).toBe('none');
     expect(getModelControlMode('kiro-cli')).toBe('none');
     expect(getModelControlMode('rules')).toBe('none');
@@ -49,7 +47,6 @@ describe('analysis provider options', () => {
     expect(getModelDefaultLabel('codex-cli')).toBe('Codex default');
     expect(getModelDefaultLabel('claude-cli')).toBe('Claude Code default');
     expect(getModelDefaultLabel('github-copilot-cli')).toBe('GitHub Copilot default');
-    expect(getModelDefaultLabel('anthropic-api')).toBe('Anthropic default');
   });
 
   it('recognizes a saved custom model without discarding it', () => {

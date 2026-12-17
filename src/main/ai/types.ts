@@ -7,6 +7,7 @@
 
 import type { Session } from '../SessionController';
 import type { AnalysisConnection, AnalysisProvider } from '../../shared/types';
+import { DEFAULT_ANTHROPIC_MODEL } from '../../shared/providerConfig';
 
 // =============================================================================
 // Tier & Configuration
@@ -56,7 +57,7 @@ export interface ClaudeAnalyzerOptions {
 }
 
 export const DEFAULT_CLAUDE_ANALYZER_OPTIONS: ClaudeAnalyzerOptions = {
-  model: 'claude-sonnet-4-5-20250929',
+  model: DEFAULT_ANTHROPIC_MODEL,
   maxTokens: 4096,
   temperature: 0.3,
   timeoutMs: 30_000,

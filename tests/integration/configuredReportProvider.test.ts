@@ -20,6 +20,8 @@ import type { ProviderEntryConfig, ReportProviderConfig } from '../../src/shared
 interface ReceivedRequest {
   url?: string;
   authorization?: string;
+  apiKey?: string;
+  anthropicVersion?: string;
   body: Record<string, unknown>;
 }
 
@@ -79,6 +81,8 @@ beforeEach(async () => {
       const request: ReceivedRequest = {
         url: req.url,
         authorization: req.headers.authorization,
+        apiKey: req.headers['x-api-key'] as string | undefined,
+        anthropicVersion: req.headers['anthropic-version'] as string | undefined,
         body: JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>,
       };
       received.push(request);
@@ -175,6 +179,40 @@ describe('report providers from the provider file', () => {
     expect(received[0].authorization).toBe('Bearer eden-test-key');
     expect(received[0].body.model).toBe('openai/gpt-4o');
     expect(result.items).toHaveLength(1);
+  });
+
+  it('generates a report with an Anthropic provider through the Messages API', async () => {
+    respond = (_request, res) => {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({
+        id: 'msg_test', type: 'message', role: 'assistant', model: 'claude-test',
+        content: [{ type: 'text', text: JSON.stringify(analysis) }],
+        stop_reason: 'end_turn', stop_sequence: null,
+        usage: { input_tokens: 10, output_tokens: 10 },
+      }));
+    };
+    const provider = new ConfiguredReportProvider({
+      id: 'anthropic', name: 'Anthropic', type: 'anthropic', baseUrl: origin,
+      model: 'claude-test', apiKey: { keychain: 'anthropic' },
+    }, { secrets: secrets({ 'provider:anthropic': 'sk-ant-test' }) });
+
+    expect(reportChatCompletionsUrl({ ...openRouter(), type: 'anthropic', baseUrl: 'https://api.anthropic.com/' }))
+      .toBe('https://api.anthropic.com/v1/messages');
+    const result = await provider.analyze(session);
+    expect(received[0].url).toBe('/v1/messages');
+    expect(received[0].apiKey).toBe('sk-ant-test');
+    expect(received[0].authorization).toBeUndefined();
+    expect(received[0].body.model).toBe('claude-test');
+    expect(result.items[0].title).toBe('Jump does nothing');
+
+    await provider.ping();
+    expect(received[1]).toMatchObject({ url: '/v1/messages', apiKey: 'sk-ant-test', anthropicVersion: '2023-06-01' });
+    expect(received[1].body.stream).toBeUndefined();
+
+    respond = answerWith('not the Messages API');
+    await expect(provider.ping()).rejects.toThrow('did not answer like the Anthropic Messages API');
+    respond = (_request, res) => { res.writeHead(500); res.end('{}'); };
+    await expect(provider.analyze(session)).rejects.toThrow('Anthropic did not return a report.');
   });
 
   it('retries without structured output when the server refuses it', async () => {

@@ -2872,7 +2872,7 @@ test.describe('QA Assistant desktop application', () => {
     const popover = launched.mainWindow;
     await popover.evaluate(() => window.markuprx.settings.set(
       'analysisProvider',
-      'anthropic-api',
+      'ollama',
     ));
 
     const window = await openWorkspaceView(application, popover, 'Settings');
@@ -2905,13 +2905,13 @@ test.describe('QA Assistant desktop application', () => {
     await expect(checkingStatuses).toHaveCount(0, { timeout: 10_000 });
   });
 
-  test('scrolls to the Advanced section from AI Setup while leaving focus on it', async () => {
+  test('scrolls to the Providers section from AI Setup while leaving focus on it', async () => {
     const launched = await launchApplication(harness);
     application = launched.application;
     const popover = launched.mainWindow;
     await popover.evaluate(() => window.markuprx.settings.set(
       'analysisProvider',
-      'anthropic-api',
+      'ollama',
     ));
 
     const window = await openWorkspaceView(application, popover, 'Settings');
@@ -2921,7 +2921,7 @@ test.describe('QA Assistant desktop application', () => {
     const aiSetup = settings.getByRole('button', { name: 'AI Setup', exact: true });
     await aiSetup.focus();
     await aiSetup.press('Enter');
-    await expectSettingsSectionAtTop(settings, 'Advanced');
+    await expectSettingsSectionAtTop(settings, 'Providers');
     await expect(aiSetup).toBeFocused();
   });
 

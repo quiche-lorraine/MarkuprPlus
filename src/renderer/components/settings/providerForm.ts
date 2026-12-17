@@ -49,21 +49,25 @@ export interface ProviderDraft {
 export const PROVIDER_TYPE_LABELS: Record<ProviderType, string> = {
   'openai-compatible': 'OpenAI-compatible (OpenRouter, OpenAI, Groq, Mistral, LM Studio…)',
   'eden-ai': 'Eden AI',
+  anthropic: 'Anthropic (reports only)',
 };
 
 export const PROVIDER_TYPE_SHORT_LABELS: Record<ProviderType, string> = {
   'openai-compatible': 'OpenAI-compatible',
   'eden-ai': 'Eden AI',
+  anthropic: 'Anthropic',
 };
 
 export const DEFAULT_BASE_URLS: Record<ProviderType, string> = {
   'openai-compatible': 'https://openrouter.ai/api/v1',
   'eden-ai': 'https://api.edenai.run',
+  anthropic: 'https://api.anthropic.com',
 };
 
 const MODEL_PLACEHOLDERS: Record<ProviderType, string> = {
   'openai-compatible': 'anthropic/claude-sonnet-4 or whisper-1',
   'eden-ai': 'openai/gpt-4o or openai',
+  anthropic: 'claude-sonnet-4-5',
 };
 
 export function modelPlaceholder(type: ProviderType): string {

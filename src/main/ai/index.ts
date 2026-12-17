@@ -25,10 +25,6 @@ export type {
   ProfiledCliProviderDependencies,
 } from './providers/ProfiledCliProvider';
 export {
-  AnthropicApiProvider,
-  AnthropicApiProviderError,
-} from './providers/AnthropicApiProvider';
-export {
   ClaudeCliAnalyzer,
   ClaudeCliError,
 } from './providers/ClaudeCliAnalyzer';

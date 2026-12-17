@@ -148,7 +148,6 @@ export const DEFAULT_HOTKEY_CONFIG: HotkeyConfig = {
  */
 export const ANALYSIS_PROVIDERS = [
   'rules',
-  'anthropic-api',
   'codex-cli',
   'claude-cli',
   'github-copilot-cli',
@@ -206,12 +205,11 @@ export function isAnalysisProvider(value: unknown): value is AnalysisProvider {
 
 export function normalizeAnalysisProvider(value: unknown): AnalysisProvider {
   if (value === 'codex') return 'codex-cli';
-  if (value === 'anthropic') return 'anthropic-api';
-  return isAnalysisProvider(value) ? value : 'anthropic-api';
+  // "anthropic" and "anthropic-api" were built in; the Anthropic API is now a declared provider.
+  return isAnalysisProvider(value) ? value : 'rules';
 }
 
 const MODEL_ANALYSIS_PROVIDERS = new Set<BuiltInAnalysisProvider>([
-  'anthropic-api',
   'codex-cli',
   'claude-cli',
   'github-copilot-cli',
@@ -239,7 +237,9 @@ export function isValidAnalysisModelSelections(
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   return Object.entries(value).every(([provider, model]) =>
     (MODEL_ANALYSIS_PROVIDERS.has(provider as BuiltInAnalysisProvider)
-      || isConfiguredReportProviderRef(provider))
+      || isConfiguredReportProviderRef(provider)
+      // Saved by earlier versions; providers.json reads it once to name the Anthropic model.
+      || provider === 'anthropic-api')
     && typeof model === 'string'
     && model.length > 0
     && model.length <= 200
@@ -357,7 +357,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   audioDeviceId: null,
 
   // Advanced
-  analysisProvider: 'anthropic-api',
+  analysisProvider: 'rules',
   analysisModelsByProvider: {},
 
   // Feedback service
