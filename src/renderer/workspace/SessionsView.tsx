@@ -20,6 +20,7 @@ import { SessionEditor } from './SessionEditor';
 import { RetranscribeSection } from './RetranscribeSection';
 import { RegenerateReportSection } from './RegenerateReportSection';
 import { FeedbackServiceSection } from './FeedbackServiceSection';
+import { ConfirmDialog } from './ConfirmDialog';
 import {
   countSessionsByStatus,
   filterSessions,
@@ -71,6 +72,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
   const [serviceConfigured, setServiceConfigured] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
 
   // The feedback service actions show only once an address and a token are set.
   const checkServiceConfigured = useCallback(async () => {
@@ -223,6 +225,26 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
       setExporting(false);
     }
   }, [exporting, showNotice]);
+
+  // Deletes the session folders on this computer only; a copy sent to the
+  // feedback service stays there.
+  const confirmDelete = useCallback(async () => {
+    const ids = pendingDelete ?? [];
+    setPendingDelete(null);
+    if (!ids.length) return;
+    try {
+      const result = await window.markuprx.output.deleteSessions(ids);
+      setCheckedIds((current) => new Set([...current].filter((id) => !result.deleted.includes(id))));
+      showNotice(result.failed.length === 0
+        ? `${result.deleted.length} session${result.deleted.length === 1 ? '' : 's'} deleted`
+        : `Unable to delete ${result.failed.length} session${result.failed.length === 1 ? '' : 's'}. Close any file it holds and try again.`);
+    } catch (error) {
+      console.error('[Workspace] Delete failed:', error);
+      showNotice('Unable to delete the sessions.');
+    } finally {
+      void refreshSessions();
+    }
+  }, [pendingDelete, showNotice, refreshSessions]);
 
   const changeStatus = useCallback(async (status: SessionStatus) => {
     if (!selected) return;
@@ -399,6 +421,15 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
             </button>
             <button
               type="button"
+              className="ws-btn ws-btn--icon ws-btn--quiet"
+              onClick={() => setPendingDelete([...checkedIds])}
+              aria-label="Delete Selected"
+              title="Delete Selected"
+            >
+              <Icon name="trash" />
+            </button>
+            <button
+              type="button"
               className="ws-btn ws-btn--primary ws-selection__export"
               disabled={exporting}
               onClick={() => { void exportForAgent([...checkedIds]); }}
@@ -416,6 +447,7 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
             <div className="ws-placeholder">
               <Icon name="report" size={32} />
               <p>Select a session to see its report.</p>
+              {notice && <span className="ws-toast" role="status">{notice}</span>}
             </div>
           </div>
         )}
@@ -487,6 +519,10 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
                 <button type="button" className="ws-btn" onClick={() => { void openFolder(); }}>
                   <Icon name="folder" />
                   <span>Open Folder</span>
+                </button>
+                <button type="button" className="ws-btn" onClick={() => setPendingDelete([selected.id])}>
+                  <Icon name="trash" />
+                  <span>Delete</span>
                 </button>
                 {serviceConfigured && (
                   <button
@@ -566,6 +602,15 @@ export function SessionsView({ selectionRequest = null }: SessionsViewProps): Re
           </>
         )}
       </main>
+      {pendingDelete && (
+        <ConfirmDialog
+          title={pendingDelete.length === 1 ? 'Delete this session?' : `Delete ${pendingDelete.length} sessions?`}
+          message="The report, screenshots, recording and audio are removed from this computer. A copy sent to the feedback service stays there."
+          confirmLabel="Delete"
+          onConfirm={() => { void confirmDelete(); }}
+          onCancel={() => setPendingDelete(null)}
+        />
+      )}
     </div>
   );
 }

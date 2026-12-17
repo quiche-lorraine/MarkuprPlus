@@ -432,7 +432,7 @@ describe('registerOutputHandlers', () => {
       ] as never);
       const result = await handlers.get(IPC_CHANNELS.OUTPUT_DELETE_SESSION)!({}, 'del-1');
       expect(result).toEqual({ success: true });
-      expect(fs.rm).toHaveBeenCalledWith('/tmp/test-output/session-del', { recursive: true, force: true });
+      expect(fs.rm).toHaveBeenCalledWith('/tmp/test-output/session-del', { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     });
   });
 

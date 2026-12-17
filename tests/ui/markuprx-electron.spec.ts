@@ -2080,6 +2080,48 @@ test.describe('QA Assistant desktop application', () => {
     expect(single).not.toContain('Level Two');
   });
 
+  test('deletes sessions from the workspace after a confirmation', async () => {
+    const keptDir = await seedPortraitSession(harness.outputRoot, { id: 'delete-kept', sourceName: 'Kept Session' });
+    const firstDir = await seedPortraitSession(harness.outputRoot, { id: 'delete-first', sourceName: 'First Gone' });
+    const secondDir = await seedPortraitSession(harness.outputRoot, { id: 'delete-second', sourceName: 'Second Gone' });
+
+    const launched = await launchApplication(harness);
+    application = launched.application;
+    const workspace = await openWorkspaceSurface(application, () =>
+      launched.mainWindow.getByRole('button', { name: 'Open Workspace' }).click());
+    await showWorkspaceView(workspace, 'Sessions');
+    const sidebar = workspace.locator('aside[aria-label="Sessions"]');
+
+    await sidebar.getByRole('checkbox', { name: 'Select First Gone for export' }).check();
+    await sidebar.getByRole('checkbox', { name: 'Select Second Gone for export' }).check();
+    const selection = workspace.locator('footer[aria-label="Export selection"]');
+    await selection.getByRole('button', { name: 'Delete Selected' }).click();
+    const dialog = workspace.getByRole('dialog', { name: 'Delete 2 sessions?' });
+    await expect(dialog).toBeVisible();
+    expect(await seriousAccessibilityViolations(workspace)).toEqual([]);
+
+    // Cancel keeps everything.
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(stat(firstDir)).resolves.toBeTruthy();
+
+    await selection.getByRole('button', { name: 'Delete Selected' }).click();
+    await workspace.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+    await expect(workspace.getByRole('status')).toContainText('2 sessions deleted');
+    await expect(sidebar.getByRole('button', { name: /First Gone/ })).toHaveCount(0);
+    await expect(sidebar.getByRole('button', { name: /Second Gone/ })).toHaveCount(0);
+    await expect(selection).toBeHidden();
+    await expect(stat(firstDir)).rejects.toThrow();
+    await expect(stat(secondDir)).rejects.toThrow();
+
+    // One session from the header button.
+    await sidebar.getByRole('button', { name: /Kept Session/ }).click();
+    await workspace.locator('.ws-main__header').getByRole('button', { name: 'Delete' }).click();
+    await workspace.getByRole('dialog', { name: 'Delete this session?' }).getByRole('button', { name: 'Delete' }).click();
+    await expect(workspace.getByRole('status')).toContainText('1 session deleted');
+    await expect(stat(keptDir)).rejects.toThrow();
+  });
+
   test('keeps sessions saved before review items were kept read-only', async () => {
     await seedPortraitSession(harness.outputRoot, {
       id: 'workspace-legacy-session',
