@@ -278,23 +278,11 @@ export interface AppSettings {
   // General
   uiLanguage: UiLanguage;
   outputDirectory: string;
-  launchAtLogin: boolean;
-  checkForUpdates: boolean;
 
   // Recording
   defaultCountdown: 0 | 3 | 5;
-  showTranscriptionPreview: boolean;
-  showAudioWaveform: boolean;
-
-  // Capture
-  pauseThreshold: number; // 500-3000ms
-  minTimeBetweenCaptures: number; // 300-2000ms
-  imageFormat: 'png' | 'jpeg';
-  imageQuality: number; // 1-100 for jpeg
-  maxImageWidth: number; // 800-2400
 
   // Transcription
-  transcriptionService: 'openai';
   /**
    * Provider that transcribes recorded narration: 'local-whisper', or the id
    * of a transcription provider in providers.json.
@@ -305,14 +293,12 @@ export interface AppSettings {
   localWhisperPrompt: string;
   /** Default local Whisper model; 'auto' uses the best downloaded model. */
   localWhisperModel: LocalWhisperModelSetting;
-  enableKeywordTriggers: boolean;
 
   // Hotkeys
   hotkeys: HotkeyConfig;
 
   // Appearance
   theme: 'dark' | 'light' | 'system';
-  accentColor: string;
 
   // Audio
   audioDeviceId: string | null;
@@ -320,8 +306,6 @@ export interface AppSettings {
   // Advanced
   analysisProvider: AnalysisProvider;
   analysisModelsByProvider: AnalysisModelSelections;
-  debugMode: boolean;
-  keepAudioBackups: boolean;
 
   // Feedback service (qa-assistant-web)
   /** Base URL of the hosted feedback service; empty when not configured. */
@@ -335,18 +319,6 @@ export interface AppSettings {
   hasCompletedOnboarding: boolean;
   /** User asked not to be reminded about missing system permissions. */
   suppressPermissionPrompts: boolean;
-
-  // Legacy fields (for migration compatibility)
-  /** @deprecated Use imageQuality instead */
-  screenshotQuality?: number;
-  /** @deprecated Use pauseThreshold instead */
-  pauseThresholdMs?: number;
-  /** @deprecated Clipboard is always available, no setting needed */
-  autoClipboard?: boolean;
-  /** @deprecated Output format is always markdown */
-  outputFormat?: 'markdown' | 'json';
-  /** @deprecated Use audioDeviceId instead */
-  preferredAudioDevice?: string;
 }
 
 /**
@@ -365,35 +337,21 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // General
   uiLanguage: DEFAULT_UI_LANGUAGE,
   outputDirectory: '', // Set dynamically by SettingsManager
-  launchAtLogin: false,
-  checkForUpdates: true,
 
   // Recording
   defaultCountdown: 0,
-  showTranscriptionPreview: true,
-  showAudioWaveform: true,
-
-  // Capture
-  pauseThreshold: 1500,
-  minTimeBetweenCaptures: 500,
-  imageFormat: 'png',
-  imageQuality: 85,
-  maxImageWidth: 1920,
 
   // Transcription
-  transcriptionService: 'openai',
   transcriptionProvider: 'local-whisper',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
   localWhisperModel: 'auto',
-  enableKeywordTriggers: false,
 
   // Hotkeys
   hotkeys: { ...DEFAULT_HOTKEY_CONFIG },
 
   // Appearance
   theme: 'system',
-  accentColor: '#3b82f6',
 
   // Audio
   audioDeviceId: null,
@@ -401,8 +359,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   // Advanced
   analysisProvider: 'anthropic-api',
   analysisModelsByProvider: {},
-  debugMode: false,
-  keepAudioBackups: false,
 
   // Feedback service
   feedbackServiceUrl: '',

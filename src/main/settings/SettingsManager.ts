@@ -125,35 +125,21 @@ const DEFAULT_SETTINGS: AppSettings = {
   // General
   uiLanguage: DEFAULT_UI_LANGUAGE,
   outputDirectory: '', // Set dynamically in constructor
-  launchAtLogin: false,
-  checkForUpdates: true,
 
   // Recording
   defaultCountdown: 0,
-  showTranscriptionPreview: true,
-  showAudioWaveform: true,
-
-  // Capture
-  pauseThreshold: 1500,
-  minTimeBetweenCaptures: 500,
-  imageFormat: 'png',
-  imageQuality: 85,
-  maxImageWidth: 1920,
 
   // Transcription
-  transcriptionService: 'openai',
   transcriptionProvider: 'local-whisper',
   language: 'auto',
   localWhisperPrompt: DEFAULT_WHISPER_INITIAL_PROMPT,
   localWhisperModel: 'auto',
-  enableKeywordTriggers: false,
 
   // Hotkeys
   hotkeys: { ...DEFAULT_HOTKEY_CONFIG },
 
   // Appearance
   theme: 'system',
-  accentColor: '#3b82f6', // Blue-500
 
   // Audio
   audioDeviceId: null,
@@ -161,8 +147,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   // Advanced
   analysisProvider: 'anthropic-api',
   analysisModelsByProvider: {},
-  debugMode: false,
-  keepAudioBackups: false,
   feedbackServiceUrl: '',
   feedbackServiceAutoUpload: false,
   feedbackServiceLastSync: '',
@@ -178,22 +162,11 @@ const DEFAULT_SETTINGS: AppSettings = {
 const SETTINGS_SCHEMA = {
   uiLanguage: { type: 'string', enum: UI_LANGUAGES.map(({ id }) => id) },
   outputDirectory: { type: 'string' },
-  launchAtLogin: { type: 'boolean' },
-  checkForUpdates: { type: 'boolean' },
   defaultCountdown: { type: 'number', enum: [0, 3, 5] },
-  showTranscriptionPreview: { type: 'boolean' },
-  showAudioWaveform: { type: 'boolean' },
-  pauseThreshold: { type: 'number', minimum: 500, maximum: 3000 },
-  minTimeBetweenCaptures: { type: 'number', minimum: 300, maximum: 2000 },
-  imageFormat: { type: 'string', enum: ['png', 'jpeg'] },
-  imageQuality: { type: 'number', minimum: 1, maximum: 100 },
-  maxImageWidth: { type: 'number', minimum: 800, maximum: 2400 },
-  transcriptionService: { type: 'string', enum: ['openai'] },
   transcriptionProvider: { type: 'string', pattern: '^[a-z0-9][a-z0-9._-]{0,63}$' },
   language: { type: 'string' },
   localWhisperPrompt: { type: 'string', maxLength: 2000 },
   localWhisperModel: { type: 'string', enum: ['auto', ...LOCAL_WHISPER_MODELS] },
-  enableKeywordTriggers: { type: 'boolean' },
   hotkeys: {
     type: 'object',
     properties: {
@@ -203,7 +176,6 @@ const SETTINGS_SCHEMA = {
     },
   },
   theme: { type: 'string', enum: ['dark', 'light', 'system'] },
-  accentColor: { type: 'string' },
   audioDeviceId: { type: ['string', 'null'] },
   analysisProvider: {
     type: 'string',
@@ -216,8 +188,6 @@ const SETTINGS_SCHEMA = {
     type: 'object',
     additionalProperties: { type: 'string', minLength: 1, maxLength: 200 },
   },
-  debugMode: { type: 'boolean' },
-  keepAudioBackups: { type: 'boolean' },
   feedbackServiceUrl: { type: 'string' },
   feedbackServiceAutoUpload: { type: 'boolean' },
   feedbackServiceLastSync: { type: 'string' },
@@ -269,7 +239,6 @@ export class SettingsManager implements ISettingsManager {
       ...DEFAULT_HOTKEY_CONFIG,
       ...(this.store.get('hotkeys') || {}),
     });
-    this.normalizeTranscriptionService();
     this.normalizeWhisperPrompt();
 
     console.log('[SettingsManager] Initialized with settings version:', SETTINGS_VERSION);
@@ -395,29 +364,17 @@ export class SettingsManager implements ISettingsManager {
       case 'uiLanguage':
         return isUiLanguage(value);
 
-      case 'pauseThreshold':
-        return typeof value === 'number' && value >= 500 && value <= 3000;
 
-      case 'minTimeBetweenCaptures':
-        return typeof value === 'number' && value >= 300 && value <= 2000;
 
-      case 'imageQuality':
-        return typeof value === 'number' && value >= 1 && value <= 100;
 
-      case 'maxImageWidth':
-        return typeof value === 'number' && value >= 800 && value <= 2400;
 
       case 'defaultCountdown':
         return value === 0 || value === 3 || value === 5;
 
-      case 'imageFormat':
-        return value === 'png' || value === 'jpeg';
 
       case 'theme':
         return value === 'dark' || value === 'light' || value === 'system';
 
-      case 'transcriptionService':
-        return (value as unknown as string) === 'openai';
 
       case 'transcriptionProvider':
         return typeof value === 'string' && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(value);
@@ -431,8 +388,6 @@ export class SettingsManager implements ISettingsManager {
       case 'analysisModelsByProvider':
         return isValidAnalysisModelSelections(value);
 
-      case 'accentColor':
-        return typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value as string);
 
       default:
         return true;
@@ -757,39 +712,13 @@ export class SettingsManager implements ISettingsManager {
   }
 
   /**
-   * Normalize deprecated transcription service values to the current default.
-   */
-  private normalizeTranscriptionService(): void {
-    const current = this.store.get('transcriptionService') as unknown;
-    if (current === 'deepgram') {
-      this.store.set('transcriptionService', 'openai');
-      console.log('[SettingsManager] Normalized legacy transcriptionService "deepgram" -> "openai"');
-    }
-  }
-
-  /**
    * Migrate from v1 (legacy JSON settings) to v2 (electron-store with new schema)
    */
   private migrateV1ToV2(): void {
     console.log('[SettingsManager] Running v1 -> v2 migration');
 
-    // Map old settings to new settings
-    const legacyMappings: Record<string, keyof AppSettings> = {
-      screenshotQuality: 'imageQuality',
-      pauseThresholdMs: 'pauseThreshold',
-    };
-
-    for (const [oldKey, newKey] of Object.entries(legacyMappings)) {
-      const oldValue = this.store.get(oldKey as keyof AppSettings);
-      if (oldValue !== undefined) {
-        this.store.set(newKey, oldValue);
-        this.store.delete(oldKey as keyof AppSettings);
-        console.log(`[SettingsManager] Migrated ${oldKey} -> ${newKey}`);
-      }
-    }
-
     // Remove deprecated settings
-    const deprecatedKeys = ['autoClipboard', 'outputFormat', 'deepgramApiKey'];
+    const deprecatedKeys = ['autoClipboard', 'outputFormat', 'deepgramApiKey', 'screenshotQuality', 'pauseThresholdMs'];
     for (const key of deprecatedKeys) {
       if (this.store.has(key as keyof AppSettings)) {
         this.store.delete(key as keyof AppSettings);

@@ -97,7 +97,7 @@ describe('TierManager hasTranscriptionCapability', () => {
     expect(hasCap).toBe(true);
   });
 
-  it('returns false when only timer-only is available and no OpenAI key', async () => {
+  it('returns false when only timer-only is available and no cloud provider is chosen', async () => {
     const manager = new TierManager();
     vi.spyOn(manager, 'getTierStatuses').mockResolvedValue(
       makeStatuses({

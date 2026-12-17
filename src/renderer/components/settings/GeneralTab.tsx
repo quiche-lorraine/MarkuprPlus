@@ -1,8 +1,7 @@
 import React from 'react';
-import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
 import type { AppSettings } from '../../../shared/types';
 import { UI_LANGUAGES, normalizeUiLanguage } from '../../../shared/uiLanguage';
-import { SettingsSection, ToggleSetting, DirectoryPicker, DropdownSetting } from '../primitives';
+import { SettingsSection, DirectoryPicker, DropdownSetting } from '../primitives';
 import { styles } from './settingsStyles';
 
 export const GeneralTab: React.FC<{
@@ -34,13 +33,5 @@ export const GeneralTab: React.FC<{
       />
     </SettingsSection>
 
-    <SettingsSection title="Startup">
-      <ToggleSetting
-        label="Launch at Login"
-        description={`Start ${PUBLIC_BRAND_NAME} automatically when you log in`}
-        value={settings.launchAtLogin}
-        onChange={(value) => onSettingChange('launchAtLogin', value)}
-      />
-    </SettingsSection>
   </div>
 );

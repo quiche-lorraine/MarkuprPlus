@@ -113,16 +113,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         return (
           <AdvancedTab
             settings={s.settings}
-            openAiApiKey={s.openAiApiKey}
             anthropicApiKey={s.anthropicApiKey}
             whisperModelStatus={s.whisperModelStatus}
             isRepairingLocalTranscription={s.isRepairingLocalTranscription}
             localTranscriptionError={s.localTranscriptionError}
             onSettingChange={s.handleSettingChange}
             onRepairLocalTranscription={s.handleRepairLocalTranscription}
-            onOpenAiApiKeyChange={s.handleOpenAiApiKeyChange}
-            onToggleOpenAiApiKeyVisibility={s.handleToggleOpenAiApiKeyVisibility}
-            onTestOpenAiApiKey={s.handleTestOpenAiApiKey}
             onAnthropicApiKeyChange={s.handleAnthropicApiKeyChange}
             onToggleAnthropicApiKeyVisibility={s.handleToggleAnthropicApiKeyVisibility}
             onTestAnthropicApiKey={s.handleTestAnthropicApiKey}

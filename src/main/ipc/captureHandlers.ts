@@ -11,7 +11,6 @@ import { join } from 'path';
 import { sessionController } from '../SessionController';
 import {
   IPC_CHANNELS,
-  DEFAULT_SETTINGS,
   type CaptureSource,
   type AudioDevice,
   type FocusedElementHint,
@@ -441,10 +440,8 @@ export function registerCaptureHandlers(ctx: IpcContext): void {
   });
 
   ipcMain.handle(IPC_CHANNELS.AUDIO_SET_DEVICE, async (_, deviceId: string) => {
-    const settingsManager = ctx.getSettingsManager();
-    const settings = settingsManager?.getAll() || DEFAULT_SETTINGS;
-    settingsManager?.update({ ...settings, preferredAudioDevice: deviceId });
-    ctx.getMainWindow()?.webContents.send(IPC_CHANNELS.AUDIO_SET_DEVICE, deviceId);
+    // The settings change listener in index.ts hands the device to audio capture.
+    ctx.getSettingsManager()?.set('audioDeviceId', deviceId || null);
     return { success: true };
   });
 }

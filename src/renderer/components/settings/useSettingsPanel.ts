@@ -56,9 +56,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   // State
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const [audioDevices, setAudioDevices] = useState<AudioDevice[]>([]);
-  const [openAiApiKey, setOpenAiApiKey] = useState<ApiKeyState>({
-    value: '', visible: false, testing: false, valid: null, error: null,
-  });
   const [anthropicApiKey, setAnthropicApiKey] = useState<ApiKeyState>({
     value: '', visible: false, testing: false, valid: null, error: null,
   });
@@ -70,15 +67,11 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   const [whisperModelStatus, setWhisperModelStatus] = useState<WhisperModelCheckResult | null>(null);
   const [isRepairingLocalTranscription, setIsRepairingLocalTranscription] = useState(false);
   const [localTranscriptionError, setLocalTranscriptionError] = useState<string | null>(null);
-  const getApiKeyPresence = useCallback(async (): Promise<{ hasOpenAiKey: boolean; hasAnthropicKey: boolean }> => {
+  const hasAnthropicKey = useCallback(async (): Promise<boolean> => {
     try {
-      const [hasOpenAiKey, hasAnthropicKey] = await Promise.all([
-        window.markuprx.settings.hasApiKey('openai'),
-        window.markuprx.settings.hasApiKey('anthropic'),
-      ]);
-      return { hasOpenAiKey, hasAnthropicKey };
+      return await window.markuprx.settings.hasApiKey('anthropic');
     } catch {
-      return { hasOpenAiKey: false, hasAnthropicKey: false };
+      return false;
     }
   }, []);
 
@@ -147,16 +140,13 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
         const loadedSettings = { ...DEFAULT_SETTINGS, ...allSettings };
         setSettings(loadedSettings);
 
-        const [devices, , { hasOpenAiKey, hasAnthropicKey }] = await Promise.all([
+        const [devices, , anthropicKeySaved] = await Promise.all([
           window.markuprx.audio.getDevices(),
           refreshAnalysisProviders(false),
-          getApiKeyPresence(),
+          hasAnthropicKey(),
         ]);
         setAudioDevices(devices);
-        if (hasOpenAiKey) {
-          setOpenAiApiKey((prev) => ({ ...prev, value: MASKED_API_KEY_PLACEHOLDER, valid: true }));
-        }
-        if (hasAnthropicKey) {
+        if (anthropicKeySaved) {
           setAnthropicApiKey((prev) => ({ ...prev, value: MASKED_API_KEY_PLACEHOLDER, valid: true }));
         }
         try {
@@ -171,7 +161,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     };
 
     loadSettings();
-  }, [isOpen, getApiKeyPresence, refreshAnalysisProviders]);
+  }, [isOpen, hasAnthropicKey, refreshAnalysisProviders]);
 
   // ---------------------------------------------------------------------------
   // Setting change handlers
@@ -184,7 +174,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
       setSaveError(null);
       try {
         await window.markuprx.settings.set(key, value);
-        if (key === 'theme' || key === 'accentColor') {
+        if (key === 'theme') {
           window.dispatchEvent(new CustomEvent('markuprx:settings-updated', {
             detail: { type: 'appearance' },
           }));
@@ -195,7 +185,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
             detail: { type: 'analysis-provider', provider: key === 'analysisProvider' ? value : undefined },
           }));
         }
-        if (key !== 'theme' && key !== 'accentColor'
+        if (key !== 'theme'
           && key !== 'analysisProvider' && key !== 'analysisModelsByProvider') {
           // Settings are edited in the workspace window: announce every saved
           // value so the popover (countdown, hotkeys, …) reloads it right away.
@@ -274,77 +264,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   // ---------------------------------------------------------------------------
   // API key handlers
   // ---------------------------------------------------------------------------
-
-  const handleOpenAiApiKeyChange = useCallback((value: string) => {
-    setOpenAiApiKey((prev) => ({ ...prev, value, valid: null, error: null }));
-  }, []);
-
-  const handleToggleOpenAiApiKeyVisibility = useCallback(() => {
-    setOpenAiApiKey((prev) => ({ ...prev, visible: !prev.visible }));
-  }, []);
-
-  const handleTestOpenAiApiKey = useCallback(async () => {
-    setOpenAiApiKey((prev) => ({ ...prev, testing: true, error: null }));
-    try {
-      let candidateKey = openAiApiKey.value.trim();
-      if (candidateKey === MASKED_API_KEY_PLACEHOLDER) {
-        const storedKey = await window.markuprx.settings.getApiKey('openai');
-        if (!storedKey) {
-          setOpenAiApiKey((prev) => ({
-            ...prev, valid: false,
-            error: 'No saved OpenAI key found. Paste your key and test again.',
-          }));
-          return;
-        }
-        candidateKey = storedKey.trim();
-      }
-      const validation = await withTimeout(
-        window.markuprx.settings.testApiKey('openai', candidateKey),
-        API_TEST_TIMEOUT_MS,
-        'OpenAI API test timed out. Please try again.'
-      );
-      if (validation.valid) {
-        setSaveStatus('saving');
-        setSaveError(null);
-        const saved = await withTimeout(
-          window.markuprx.settings.setApiKey('openai', candidateKey),
-          API_SAVE_TIMEOUT_MS,
-          'Saving OpenAI key timed out. Please try again.'
-        );
-        if (!saved) {
-          const message = 'OpenAI key validated, but local save verification failed. Relaunch app and try again.';
-          setSaveStatus('error');
-          setSaveError(message);
-          setOpenAiApiKey((prev) => ({
-            ...prev, valid: false,
-            error: message,
-          }));
-          return;
-        }
-        setOpenAiApiKey((prev) => ({ ...prev, valid: true }));
-        window.dispatchEvent(new CustomEvent('markuprx:settings-updated', { detail: { type: 'api-key', provider: 'openai' } }));
-        setSaveStatus('saved');
-      } else {
-        setOpenAiApiKey((prev) => ({
-          ...prev, valid: false,
-          error: validation.error || 'OpenAI API key test failed. Please try again.',
-        }));
-      }
-    } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : 'Unable to save this setting.';
-      setSaveStatus('error');
-      setSaveError(message);
-      console.error('Failed to save setting:', error);
-      setOpenAiApiKey((prev) => ({
-        ...prev, valid: false,
-        error: buildProviderTestFailureMessage('OpenAI', error),
-      }));
-    } finally {
-      setOpenAiApiKey((prev) => ({ ...prev, testing: false }));
-    }
-  }, [openAiApiKey.value]);
 
   const handleAnthropicApiKeyChange = useCallback((value: string) => {
     setAnthropicApiKey((prev) => ({ ...prev, value, valid: null, error: null }));
@@ -426,8 +345,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     const defaults = {
       uiLanguage: DEFAULT_SETTINGS.uiLanguage,
       outputDirectory: DEFAULT_SETTINGS.outputDirectory,
-      launchAtLogin: DEFAULT_SETTINGS.launchAtLogin,
-      checkForUpdates: DEFAULT_SETTINGS.checkForUpdates,
     };
     setSettings((prev) => ({ ...prev, ...defaults, uiLanguage: prev.uiLanguage }));
     setSaveStatus('saving');
@@ -452,11 +369,7 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   const resetRecordingSection = useCallback(async () => {
     const defaults = {
       defaultCountdown: DEFAULT_SETTINGS.defaultCountdown,
-      showTranscriptionPreview: DEFAULT_SETTINGS.showTranscriptionPreview,
-      showAudioWaveform: DEFAULT_SETTINGS.showAudioWaveform,
       audioDeviceId: DEFAULT_SETTINGS.audioDeviceId,
-      pauseThreshold: DEFAULT_SETTINGS.pauseThreshold,
-      minTimeBetweenCaptures: DEFAULT_SETTINGS.minTimeBetweenCaptures,
     };
     setSettings((prev) => ({ ...prev, ...defaults }));
     setSaveStatus('saving');
@@ -481,7 +394,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
   const resetAppearanceSection = useCallback(async () => {
     const defaults = {
       theme: DEFAULT_SETTINGS.theme,
-      accentColor: DEFAULT_SETTINGS.accentColor,
     };
     setSettings((prev) => ({ ...prev, ...defaults }));
     setSaveStatus('saving');
@@ -532,8 +444,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     const defaults = {
       analysisProvider: DEFAULT_SETTINGS.analysisProvider,
       analysisModelsByProvider: DEFAULT_SETTINGS.analysisModelsByProvider,
-      debugMode: DEFAULT_SETTINGS.debugMode,
-      keepAudioBackups: DEFAULT_SETTINGS.keepAudioBackups,
     };
     setSettings((prev) => ({ ...prev, ...defaults }));
     setSaveStatus('saving');
@@ -565,7 +475,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     try {
       await window.markuprx.settings.clearAllData();
       setSettings(DEFAULT_SETTINGS);
-      setOpenAiApiKey({ value: '', visible: false, testing: false, valid: null, error: null });
       setAnthropicApiKey({ value: '', visible: false, testing: false, valid: null, error: null });
       setAnalysisProviderStatuses([]);
       window.dispatchEvent(new CustomEvent('markuprx:settings-updated', { detail: { type: 'reset' } }));
@@ -626,7 +535,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     // State
     settings,
     audioDevices,
-    openAiApiKey,
     anthropicApiKey,
     saveStatus,
     saveError,
@@ -646,9 +554,6 @@ export function useSettingsPanel(isOpen: boolean, onClose: () => void) {
     refreshAnalysisProviders,
 
     // API key handlers
-    handleOpenAiApiKeyChange,
-    handleToggleOpenAiApiKeyVisibility,
-    handleTestOpenAiApiKey,
     handleAnthropicApiKeyChange,
     handleToggleAnthropicApiKeyVisibility,
     handleTestAnthropicApiKey,

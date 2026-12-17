@@ -7,9 +7,7 @@
  * 1. Welcome - Animated logo, tagline, Get Started button
  * 2. Microphone - Permission request with audio level preview
  * 3. Screen Recording - Permission request with system settings link
- * 4. OpenAI API Key - Input, test, success/error feedback
- * 5. Optional Anthropic API Key - Input, test, success/error feedback
- * 6. Success - Confetti celebration, Start Recording button
+ * 4. Success - Confetti celebration, Start Recording button
  */
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -29,22 +27,12 @@ interface OnboardingProps {
   onSkip: () => void;
 }
 
-type OnboardingStep = 'welcome' | 'microphone' | 'screen' | 'openai' | 'anthropic' | 'success';
+type OnboardingStep = 'welcome' | 'microphone' | 'screen' | 'success';
 
 interface PermissionStatus {
   microphone: 'unknown' | 'pending' | 'granted' | 'denied';
   screen: 'unknown' | 'pending' | 'granted' | 'denied';
 }
-
-interface ApiKeyStatus {
-  value: string;
-  testing: boolean;
-  valid: boolean | null;
-  error: string | null;
-}
-
-const API_TEST_TIMEOUT_MS = 15000;
-const API_SAVE_TIMEOUT_MS = 12000;
 
 function accessiblePrimaryButton(backgroundColor: string): React.CSSProperties {
   return {
@@ -52,21 +40,6 @@ function accessiblePrimaryButton(backgroundColor: string): React.CSSProperties {
     backgroundColor,
     color: getContrastColor(backgroundColor),
   };
-}
-
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, timeoutMessage: string): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
-    promise
-      .then((value) => {
-        clearTimeout(timeout);
-        resolve(value);
-      })
-      .catch((error) => {
-        clearTimeout(timeout);
-        reject(error);
-      });
-  });
 }
 
 // ============================================================================
@@ -795,204 +768,6 @@ const ScreenRecordingStep: React.FC<{
   );
 };
 
-const ApiKeyStep: React.FC<{
-  title: string;
-  helpText: React.ReactNode;
-  placeholder: string;
-  apiKey: ApiKeyStatus;
-  onApiKeyChange: (value: string) => void;
-  onTestApiKey: () => void;
-  onNext: () => void;
-  onSkip: () => void;
-  onBack: () => void;
-  skipLabel: string;
-}> = ({
-  title,
-  helpText,
-  placeholder,
-  apiKey,
-  onApiKeyChange,
-  onTestApiKey,
-  onNext,
-  onSkip,
-  onBack,
-  skipLabel,
-}) => {
-  const inputRef = useRef<HTMLInputElement>(null);
-  const { colors } = useTheme();
-
-  useEffect(() => {
-    // Focus input on mount
-    inputRef.current?.focus();
-  }, []);
-
-  return (
-    <>
-      <div className="ff-contained-dialog__body" style={styles.stepContent}>
-      {/* Illustration */}
-      <div style={styles.illustrationContainer}>
-        <div
-          style={{
-            ...styles.iconCircle,
-            backgroundColor: apiKey.valid ? colors.status.successSubtle : colors.accent.subtle,
-            borderColor: apiKey.valid ? colors.status.success : colors.accent.default,
-          }}
-        >
-          {apiKey.valid ? (
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <path
-                d="M18 24l4 4 8-8"
-                stroke={colors.status.success}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          ) : (
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <path
-                d="M32 20l-8-8-8 8M16 28l8 8 8-8"
-                stroke={colors.accent.default}
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle
-                cx="24"
-                cy="24"
-                r="4"
-                stroke={colors.accent.default}
-                strokeWidth="2.5"
-                fill="none"
-              />
-            </svg>
-          )}
-        </div>
-      </div>
-
-      {/* Title */}
-      <h2 style={styles.stepTitle}>{title}</h2>
-
-      {/* Explanation */}
-      <p style={styles.stepDescription}>{helpText}</p>
-
-      {/* API Key Input */}
-      <div style={styles.inputGroup}>
-        <input
-          ref={inputRef}
-          type="password"
-          placeholder={placeholder}
-          value={apiKey.value}
-          onChange={(e) => onApiKeyChange(e.target.value)}
-          style={{
-            ...styles.input,
-            borderColor: apiKey.error ? colors.status.error : apiKey.valid ? colors.status.success : colors.border.default,
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && apiKey.value.length > 10) {
-              onTestApiKey();
-            }
-          }}
-        />
-        {apiKey.value && (
-          <button
-            style={{
-              ...styles.testButton,
-              backgroundColor: apiKey.testing ? colors.bg.tertiary : colors.accent.default,
-              color: getContrastColor(
-                apiKey.testing ? colors.bg.tertiary : colors.accent.default,
-              ),
-            }}
-            onClick={onTestApiKey}
-            disabled={apiKey.value.length < 10}
-          >
-            {apiKey.testing ? (
-              <span style={styles.spinner} />
-            ) : apiKey.valid ? (
-              'Verified!'
-            ) : (
-              'Test Key'
-            )}
-          </button>
-        )}
-      </div>
-
-      {/* Error Message */}
-      {apiKey.error && (
-        <div style={styles.errorBox}>
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-            <path
-              d="M10 6v4m0 4h.01M19 10a9 9 0 11-18 0 9 9 0 0118 0z"
-              stroke={colors.status.error}
-              strokeWidth="1.5"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>{apiKey.error}</span>
-        </div>
-      )}
-
-      {/* Success Message */}
-      {apiKey.valid && (
-        <div style={styles.successBox}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              stroke={colors.status.success}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-          <span>API key verified! You&apos;re ready to go.</span>
-        </div>
-      )}
-
-      </div>
-
-      <div className="ff-contained-dialog__actions" style={styles.stepActions}>
-
-      {/* Continue Button */}
-      <button
-        style={{
-          ...accessiblePrimaryButton(colors.accent.default),
-          opacity: apiKey.valid ? 1 : 0.5,
-          cursor: apiKey.valid ? 'pointer' : 'not-allowed',
-        }}
-        onClick={onNext}
-        disabled={!apiKey.valid}
-      >
-        Continue
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 20 20"
-          fill="none"
-          style={{ marginLeft: 8 }}
-        >
-          <path
-            d="M7.5 15l5-5-5-5"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
-
-      {/* Skip */}
-      <button style={styles.skipButton} onClick={onSkip}>
-        {skipLabel}
-      </button>
-
-      {/* Back Button */}
-      <button style={styles.backButton} onClick={onBack}>
-        Back
-      </button>
-      </div>
-    </>
-  );
-};
-
 const SuccessStep: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const [showConfetti, setShowConfetti] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -1137,12 +912,10 @@ const SuccessStep: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
 // Progress Dots
 // ============================================================================
 
-const STEPS: OnboardingStep[] = ['welcome', 'microphone', 'screen', 'openai', 'anthropic', 'success'];
+const STEPS: OnboardingStep[] = ['welcome', 'microphone', 'screen', 'success'];
 const PROGRESS_STEPS: Array<{ step: OnboardingStep; label: string }> = [
   { step: 'microphone', label: 'Microphone access' },
   { step: 'screen', label: 'Screen recording' },
-  { step: 'openai', label: 'OpenAI API key' },
-  { step: 'anthropic', label: 'Report generation' },
 ];
 
 const ProgressDots: React.FC<{ currentStep: OnboardingStep }> = ({ currentStep }) => {
@@ -1201,18 +974,6 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
     microphone: 'unknown',
     screen: 'unknown',
   });
-  const [openAiApiKey, setOpenAiApiKey] = useState<ApiKeyStatus>({
-    value: '',
-    testing: false,
-    valid: null,
-    error: null,
-  });
-  const [anthropicApiKey, setAnthropicApiKey] = useState<ApiKeyStatus>({
-    value: '',
-    testing: false,
-    valid: null,
-    error: null,
-  });
   const [slideDirection, setSlideDirection] = useState<'left' | 'right'>('left');
   const dialogRef = useContainedDialogFocus<HTMLDivElement>(true);
 
@@ -1235,9 +996,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
         e.preventDefault();
         if (currentStep === 'welcome') goToStep('microphone');
         else if (currentStep === 'microphone' && permissions.microphone === 'granted') goToStep('screen');
-        else if (currentStep === 'screen' && permissions.screen === 'granted') goToStep('openai');
-        else if (currentStep === 'openai' && openAiApiKey.valid) goToStep('anthropic');
-        else if (currentStep === 'anthropic' && anthropicApiKey.valid) goToStep('success');
+        else if (currentStep === 'screen' && permissions.screen === 'granted') goToStep('success');
         else if (currentStep === 'success') onComplete();
       } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
         e.preventDefault();
@@ -1249,7 +1008,7 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentStep, permissions, openAiApiKey.valid, anthropicApiKey.valid, goToStep, onComplete, dialogRef]);
+  }, [currentStep, permissions, goToStep, onComplete, dialogRef]);
 
   // Check initial permission status on mount
   useEffect(() => {
@@ -1322,110 +1081,6 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
     }
   }, []);
 
-  // Test OpenAI API key
-  const testOpenAiApiKey = useCallback(async () => {
-    setOpenAiApiKey((prev) => ({ ...prev, testing: true, error: null }));
-
-    try {
-      const candidateKey = openAiApiKey.value.trim();
-      const validation = await withTimeout(
-        window.markuprx.settings.testApiKey('openai', candidateKey),
-        API_TEST_TIMEOUT_MS,
-        'OpenAI API test timed out. Please try again.'
-      );
-
-      if (validation.valid) {
-        const saved = await withTimeout(
-          window.markuprx.settings.setApiKey('openai', candidateKey),
-          API_SAVE_TIMEOUT_MS,
-          'Saving OpenAI key timed out. Please try again.'
-        );
-        if (!saved) {
-          setOpenAiApiKey((prev) => ({
-            ...prev,
-            valid: false,
-            error: 'OpenAI key validated, but local save verification failed. Relaunch app and try again.',
-          }));
-          return;
-        }
-
-        setOpenAiApiKey((prev) => ({ ...prev, valid: true }));
-        window.dispatchEvent(
-          new CustomEvent('markuprx:settings-updated', {
-            detail: { type: 'api-key', provider: 'openai', source: 'onboarding' },
-          }),
-        );
-      } else {
-        setOpenAiApiKey((prev) => ({
-          ...prev,
-          valid: false,
-          error: validation.error || 'OpenAI API key test failed. Please try again.',
-        }));
-      }
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Unknown error';
-      setOpenAiApiKey((prev) => ({
-        ...prev,
-        valid: false,
-        error: `Failed to test OpenAI key: ${detail}`,
-      }));
-    } finally {
-      setOpenAiApiKey((prev) => ({ ...prev, testing: false }));
-    }
-  }, [openAiApiKey.value]);
-
-  // Test Anthropic API key
-  const testAnthropicApiKey = useCallback(async () => {
-    setAnthropicApiKey((prev) => ({ ...prev, testing: true, error: null }));
-
-    try {
-      const candidateKey = anthropicApiKey.value.trim();
-      const validation = await withTimeout(
-        window.markuprx.settings.testApiKey('anthropic', candidateKey),
-        API_TEST_TIMEOUT_MS,
-        'Anthropic API test timed out. Please try again.'
-      );
-
-      if (validation.valid) {
-        const saved = await withTimeout(
-          window.markuprx.settings.setApiKey('anthropic', candidateKey),
-          API_SAVE_TIMEOUT_MS,
-          'Saving Anthropic key timed out. Please try again.'
-        );
-        if (!saved) {
-          setAnthropicApiKey((prev) => ({
-            ...prev,
-            valid: false,
-            error: 'Anthropic key validated, but local save verification failed. Relaunch app and try again.',
-          }));
-          return;
-        }
-
-        setAnthropicApiKey((prev) => ({ ...prev, valid: true }));
-        window.dispatchEvent(
-          new CustomEvent('markuprx:settings-updated', {
-            detail: { type: 'api-key', provider: 'anthropic', source: 'onboarding' },
-          }),
-        );
-      } else {
-        setAnthropicApiKey((prev) => ({
-          ...prev,
-          valid: false,
-          error: validation.error || 'Anthropic API key test failed. Please try again.',
-        }));
-      }
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : 'Unknown error';
-      setAnthropicApiKey((prev) => ({
-        ...prev,
-        valid: false,
-        error: `Failed to test Anthropic key: ${detail}`,
-      }));
-    } finally {
-      setAnthropicApiKey((prev) => ({ ...prev, testing: false }));
-    }
-  }, [anthropicApiKey.value]);
-
   // Render current step
   const renderStep = () => {
     switch (currentStep) {
@@ -1447,70 +1102,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
           <ScreenRecordingStep
             status={permissions.screen}
             onRequestPermission={requestScreenPermission}
-            onNext={() => goToStep('openai')}
-            onBack={() => goToStep('microphone', 'right')}
-          />
-        );
-
-      case 'openai':
-        return (
-          <ApiKeyStep
-            title="OpenAI API Key"
-            helpText={
-              <>
-                {PUBLIC_BRAND_NAME} uses OpenAI for post-session narration transcription. Create an API key at{' '}
-                <a
-                  href="https://platform.openai.com/api-keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={styles.link}
-                >
-                  platform.openai.com
-                </a>{' '}
-                (or skip and configure local transcription later).
-              </>
-            }
-            placeholder="Enter your OpenAI API key"
-            apiKey={openAiApiKey}
-            onApiKeyChange={(value) =>
-              setOpenAiApiKey((prev) => ({ ...prev, value, valid: null, error: null }))
-            }
-            onTestApiKey={testOpenAiApiKey}
-            onNext={() => goToStep('anthropic')}
-            onSkip={() => goToStep('anthropic')}
-            onBack={() => goToStep('screen', 'right')}
-            skipLabel="Skip for now — use local transcription"
-          />
-        );
-
-      case 'anthropic':
-        return (
-          <ApiKeyStep
-            title="Report Generation (Optional)"
-            helpText={
-              <>
-                Choose from installed coding-agent CLIs—including Codex, Claude Code, GitHub Copilot, OpenCode, Cursor, Qwen Code, Goose, Amp, Kiro, and Aider—or use Ollama, LM Studio, Anthropic API, or Local Rules later in Settings {'>'} Advanced. If you want Anthropic API, create a key at{' '}
-                <a
-                  href="https://console.anthropic.com/settings/keys"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={styles.link}
-                >
-                  console.anthropic.com
-                </a>{' '}
-                (or skip and configure in Settings &gt; Advanced later).
-              </>
-            }
-            placeholder="Enter your Anthropic API key"
-            apiKey={anthropicApiKey}
-            onApiKeyChange={(value) =>
-              setAnthropicApiKey((prev) => ({ ...prev, value, valid: null, error: null }))
-            }
-            onTestApiKey={testAnthropicApiKey}
             onNext={() => goToStep('success')}
-            onSkip={() => goToStep('success')}
-            onBack={() => goToStep('openai', 'right')}
-            skipLabel="Skip — configure report generation later"
+            onBack={() => goToStep('microphone', 'right')}
           />
         );
 
@@ -1543,10 +1136,8 @@ export const Onboarding: React.FC<OnboardingProps> = ({ onComplete, onSkip }) =>
         {/* ARIA live region for step announcements */}
         <div aria-live="polite" aria-atomic="true" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>
           {currentStep === 'welcome' && `Welcome to ${PUBLIC_BRAND_NAME} setup`}
-          {currentStep === 'microphone' && 'Step 1 of 4: Microphone access'}
-          {currentStep === 'screen' && 'Step 2 of 4: Screen recording'}
-          {currentStep === 'openai' && 'Step 3 of 4: OpenAI API key'}
-          {currentStep === 'anthropic' && 'Step 4 of 4: Optional report generation setup'}
+          {currentStep === 'microphone' && 'Step 1 of 2: Microphone access'}
+          {currentStep === 'screen' && 'Step 2 of 2: Screen recording'}
           {currentStep === 'success' && 'Setup complete'}
         </div>
 
