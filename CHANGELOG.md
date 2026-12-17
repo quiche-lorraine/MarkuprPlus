@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.6.1...v0.7.0) (2026-12-17)
+
+
+### Features
+
+* **report:** let the AI pick relevant auto screenshots ([#50](https://github.com/quiche-lorraine/qa-assistant/issues/50)) ([4061c95](https://github.com/quiche-lorraine/qa-assistant/commit/4061c95f0c62ea9d7b0e86b3729a194021d55d0e))
+
+
+### Bug Fixes
+
+* **workspace:** delete sessions from the Sessions view ([#48](https://github.com/quiche-lorraine/qa-assistant/issues/48)) ([10b46c6](https://github.com/quiche-lorraine/qa-assistant/commit/10b46c653aebcdcbd03d34e3e9205ab27a21a696))
+
 ## [0.6.1](https://github.com/quiche-lorraine/qa-assistant/compare/v0.6.0...v0.6.1) (2026-12-16)
 
 
