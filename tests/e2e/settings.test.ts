@@ -159,8 +159,8 @@ describe('Settings E2E', () => {
     });
 
     it('should set and persist a setting value', () => {
-      settings.set('debugMode', true);
-      expect(settings.get('debugMode')).toBe(true);
+      settings.set('suppressPermissionPrompts', true);
+      expect(settings.get('suppressPermissionPrompts')).toBe(true);
     });
 
     it('should return all settings', () => {
@@ -170,26 +170,26 @@ describe('Settings E2E', () => {
     });
 
     it('should reset all settings to defaults', () => {
-      settings.set('debugMode', true);
+      settings.set('suppressPermissionPrompts', true);
       settings.set('theme', 'dark');
 
       settings.reset();
 
       // After reset, values should match defaults
-      expect(settings.get('debugMode')).toBe(false);
+      expect(settings.get('suppressPermissionPrompts')).toBe(false);
     });
 
     it('should update multiple settings at once', () => {
       const result = settings.update({
-        debugMode: true,
+        suppressPermissionPrompts: true,
         theme: 'dark',
-        imageQuality: 90,
+        defaultCountdown: 5,
       });
 
       expect(result).toBeDefined();
-      expect(settings.get('debugMode')).toBe(true);
+      expect(settings.get('suppressPermissionPrompts')).toBe(true);
       expect(settings.get('theme')).toBe('dark');
-      expect(settings.get('imageQuality')).toBe(90);
+      expect(settings.get('defaultCountdown')).toBe(5);
     });
   });
 
@@ -198,29 +198,9 @@ describe('Settings E2E', () => {
   // ===========================================================================
 
   describe('Validation', () => {
-    it('should reject pauseThreshold outside 500-3000', () => {
-      settings.set('pauseThreshold', 100); // Too low
-      // Invalid values are silently rejected
-      expect(settings.get('pauseThreshold')).not.toBe(100);
-    });
 
-    it('should accept pauseThreshold within range', () => {
-      settings.set('pauseThreshold', 1000);
-      expect(settings.get('pauseThreshold')).toBe(1000);
-    });
 
-    it('should reject imageQuality outside 1-100', () => {
-      settings.set('imageQuality', 0); // Too low
-      expect(settings.get('imageQuality')).not.toBe(0);
 
-      settings.set('imageQuality', 101); // Too high
-      expect(settings.get('imageQuality')).not.toBe(101);
-    });
-
-    it('should accept valid imageQuality', () => {
-      settings.set('imageQuality', 50);
-      expect(settings.get('imageQuality')).toBe(50);
-    });
 
     it('should accept defaultCountdown values 0, 3, 5', () => {
       for (const value of [0, 3, 5] as const) {
@@ -234,18 +214,7 @@ describe('Settings E2E', () => {
       expect(settings.get('defaultCountdown')).not.toBe(2);
     });
 
-    it('should accept valid imageFormat values', () => {
-      settings.set('imageFormat', 'png');
-      expect(settings.get('imageFormat')).toBe('png');
 
-      settings.set('imageFormat', 'jpeg');
-      expect(settings.get('imageFormat')).toBe('jpeg');
-    });
-
-    it('should reject invalid imageFormat', () => {
-      settings.set('imageFormat', 'gif' as any);
-      expect(settings.get('imageFormat')).not.toBe('gif');
-    });
 
     it('should accept valid theme values', () => {
       for (const theme of ['dark', 'light', 'system'] as const) {
@@ -259,25 +228,9 @@ describe('Settings E2E', () => {
       expect(settings.get('theme')).not.toBe('midnight');
     });
 
-    it('should validate accentColor as hex color', () => {
-      settings.set('accentColor', '#FF5733');
-      expect(settings.get('accentColor')).toBe('#FF5733');
-    });
 
-    it('should reject invalid accentColor', () => {
-      settings.set('accentColor', 'not-a-color');
-      expect(settings.get('accentColor')).not.toBe('not-a-color');
-    });
 
-    it('should reject maxImageWidth outside 800-2400', () => {
-      settings.set('maxImageWidth', 400); // Too low
-      expect(settings.get('maxImageWidth')).not.toBe(400);
-    });
 
-    it('should reject minTimeBetweenCaptures outside 300-2000', () => {
-      settings.set('minTimeBetweenCaptures', 100); // Too low
-      expect(settings.get('minTimeBetweenCaptures')).not.toBe(100);
-    });
   });
 
   // ===========================================================================
@@ -348,10 +301,10 @@ describe('Settings E2E', () => {
       const callback = vi.fn();
       settings.onChange(callback);
 
-      settings.set('debugMode', true);
+      settings.set('suppressPermissionPrompts', true);
 
       expect(callback).toHaveBeenCalledWith(
-        'debugMode',
+        'suppressPermissionPrompts',
         true,
         expect.anything()
       );
@@ -361,12 +314,12 @@ describe('Settings E2E', () => {
       const callback = vi.fn();
       const unsubscribe = settings.onChange(callback);
 
-      settings.set('debugMode', true);
+      settings.set('suppressPermissionPrompts', true);
       expect(callback).toHaveBeenCalledTimes(1);
 
       unsubscribe();
 
-      settings.set('debugMode', false);
+      settings.set('suppressPermissionPrompts', false);
       expect(callback).toHaveBeenCalledTimes(1); // Not called again
     });
 
@@ -393,7 +346,7 @@ describe('Settings E2E', () => {
       settings.onChange(normalCallback);
 
       // Should not throw
-      settings.set('debugMode', true);
+      settings.set('suppressPermissionPrompts', true);
 
       expect(errorCallback).toHaveBeenCalled();
       expect(normalCallback).toHaveBeenCalled();
@@ -412,14 +365,7 @@ describe('Settings E2E', () => {
     it('should have correct default settings structure', () => {
       expect(DEFAULT_SETTINGS).toBeDefined();
       expect(DEFAULT_SETTINGS.theme).toBe('system');
-      expect(DEFAULT_SETTINGS.debugMode).toBe(false);
-      expect(DEFAULT_SETTINGS.launchAtLogin).toBe(false);
-      expect(DEFAULT_SETTINGS.checkForUpdates).toBe(true);
       expect(DEFAULT_SETTINGS.defaultCountdown).toBe(0);
-      expect(DEFAULT_SETTINGS.imageFormat).toBe('png');
-      expect(DEFAULT_SETTINGS.imageQuality).toBe(85);
-      expect(DEFAULT_SETTINGS.pauseThreshold).toBe(1500);
-      expect(DEFAULT_SETTINGS.transcriptionService).toBe('openai');
       expect(DEFAULT_SETTINGS.hasCompletedOnboarding).toBe(false);
     });
 
@@ -443,11 +389,11 @@ describe('Settings E2E', () => {
 
   describe('Edge Cases', () => {
     it('should handle boolean settings correctly', () => {
-      settings.set('debugMode', true);
-      expect(settings.get('debugMode')).toBe(true);
+      settings.set('suppressPermissionPrompts', true);
+      expect(settings.get('suppressPermissionPrompts')).toBe(true);
 
-      settings.set('debugMode', false);
-      expect(settings.get('debugMode')).toBe(false);
+      settings.set('suppressPermissionPrompts', false);
+      expect(settings.get('suppressPermissionPrompts')).toBe(false);
     });
 
     it('should handle string settings correctly', () => {

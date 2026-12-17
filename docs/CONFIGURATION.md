@@ -7,7 +7,6 @@ This guide covers all markuprx settings and how to customize them for your workf
 - [Accessing Settings](#accessing-settings)
 - [General Settings](#general-settings)
 - [Recording Settings](#recording-settings)
-- [Capture Settings](#capture-settings)
 - [Appearance Settings](#appearance-settings)
 - [Hotkey Settings](#hotkey-settings)
 - [Advanced Settings](#advanced-settings)
@@ -44,24 +43,6 @@ To change:
 - Choose a cloud-synced folder (Dropbox, iCloud, etc.) for automatic backup
 - Avoid network drives for best performance
 
-### Launch at Login
-
-**Default**: Off
-
-When enabled, markuprx starts automatically when you log in to your computer.
-
-**macOS**: Adds markuprx to Login Items
-**Windows**: Creates a startup registry entry
-**Linux**: Creates a `.desktop` autostart file
-
-### Check for Updates
-
-**Default**: On
-
-When enabled, markuprx checks for updates on launch and notifies you when a new version is available.
-
-Updates are never installed automatically - you always have control.
-
 ## Recording Settings
 
 ### Countdown Before Recording
@@ -76,87 +57,6 @@ A countdown timer before recording begins, giving you time to:
 
 Set to 0 for immediate recording.
 
-### Show Transcription Preview
-
-**Default**: On
-
-Displays a live transcription overlay during recording, showing:
-- What markuprx hears
-- Confidence indicators
-- Last 100 characters of transcription
-
-Disable if you find it distracting.
-
-### Show Audio Waveform
-
-**Default**: On
-
-Displays a visual audio level indicator during recording, helping you:
-- Confirm your microphone is working
-- See when voice activity is detected
-- Adjust speaking volume
-
-## Capture Settings
-
-### Pause Threshold
-
-**Default**: 1500ms (1.5 seconds)
-**Range**: 500ms - 3000ms
-
-How long you must pause speaking before markuprx captures a screenshot.
-
-**Lower values (500-1000ms)**:
-- More screenshots captured
-- Good for detailed feedback
-- May capture unintended screenshots
-
-**Higher values (2000-3000ms)**:
-- Fewer screenshots captured
-- Good for general overviews
-- Requires deliberate pauses
-
-### Minimum Time Between Captures
-
-**Default**: 500ms
-**Range**: 300ms - 2000ms
-
-The minimum gap between automatic screenshots, preventing:
-- Duplicate screenshots
-- Rapid-fire captures during stuttering
-- Overwhelming screenshot counts
-
-### Image Format
-
-**Default**: PNG
-**Options**: PNG, JPEG
-
-- **PNG**: Lossless quality, larger files, best for text/UI
-- **JPEG**: Smaller files, configurable quality, good for photos
-
-### Image Quality (JPEG only)
-
-**Default**: 85%
-**Range**: 1-100%
-
-Higher values = better quality but larger files.
-
-Recommended:
-- **85-95%**: High quality, reasonable file size
-- **70-84%**: Good balance
-- **50-69%**: Smaller files, visible compression
-
-### Maximum Image Width
-
-**Default**: 1920px
-**Range**: 800px - 2400px
-
-Screenshots wider than this are scaled down, which:
-- Reduces file size
-- Maintains readability
-- Works well in most documents
-
-For 4K displays, consider increasing to 2400px.
-
 ## Appearance Settings
 
 ### Theme
@@ -167,23 +67,6 @@ For 4K displays, consider increasing to 2400px.
 - **System**: Matches your operating system theme
 - **Dark**: Always use dark theme
 - **Light**: Always use light theme
-
-### Accent Color
-
-**Default**: Blue (#3B82F6)
-**Options**: 9 presets + custom color
-
-The accent color is used for:
-- Recording indicator
-- Buttons and links
-- Focus states
-- Progress indicators
-
-Preset colors:
-- Blue, Purple, Pink, Red, Orange
-- Amber, Emerald, Teal, Cyan
-
-Or use the custom color picker for any color.
 
 ## Hotkey Settings
 
@@ -226,34 +109,13 @@ If a hotkey conflicts with another application or system shortcut:
 
 ## Advanced Settings
 
-### OpenAI API Key
+### Anthropic API Key
 
-Your OpenAI API key for transcription. See [Getting Started](GETTING_STARTED.md) for setup instructions.
+Shown when the report provider is **Anthropic API**. Cloud transcription and other report providers are set up in **Providers** and **Services** instead.
 
 **Security**: The API key is stored securely using:
-- macOS: Keychain
 - Windows: Credential Manager
 - Linux: Secret Service (libsecret)
-
-### Debug Mode
-
-**Default**: Off
-
-When enabled:
-- Verbose logging in DevTools console
-- Additional diagnostic information
-- Performance metrics
-
-Useful for troubleshooting. Disable for normal use.
-
-### Keep Audio Backups
-
-**Default**: Off
-
-When enabled, markuprx saves the raw audio from each session:
-- Stored as `.wav` files in the session folder
-- Useful if transcription needs correction
-- Increases storage usage
 
 ## Configuration File
 
@@ -268,24 +130,12 @@ markuprx stores settings in a JSON file:
 ```json
 {
   "outputDirectory": "/Users/you/Documents/markuprx",
-  "launchAtLogin": false,
-  "checkForUpdates": true,
   "defaultCountdown": 3,
-  "showTranscriptionPreview": true,
-  "showAudioWaveform": true,
-  "pauseThreshold": 1500,
-  "minTimeBetweenCaptures": 500,
-  "imageFormat": "png",
-  "imageQuality": 85,
-  "maxImageWidth": 1920,
   "theme": "system",
-  "accentColor": "#3B82F6",
   "hotkeys": {
     "toggleRecording": "CommandOrControl+Shift+F",
     "manualScreenshot": "CommandOrControl+Shift+S"
-  },
-  "debugMode": false,
-  "keepAudioBackups": false
+  }
 }
 ```
 

@@ -36,8 +36,4 @@ npm test
 
 ## BYOK Requirements (Open Source Mode)
 
-For full report quality in this repo version:
-- OpenAI API key (transcription)
-- Anthropic API key (analysis)
-
-Keys are configured in-app under `Settings > Advanced`.
+Transcription runs locally with Whisper; no key is needed. For an AI report, pick a report provider in `Settings > Services` (a CLI such as Claude Code, a local model, or a cloud provider added in `Settings > Providers`).

@@ -45,7 +45,6 @@ export { KeyboardShortcuts, default as KeyboardShortcutsPanel } from './Keyboard
 export { HotkeyHint, ToggleRecordingHint, ManualScreenshotHint, getHotkeyText } from './HotkeyHint';
 
 // Transcription tier selector
-export { TranscriptionTierSelector, type TranscriptionTier } from './TranscriptionTierSelector';
 
 // Settings panel
 export { SettingsPanel, default as SettingsPanelDefault } from './SettingsPanel';

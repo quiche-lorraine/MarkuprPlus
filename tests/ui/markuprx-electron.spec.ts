@@ -1673,11 +1673,6 @@ test.describe('QA Assistant desktop application', () => {
     await expectNoLegacyBrandInVisibleCopy(window);
     await wizard.getByRole('button', { name: 'Continue' }).click();
     await expectNoLegacyBrandInVisibleCopy(window);
-    await wizard.getByRole('button', { name: /Skip for now/ }).click();
-    await expectNoLegacyBrandInVisibleCopy(window);
-    await wizard.getByRole('button', {
-      name: /Skip — configure report generation later/,
-    }).click();
     await expect(window.getByRole('heading', { name: /You're All Set!/ })).toBeVisible();
     await expectNoLegacyBrandInVisibleCopy(window);
   });
@@ -2305,7 +2300,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect(window.getByRole('heading', { name: 'Microphone Access' })).toBeVisible();
     await expectWizardRegions('Continue');
     let progress = wizard.getByRole('list', { name: 'Setup progress' });
-    await expect(progress.getByRole('listitem')).toHaveCount(4);
+    await expect(progress.getByRole('listitem')).toHaveCount(2);
     await expect(progress.getByRole('listitem').filter({ hasText: 'Microphone access' }))
       .toHaveAttribute('aria-current', 'step');
     await expectWizardA11yInBothThemes();
@@ -2317,22 +2312,6 @@ test.describe('QA Assistant desktop application', () => {
       .toHaveAttribute('aria-current', 'step');
     await expectWizardA11yInBothThemes();
     await window.getByRole('button', { name: 'Continue' }).click();
-    await expectWizardRegions(/Skip for now/);
-    progress = wizard.getByRole('list', { name: 'Setup progress' });
-    await expect(progress.getByRole('listitem').filter({ hasText: 'OpenAI API key' }))
-      .toHaveAttribute('aria-current', 'step');
-    const openAiHelp = wizard.getByRole('link', { name: 'platform.openai.com' });
-    await expect(openAiHelp).toHaveCSS('text-decoration-line', 'underline');
-    await expectWizardA11yInBothThemes();
-    await window.getByRole('button', { name: /Skip for now/ }).click();
-    await expectWizardRegions(/Skip — configure report generation later/);
-    progress = wizard.getByRole('list', { name: 'Setup progress' });
-    await expect(progress.getByRole('listitem').filter({ hasText: 'Report generation' }))
-      .toHaveAttribute('aria-current', 'step');
-    const anthropicHelp = wizard.getByRole('link', { name: 'console.anthropic.com' });
-    await expect(anthropicHelp).toHaveCSS('text-decoration-line', 'underline');
-    await expectWizardA11yInBothThemes();
-    await window.getByRole('button', { name: /Skip — configure report generation later/ }).click();
 
     await expect(window.getByRole('heading', { name: /You're All Set!/ })).toBeVisible();
     await expectWizardRegions('Start Your First Recording');
@@ -3469,7 +3448,7 @@ test.describe('QA Assistant desktop application', () => {
     await expect.poll(() => window.evaluate(() => window.markuprx.settings.get('theme'))).toBe('dark');
   });
 
-  test('applies custom appearance settings immediately and restores them from app settings', async () => {
+  test('applies the theme immediately and restores it from app settings', async () => {
     let launched = await launchApplication(harness);
     application = launched.application;
     let popover = launched.mainWindow;
@@ -3479,25 +3458,7 @@ test.describe('QA Assistant desktop application', () => {
     await window.getByLabel('Theme Mode').selectOption('dark');
     await expect.poll(() => window.evaluate(() =>
       document.documentElement.getAttribute('data-theme'))).toBe('dark');
-
-    const customAccent = '#123456';
-    await window.getByLabel('Choose a custom accent color').evaluate((element, value) => {
-      const input = element as HTMLInputElement;
-      const nativeSetter = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        'value',
-      )?.set;
-      nativeSetter?.call(input, value);
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-    }, customAccent);
-    await expect.poll(() => window.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--accent-default').trim(),
-    )).toBe(customAccent);
-    await expect.poll(() => window.evaluate(async () => ({
-      theme: await window.markuprx.settings.get('theme'),
-      accentColor: await window.markuprx.settings.get('accentColor'),
-    }))).toEqual({ theme: 'dark', accentColor: customAccent });
+    await expect.poll(() => window.evaluate(() => window.markuprx.settings.get('theme'))).toBe('dark');
     await expect(window.getByText('Saved', { exact: true })).toBeVisible();
 
     // Prove the canonical Electron settings store restores appearance instead of
@@ -3509,27 +3470,13 @@ test.describe('QA Assistant desktop application', () => {
     launched = await launchApplication(harness);
     application = launched.application;
     popover = launched.mainWindow;
-    await expect.poll(() => popover.evaluate(() => ({
-      theme: document.documentElement.getAttribute('data-theme'),
-      accent: getComputedStyle(document.documentElement)
-        .getPropertyValue('--accent-default')
-        .trim(),
-    }))).toEqual({ theme: 'dark', accent: customAccent });
+    await expect.poll(() => popover.evaluate(() =>
+      document.documentElement.getAttribute('data-theme'))).toBe('dark');
 
     window = await openWorkspaceView(application, popover, 'Settings');
     const appearanceSection = await revealSettingsSection(window, 'Appearance');
     await appearanceSection.getByTitle('Reset section to defaults').click();
-    await expect.poll(() => window.evaluate(async () => ({
-      theme: await window.markuprx.settings.get('theme'),
-      accentColor: await window.markuprx.settings.get('accentColor'),
-      appliedAccent: getComputedStyle(document.documentElement)
-        .getPropertyValue('--accent-default')
-        .trim(),
-    }))).toEqual({
-      theme: 'system',
-      accentColor: '#3b82f6',
-      appliedAccent: '#3b82f6',
-    });
+    await expect.poll(() => window.evaluate(() => window.markuprx.settings.get('theme'))).toBe('system');
   });
 
   test('selects the deterministic window and enters the annotation-ready recording HUD', async () => {

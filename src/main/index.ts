@@ -2105,7 +2105,6 @@ app.whenReady().then(async () => {
       outputDirectory: outputRoot,
       analysisProvider: 'rules',
       defaultCountdown: 0,
-      checkForUpdates: false,
       // Skip onboarding when asked; otherwise keep what the profile stored,
       // so a relaunch after finishing onboarding does not show it again.
       ...(process.env.MARKUPRX_E2E_SKIP_ONBOARDING === '1' ? { hasCompletedOnboarding: true } : {}),
@@ -2115,7 +2114,11 @@ app.whenReady().then(async () => {
   const localWhisperPrompt = settingsManager.get('localWhisperPrompt');
   whisperService.setInitialPrompt(localWhisperPrompt);
   applyLocalWhisperModelSetting(settingsManager.get('localWhisperModel'));
+  audioCapture.setDevice(settingsManager.get('audioDeviceId'));
   settingsManager.onChange((key, value) => {
+    if (key === 'audioDeviceId') {
+      audioCapture.setDevice(typeof value === 'string' ? value : null);
+    }
     if (key === 'localWhisperPrompt' && typeof value === 'string') {
       whisperService.setInitialPrompt(value);
     }
@@ -2125,15 +2128,9 @@ app.whenReady().then(async () => {
   });
   console.log('[Main] Settings loaded');
 
-  // 3. Determine onboarding readiness from persisted flag or BYOK keys + transcription path
-  const [hasOpenAiKey, hasAnthropicKey] = await Promise.all([
-    settingsManager.hasApiKey('openai'),
-    settingsManager.hasApiKey('anthropic'),
-  ]);
-  const hasLocalWhisperModel = modelDownloadManager.hasAnyModel();
-  const hasTranscriptionPath = hasOpenAiKey || hasLocalWhisperModel;
+  // 3. Onboarding is done once saved, or when a Whisper model is already installed
   const storedOnboardingCompletion = settingsManager.get('hasCompletedOnboarding');
-  hasCompletedOnboarding = storedOnboardingCompletion || (hasAnthropicKey && hasTranscriptionPath);
+  hasCompletedOnboarding = storedOnboardingCompletion || modelDownloadManager.hasAnyModel();
   if (hasCompletedOnboarding && !storedOnboardingCompletion) {
     settingsManager.set('hasCompletedOnboarding', true);
   }

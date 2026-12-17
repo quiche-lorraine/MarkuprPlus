@@ -1,23 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppSettings, WhisperModelCheckResult } from '../../../shared/types';
 import { useTheme } from '../../hooks/useTheme';
-import { SettingsSection, ToggleSetting, ApiKeyInput, DangerButton } from '../primitives';
+import { SettingsSection, ApiKeyInput, DangerButton } from '../primitives';
 import type { ApiKeyState } from '../primitives';
 import { styles } from './settingsStyles';
 import { WhisperModelList } from './WhisperModelList';
 
 export const AdvancedTab: React.FC<{
   settings: AppSettings;
-  openAiApiKey: ApiKeyState;
   anthropicApiKey: ApiKeyState;
   whisperModelStatus: WhisperModelCheckResult | null;
   isRepairingLocalTranscription: boolean;
   localTranscriptionError: string | null;
   onSettingChange: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onRepairLocalTranscription: () => void;
-  onOpenAiApiKeyChange: (value: string) => void;
-  onToggleOpenAiApiKeyVisibility: () => void;
-  onTestOpenAiApiKey: () => void;
   onAnthropicApiKeyChange: (value: string) => void;
   onToggleAnthropicApiKeyVisibility: () => void;
   onTestAnthropicApiKey: () => void;
@@ -27,16 +23,12 @@ export const AdvancedTab: React.FC<{
   onResetSection: () => void;
 }> = ({
   settings,
-  openAiApiKey,
   anthropicApiKey,
   whisperModelStatus,
   isRepairingLocalTranscription,
   localTranscriptionError,
   onSettingChange,
   onRepairLocalTranscription,
-  onOpenAiApiKeyChange,
-  onToggleOpenAiApiKeyVisibility,
-  onTestOpenAiApiKey,
   onAnthropicApiKeyChange,
   onToggleAnthropicApiKeyVisibility,
   onTestAnthropicApiKey,
@@ -156,49 +148,6 @@ export const AdvancedTab: React.FC<{
       </div>
     </SettingsSection>
 
-    <SettingsSection
-      title="Credentials"
-      description="Keys are stored locally and only used for their named service."
-    >
-      <div style={styles.settingDescription}>
-        The OpenAI key backs the OpenAI transcription provider. Report generation uses the provider and model selected above.
-      </div>
-    </SettingsSection>
-
-    {/* OpenAI API Key (BYOK primary transcription fallback) */}
-    <SettingsSection
-      title="OpenAI API Key"
-      description="Saving a key adds and selects the OpenAI transcription provider"
-    >
-      <div style={styles.serviceInfo}>
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-          <path
-            d="M12 3l2.4 1.4 2.8-.3 1.2 2.6 2.3 1.6-.8 2.7.8 2.7-2.3 1.6-1.2 2.6-2.8-.3L12 21l-2.4-1.4-2.8.3-1.2-2.6-2.3-1.6.8-2.7-.8-2.7 2.3-1.6 1.2-2.6 2.8.3L12 3z"
-            stroke={colors.status.success}
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M9.5 12h5M12 9.5v5" stroke={colors.status.success} strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-        <div>
-          <span style={styles.serviceName}>OpenAI Audio Transcription</span>
-          <span style={styles.serviceDescription}>
-            Post-session narration transcription with whisper-1, when OpenAI is the selected provider.
-          </span>
-        </div>
-      </div>
-      <ApiKeyInput
-        label="API Key"
-        description="Optional when local transcription is available"
-        serviceName="OpenAI"
-        apiKey={openAiApiKey}
-        onApiKeyChange={onOpenAiApiKeyChange}
-        onToggleVisibility={onToggleOpenAiApiKeyVisibility}
-        onTest={onTestOpenAiApiKey}
-      />
-    </SettingsSection>
-
     {settings.analysisProvider === 'anthropic-api' && (
       <SettingsSection
         title="Anthropic API Key"
@@ -229,21 +178,6 @@ export const AdvancedTab: React.FC<{
       />
       </SettingsSection>
     )}
-
-    <SettingsSection title="Debug & Backup">
-      <ToggleSetting
-        label="Debug Mode"
-        description="Enable verbose logging for troubleshooting"
-        value={settings.debugMode}
-        onChange={(value) => onSettingChange('debugMode', value)}
-      />
-      <ToggleSetting
-        label="Keep Audio Backups"
-        description="Save audio recordings alongside transcriptions"
-        value={settings.keepAudioBackups}
-        onChange={(value) => onSettingChange('keepAudioBackups', value)}
-      />
-    </SettingsSection>
 
     <SettingsSection title="Settings Management">
       <div style={styles.settingRow}>

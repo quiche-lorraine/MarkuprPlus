@@ -86,12 +86,15 @@ function makeCtx(): IpcContext {
     getSettingsManager: () => ({
       getAll: vi.fn(() => ({})),
       update: vi.fn(),
+      set: settingsSet,
     } as never),
     getWindowsTaskbar: () => null,
     getHasCompletedOnboarding: () => true,
     setHasCompletedOnboarding: vi.fn(),
   };
 }
+
+const settingsSet = vi.fn();
 
 describe('extensionFromMimeType', () => {
   it('returns .mp4 for mp4', () => {
@@ -365,9 +368,10 @@ describe('registerCaptureHandlers', () => {
   });
 
   describe('AUDIO_SET_DEVICE', () => {
-    it('updates preferred audio device', async () => {
+    it('saves the chosen microphone in settings', async () => {
       const result = await handlers.get(IPC_CHANNELS.AUDIO_SET_DEVICE)!({}, 'device-1') as { success: boolean };
       expect(result.success).toBe(true);
+      expect(settingsSet).toHaveBeenCalledWith('audioDeviceId', 'device-1');
     });
   });
 });

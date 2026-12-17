@@ -1,21 +1,14 @@
 import React from 'react';
 import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
 import type { AppSettings } from '../../../shared/types';
-import { darkTheme, lightTheme } from '../../styles/theme';
-import { getContrastColor, useTheme } from '../../hooks/useTheme';
-import { SettingsSection, DropdownSetting, ColorPicker } from '../primitives';
+import { SettingsSection, DropdownSetting } from '../primitives';
 import { styles } from './settingsStyles';
 
 export const AppearanceTab: React.FC<{
   settings: AppSettings;
   onSettingChange: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   onResetSection: () => void;
-}> = ({ settings, onSettingChange, onResetSection }) => {
-  const { isDark } = useTheme();
-  const previewColors = settings.theme === 'system'
-    ? (isDark ? darkTheme : lightTheme)
-    : settings.theme === 'light' ? lightTheme : darkTheme;
-  return (
+}> = ({ settings, onSettingChange, onResetSection }) => (
   <div style={styles.tabContent}>
     <SettingsSection
       title="Theme"
@@ -34,49 +27,5 @@ export const AppearanceTab: React.FC<{
         onChange={(value) => onSettingChange('theme', value as 'system' | 'dark' | 'light')}
       />
     </SettingsSection>
-
-    <SettingsSection title="Accent Color">
-      <ColorPicker
-        label="Accent Color"
-        description="Used for buttons, links, and highlights"
-        value={settings.accentColor}
-        onChange={(value) => onSettingChange('accentColor', value)}
-      />
-    </SettingsSection>
-
-    {/* Live Preview */}
-    <SettingsSection title="Preview">
-      <div style={styles.themePreview}>
-        <div
-          style={{
-            ...styles.previewCard,
-            backgroundColor: previewColors.bg.primary,
-            borderColor: previewColors.border.default,
-          }}
-        >
-          <div style={styles.previewHeader}>
-            <div style={{ ...styles.previewDot, backgroundColor: settings.accentColor }} />
-            <span
-              style={{
-                ...styles.previewTitle,
-                color: previewColors.text.primary,
-              }}
-            >
-              Recording Session
-            </span>
-          </div>
-          <button
-            style={{
-              ...styles.previewButton,
-              backgroundColor: settings.accentColor,
-              color: getContrastColor(settings.accentColor),
-            }}
-          >
-            Start Recording
-          </button>
-        </div>
-      </div>
-    </SettingsSection>
   </div>
-  );
-};
+);

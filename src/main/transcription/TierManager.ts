@@ -126,11 +126,10 @@ export class TierManager extends EventEmitter {
       return true;
     }
 
-    // Post-session OpenAI transcription is also a valid capability path.
+    // A cloud transcription provider chosen in Services also transcribes.
     try {
-      const settings = getSettingsManager();
-      const openAiKey = await settings.getApiKey('openai');
-      return Boolean(openAiKey?.trim());
+      const provider = getSettingsManager().get('transcriptionProvider');
+      return Boolean(provider) && provider !== 'local-whisper';
     } catch {
       return false;
     }

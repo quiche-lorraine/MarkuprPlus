@@ -186,9 +186,6 @@ export function ThemeProvider({
         if (settings.theme === 'dark' || settings.theme === 'light' || settings.theme === 'system') {
           setMode(settings.theme);
         }
-        if (typeof settings.accentColor === 'string') {
-          setAccentColor(settings.accentColor);
-        }
       } catch (error) {
         console.warn('[ThemeProvider] Failed to load appearance settings:', error);
       }

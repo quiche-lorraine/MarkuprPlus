@@ -504,50 +504,11 @@ export const styles: Record<string, ExtendedCSSProperties> = {
   },
 
   // Theme Preview
-  themePreview: {
-    padding: 16,
-    backgroundColor: 'var(--bg-subtle)',
-    borderRadius: 8,
-  },
 
-  previewCard: {
-    padding: 16,
-    borderRadius: 12,
-    border: '1px solid',
-    transition: 'all 0.2s ease',
-  },
 
-  previewHeader: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 16,
-  },
 
-  previewDot: {
-    width: 10,
-    height: 10,
-    borderRadius: '50%',
-    transition: 'background-color 0.2s ease',
-  },
 
-  previewTitle: {
-    fontSize: 14,
-    fontWeight: 500,
-    transition: 'color 0.2s ease',
-  },
 
-  previewButton: {
-    width: '100%',
-    padding: '10px 16px',
-    borderRadius: 8,
-    border: 'none',
-    color: 'var(--text-inverse)',
-    fontSize: 13,
-    fontWeight: 600,
-    cursor: 'default',
-    transition: 'background-color 0.2s ease',
-  },
 
   // Hotkey Reference
   hotkeyReference: {

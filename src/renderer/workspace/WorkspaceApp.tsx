@@ -115,15 +115,13 @@ export function WorkspaceApp(): React.ReactElement {
 
   const backToSessions = useCallback(() => setView('sessions'), []);
 
-  // Narration is transcribed when a Whisper model is ready or an OpenAI key
-  // is saved. The small window only shows a pill; the explanation lives here.
+  // Narration is transcribed when a Whisper model is ready or a cloud provider
+  // is chosen. The small window only shows a pill; the explanation lives here.
   const [transcriptionReady, setTranscriptionReady] = useState<boolean | null>(null);
   const refreshTranscriptionReady = useCallback(async () => {
-    const [hasCapability, hasOpenAiKey] = await Promise.all([
-      window.markuprx.whisper?.hasTranscriptionCapability?.().catch(() => false) ?? false,
-      window.markuprx.settings?.hasApiKey?.('openai').catch(() => false) ?? false,
-    ]);
-    setTranscriptionReady(Boolean(hasCapability || hasOpenAiKey));
+    const hasCapability =
+      (await window.markuprx.whisper?.hasTranscriptionCapability?.().catch(() => false)) ?? false;
+    setTranscriptionReady(Boolean(hasCapability));
   }, []);
 
   useEffect(() => {

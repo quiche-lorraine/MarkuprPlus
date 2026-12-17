@@ -33,8 +33,6 @@ vi.mock('../../src/main/SessionController', () => ({
 vi.mock('../../src/main/settings/SettingsManager', () => ({
   getSettingsManager: () => ({
     get: (key: string) => ({
-      showAudioWaveform: true,
-      showTranscriptionPreview: true,
       theme: 'system',
     })[key],
   }),
