@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.7.0...v0.8.0) (2026-12-17)
+
+
+### Features
+
+* **providers:** declare Anthropic as a provider and retire the built-in Anthropic API ([3ff1046](https://github.com/quiche-lorraine/qa-assistant/commit/3ff10462826f0ae71cd116f9f00505ddb1a7431a))
+* **providers:** declare Anthropic as a provider and retire the built-in Anthropic API ([2e3ab8a](https://github.com/quiche-lorraine/qa-assistant/commit/2e3ab8aaafea4a4fd8c132e3a4a04633c2bc1327))
+
 ## [0.7.0](https://github.com/quiche-lorraine/qa-assistant/compare/v0.6.1...v0.7.0) (2026-12-17)
 
 
