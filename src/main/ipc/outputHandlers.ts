@@ -168,6 +168,10 @@ export async function listSessionHistoryItems(): Promise<SessionHistoryItem[]> {
   return items.sort((a, b) => b.startTime - a.startTime);
 }
 
+// On Windows a file another process still holds (the player, an antivirus scan)
+// makes rm fail with EBUSY or EPERM for a moment: retry before giving up.
+const REMOVE_SESSION_FOLDER = { recursive: true, force: true, maxRetries: 5, retryDelay: 200 } as const;
+
 async function getSessionHistoryItem(sessionId: string): Promise<SessionHistoryItem | null> {
   const sessions = await listSessionHistoryItems();
   return sessions.find((session) => session.id === sessionId) || null;
@@ -471,7 +475,8 @@ export function registerOutputHandlers(ctx: IpcContext): void {
         return { success: false, error: 'Invalid session path' };
       }
 
-      await fs.rm(session.folder, { recursive: true, force: true });
+      await fs.rm(session.folder, REMOVE_SESSION_FOLDER);
+      ctx.getWorkspaceWindow?.()?.webContents.send(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, {});
       return { success: true };
     } catch (error) {
       console.error('[Main] Failed to delete session:', error);
@@ -507,13 +512,16 @@ export function registerOutputHandlers(ctx: IpcContext): void {
           continue;
         }
 
-        await fs.rm(session.folder, { recursive: true, force: true });
+        await fs.rm(session.folder, REMOVE_SESSION_FOLDER);
         deleted.push(sessionId);
       } catch {
         failed.push(sessionId);
       }
     }
 
+    if (deleted.length > 0) {
+      ctx.getWorkspaceWindow?.()?.webContents.send(IPC_CHANNELS.WORKSPACE_SESSIONS_CHANGED, {});
+    }
     return {
       success: failed.length === 0,
       deleted,

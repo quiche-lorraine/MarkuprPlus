@@ -557,6 +557,10 @@ const EXACT_TRANSLATIONS: Record<string, string> = {
   'This session has no report file.': "Cette session n'a pas de fichier de rapport.",
   'Show in folder': 'Afficher dans le dossier',
   'Export for Agent': 'Exporter pour un agent',
+  'Delete this session?': 'Supprimer cette session ?',
+  'The report, screenshots, recording and audio are removed from this computer. A copy sent to the feedback service stays there.':
+    "Le rapport, les captures, la vidéo et l'audio sont supprimés de cet ordinateur. Une copie envoyée au service de retours y reste.",
+  'Unable to delete the sessions.': 'Impossible de supprimer les sessions.',
   'Write this session in one Markdown file for an AI agent and copy its path':
     'Écrit cette session dans un seul fichier Markdown pour un agent IA et copie son chemin',
   'Look again': 'Revoir',
@@ -843,6 +847,11 @@ const FRAGMENT_TRANSLATIONS: Array<[string, string]> = [
   ['More actions for feedback ', 'Autres actions pour le retour '],
   ['Feedback actions for ', 'Actions pour le retour '],
   ['Deleted ', 'Supprimé : '],
+  [' sessions deleted', ' sessions supprimées'],
+  [' session deleted', ' session supprimée'],
+  ['Unable to delete ', 'Impossible de supprimer '],
+  ['. Close any file it holds and try again.', '. Fermez les fichiers ouverts et réessayez.'],
+  ['Delete ', 'Supprimer '],
   ['Screenshot ', 'Capture '],
   ['Arrow (', 'Flèche ('],
   ['Circle (', 'Cercle ('],

@@ -30,7 +30,8 @@ export type IconName =
   | 'empty'
   | 'upload'
   | 'sync'
-  | 'link';
+  | 'link'
+  | 'trash';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   sessions: (
@@ -145,6 +146,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <path d="M7 18.5H6a4 4 0 0 1-.6-7.95A6 6 0 0 1 17 8.5h.5a4.5 4.5 0 0 1 .5 8.97" />
       <path d="M12 11.5v8M8.75 16.25 12 19.5l3.25-3.25" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 7h15M9.5 7V4.75h5V7M6.5 7l.9 12.25h9.2L17.5 7" />
+      <path d="M10.25 10.75v5M13.75 10.75v5" />
     </>
   ),
   link: (
