@@ -214,7 +214,7 @@ describe('CLI provider profiles', () => {
         ]);
         expect(await readFile(imagePaths[0])).toEqual(Buffer.from('first-image'));
         expect(await readFile(imagePaths[1])).toEqual(Buffer.from('second-image'));
-        expect(options.stdin).toContain('Screenshot 1 was captured at 00:02.');
+        expect(options.stdin).toContain('Screenshot 1 is an automatic frame at 00:02.');
         return result({ stdout: JSON.stringify(analysis) });
       });
       await expect(copilot.analyze({

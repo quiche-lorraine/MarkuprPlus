@@ -74,6 +74,7 @@ import { getSettingsManager, type SettingsManager } from './settings';
 import { fileManager, clipboardService, generateDocumentForFileManager, adaptSessionForReview } from './output';
 import { persistReviewItems, savedScreenshotFiles, withSessionScreenshotPaths } from './output/SavedReviewStore';
 import { processSession as aiProcessSession } from './ai';
+import { loadAutoFrames, framesChosenByAi } from './ai/autoFrames';
 import { modelDownloadManager } from './transcription/ModelDownloadManager';
 import { whisperService } from './transcription/WhisperService';
 import { applyLocalWhisperModelSetting } from './transcription/whisperModelPreference';
@@ -119,6 +120,7 @@ import {
 import {
   extractAiFrameHintsFromMarkdown,
   appendExtractedFramesToReport,
+  replaceReportBody,
   appendTranscriptionFailureToReport,
   syncExtractedFrameMetadata,
   syncExtractedFrameSummary,
@@ -1305,14 +1307,9 @@ async function stopSession(): Promise<{
     windowsTaskbar?.setProgress(0.33);
     emitProcessingProgress(24, 'analyzing');
 
-    // Generate output through the explicitly selected analysis provider.
-    // The pipeline always retains a rule-based document as its safety net.
-    console.log(
-      `[Main:stopSession] Step 2/6: Running AI analysis pipeline ` +
-      `(settingsManager ${settingsManager ? 'available' : 'NOT available'}, ` +
-      `hasTranscript=${hasTranscript}, hasRecording=${hasRecording})...`
-    );
-    const aiStartedAt = Date.now();
+    // The report AI runs after frame extraction (see below) so it can see the frames:
+    // a rule-based document is saved first and stays the safety net.
+    console.log('[Main:stopSession] Step 2/6: Building the rule-based report...');
     let aiTier: 'free' | 'byok' | 'premium' = 'free';
     let aiProvider: AnalysisProvider = 'rules';
     let requestedProvider: AnalysisProvider = 'rules';
@@ -1328,38 +1325,10 @@ async function stopSession(): Promise<{
     if (reportProfile.customized) {
       session.metadata.reportInstructions = reportProfile.instructions;
     }
-    const { document } = settingsManager
-      ? await aiProcessSession(session, {
-          settingsManager,
-          projectName: session.metadata?.sourceName || 'Feedback Session',
-          screenshotDir: './screenshots',
-          hasRecording,
-          recordingFilename,
-        }).then((result) => {
-          aiTier = result.pipelineOutput.tier;
-          aiProvider = result.pipelineOutput.provider;
-          requestedProvider = result.pipelineOutput.requestedProvider;
-          requestedModel = result.pipelineOutput.requestedModel;
-          actualProvider = result.pipelineOutput.actualProvider;
-          actualModel = result.pipelineOutput.actualModel;
-          analysisConnection = result.pipelineOutput.connection;
-          aiEnhanced = result.pipelineOutput.aiEnhanced;
-          aiFallbackReason = result.pipelineOutput.fallbackReason;
-          aiAnalysis = result.pipelineOutput.analysis;
-          return result;
-        })
-      : {
-          document: generateDocumentForFileManager(session, {
-            projectName: session.metadata?.sourceName || 'Feedback Session',
-            screenshotDir: './screenshots',
-          }),
-        };
-    aiDurationMs = Date.now() - aiStartedAt;
-    console.log(
-      `[Main:stopSession] Step 2/6 complete: AI analysis took ${aiDurationMs}ms ` +
-      `(provider=${aiProvider}, tier=${aiTier}, aiEnhanced=${aiEnhanced}` +
-      `${aiFallbackReason ? `, fallback=${aiFallbackReason}` : ''})`
-    );
+    const document = generateDocumentForFileManager(session, {
+      projectName: session.metadata?.sourceName || 'Feedback Session',
+      screenshotDir: './screenshots',
+    });
     emitProcessingProgress(44, 'analyzing');
 
     // Update progress: saving to file system (66%)
@@ -1383,20 +1352,6 @@ async function stopSession(): Promise<{
     }
     reportSaved = true;
     emitProcessingProgress(64, 'saving');
-
-    if (reportProfile.format === 'json') {
-      await syncJsonReport(saveResult.sessionDir, 'json', {
-        sessionId: session.id,
-        generatedAt: new Date().toISOString(),
-        profile: reportProfile.name,
-        language: reportProfile.instructions.language,
-        provider: actualProvider,
-        model: actualModel,
-        analysis: aiEnhanced ? aiAnalysis : null,
-      }).catch((error) => {
-        console.warn('[Main] Failed to write the JSON report:', error instanceof Error ? error.message : error);
-      });
-    }
 
     let finalizedMarkedIssues = structuredClone(session.metadata.markedIssues ?? []);
     let finalizedScreenshotCount = 0;
@@ -1573,6 +1528,70 @@ async function stopSession(): Promise<{
         finalizedScreenshotCount,
       );
     }
+    // Report AI: it sees the automatic frames and attaches only the ones that show an issue.
+    let aiChosenFrames: Set<string> | null = null;
+    if (settingsManager) {
+      emitProcessingProgress(92, 'analyzing');
+      const aiStartedAt = Date.now();
+      session.screenshotBuffer = await loadAutoFrames(
+        postProcessResult?.extractedFrames ?? [],
+        session.metadata.videoStartTime || recordingArtifact?.startTime || session.startTime,
+      );
+      try {
+        const result = await aiProcessSession(session, {
+          settingsManager,
+          projectName: session.metadata?.sourceName || 'Feedback Session',
+          screenshotDir: './screenshots',
+          hasRecording,
+          recordingFilename,
+        });
+        aiTier = result.pipelineOutput.tier;
+        aiProvider = result.pipelineOutput.provider;
+        requestedProvider = result.pipelineOutput.requestedProvider;
+        requestedModel = result.pipelineOutput.requestedModel;
+        actualProvider = result.pipelineOutput.actualProvider;
+        actualModel = result.pipelineOutput.actualModel;
+        analysisConnection = result.pipelineOutput.connection;
+        aiEnhanced = result.pipelineOutput.aiEnhanced;
+        aiFallbackReason = result.pipelineOutput.fallbackReason;
+        aiAnalysis = result.pipelineOutput.analysis;
+        if (aiEnhanced) {
+          aiChosenFrames = framesChosenByAi(aiAnalysis, session.screenshotBuffer);
+        }
+        const saved = await fs.readFile(saveResult.markdownPath, 'utf-8');
+        await fs.writeFile(
+          saveResult.markdownPath,
+          replaceReportBody(saved, document.content, result.document.content),
+          'utf-8',
+        );
+      } catch (error) {
+        console.warn('[Main:stopSession] Report AI failed, keeping the rule-based report:', error);
+      } finally {
+        session.screenshotBuffer = [];
+        aiDurationMs = Date.now() - aiStartedAt;
+      }
+      console.log(
+        `[Main:stopSession] Report AI took ${aiDurationMs}ms ` +
+        `(provider=${aiProvider}, tier=${aiTier}, aiEnhanced=${aiEnhanced}, ` +
+        `chosenFrames=${aiChosenFrames ? aiChosenFrames.size : 'all'}` +
+        `${aiFallbackReason ? `, fallback=${aiFallbackReason}` : ''})`
+      );
+    }
+
+    if (reportProfile.format === 'json') {
+      await syncJsonReport(saveResult.sessionDir, 'json', {
+        sessionId: session.id,
+        generatedAt: new Date().toISOString(),
+        profile: reportProfile.name,
+        language: reportProfile.instructions.language,
+        provider: actualProvider,
+        model: actualModel,
+        analysis: aiEnhanced ? aiAnalysis : null,
+      }).catch((error) => {
+        console.warn('[Main] Failed to write the JSON report:', error instanceof Error ? error.message : error);
+      });
+    }
+
     if (postProcessResult) {
       safeSendToRenderer(IPC_CHANNELS.PROCESSING_COMPLETE, postProcessResult);
     }
@@ -1582,7 +1601,8 @@ async function stopSession(): Promise<{
     if (postProcessResult?.extractedFrames?.length) {
       await appendExtractedFramesToReport(
         saveResult.markdownPath,
-        postProcessResult.extractedFrames
+        // Frames the AI chose are already inline in its items; the others stay out of the report.
+        aiChosenFrames ? [] : postProcessResult.extractedFrames
       ).catch((error) => {
         console.warn('[Main] Failed to append extracted frame links to report:', error);
       });

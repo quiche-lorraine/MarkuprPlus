@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { ANALYSIS_SYSTEM_PROMPT, analysisSystemPrompt } from '../../../src/main/ai/analysisContract';
 import { DEFAULT_REPORT_PROMPT } from '../../../src/shared/reportProfiles';
 
-/** The analysis prompt as it was hard-coded before report profiles. */
-const ORIGINAL_PROMPT = `You are QA Assistant's AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
+/** The default analysis prompt: profiles must not change it. */
+const ORIGINAL_PROMPT = `You are QA Assistant's AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots taken automatically from the recording at moments of the transcript.
+
+The tester did not choose these screenshots, and their own captures are added to the report separately. Attach a screenshot to a feedback item (screenshotIndices) only when it clearly shows that item, at most one per item, and leave the others out.
 
 Your job is to transform this raw narration into a structured, actionable feedback document.
 

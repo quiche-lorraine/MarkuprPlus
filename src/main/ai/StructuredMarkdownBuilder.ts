@@ -194,6 +194,9 @@ export class StructuredMarkdownBuilder {
     if (!screenshot) {
       return null;
     }
+    if (screenshot.filename) {
+      return screenshot.filename;
+    }
 
     const matchedFeedbackIndex = session.feedbackItems.findIndex(
       (item) => item.screenshot?.id === screenshot.id,

@@ -322,7 +322,7 @@ function buildPrompt(session: Session, supportsImages: boolean): string {
     : session.screenshotBuffer.length === 0
     ? '[No screenshots available]'
     : session.screenshotBuffer.map((screenshot, index) => (
-      `Screenshot ${index} was captured at ${toRelativeTimestamp(screenshot.timestamp, session.startTime)}.`
+      `Screenshot ${index} is an automatic frame at ${toRelativeTimestamp(screenshot.timestamp, session.startTime)}.`
     )).join('\n');
 
   return `${analysisSystemPrompt(session)}
