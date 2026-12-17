@@ -5,7 +5,6 @@ import {
   type AnalysisProviderStatus,
   type ModelAnalysisProvider,
 } from '../../../shared/types';
-import { PUBLIC_BRAND_NAME } from '../../../shared/publicBrand';
 
 export type ModelControlMode = 'none' | 'default-or-custom' | 'discovered-only';
 
@@ -92,12 +91,6 @@ export const PROVIDER_OPTIONS: AnalysisProviderOption[] = [
     connectionBadge: 'Local',
   },
   {
-    id: 'anthropic-api',
-    title: 'Anthropic API',
-    description: `Use an Anthropic API key stored securely by ${PUBLIC_BRAND_NAME}.`,
-    connectionBadge: 'Cloud',
-  },
-  {
     id: 'rules',
     title: 'Local Rules',
     description: 'Build a report locally without an AI provider.',
@@ -164,7 +157,6 @@ export function getModelDefaultLabel(provider: ModelAnalysisProvider): string {
     case 'amp-cli': return 'Amp default';
     case 'kiro-cli': return 'Kiro default';
     case 'aider-cli': return 'Aider default';
-    case 'anthropic-api': return 'Anthropic default';
     case 'ollama': return 'Select an installed Ollama model';
     case 'lmstudio': return 'Select an installed LM Studio model';
   }

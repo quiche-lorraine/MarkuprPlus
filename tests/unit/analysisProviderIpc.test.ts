@@ -102,7 +102,6 @@ describe('analysis provider IPC', () => {
       'aider-cli',
       'ollama',
       'lmstudio',
-      'anthropic-api',
       'rules',
     ]);
     expect(statuses.find(({ id }) => id === 'ollama')).toMatchObject({ ready: true });
@@ -123,7 +122,6 @@ describe('analysis provider IPC', () => {
 
   it.each<AnalysisProvider>([
     'rules',
-    'anthropic-api',
     'codex-cli',
     'claude-cli',
     'github-copilot-cli',

@@ -321,10 +321,11 @@ Pick the model that turns a capture into a structured report. QA Assistant check
 | **Aider** | CLI | Your configured Aider model in dry-run, no-git mode |
 | **Ollama** | Local | A model served on `127.0.0.1:11434` — nothing leaves the machine |
 | **LM Studio** | Local | An LM Studio server on `127.0.0.1:1234` |
-| **Anthropic API** | Cloud | Your own key, stored in the system keychain and used for nothing else |
 | **Local rules** | Zero setup | Deterministic report from transcript and marks alone, no credentials |
 
-**Failure is safe by design.** If the provider you picked errors out, the deterministic Local rules report is written anyway, and the popover names the provider and the reason. Your recording, audio, and marks were already on disk before analysis started. An explicit CLI choice never silently becomes an Anthropic call.
+Cloud models (Anthropic, OpenRouter, OpenAI, Eden AI or any OpenAI-compatible server) are declared once in **Providers**, with their key in the system keychain, then chosen in **Services**.
+
+**Failure is safe by design.** If the provider you picked errors out, the deterministic Local rules report is written anyway, and the popover names the provider and the reason. Your recording, audio, and marks were already on disk before analysis started.
 
 Codex CLI, GitHub Copilot CLI, and OpenCode can receive captured screenshots. Transcript-only CLI adapters reject screenshot-only sessions instead of inventing visual findings.
 

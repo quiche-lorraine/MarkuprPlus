@@ -13,17 +13,16 @@ describe('analysis provider settings', () => {
 
   it('normalizes legacy provider IDs and rejects unknown values', () => {
     expect(normalizeAnalysisProvider('codex')).toBe('codex-cli');
-    expect(normalizeAnalysisProvider('anthropic')).toBe('anthropic-api');
+    expect(normalizeAnalysisProvider('anthropic')).toBe('rules');
     expect(normalizeAnalysisProvider('rules')).toBe('rules');
-    expect(normalizeAnalysisProvider('gemini-cli')).toBe('anthropic-api');
+    expect(normalizeAnalysisProvider('gemini-cli')).toBe('rules');
     expect(normalizeAnalysisProvider('github-copilot-cli')).toBe('github-copilot-cli');
-    expect(normalizeAnalysisProvider('unsupported')).toBe('anthropic-api');
+    expect(normalizeAnalysisProvider('unsupported')).toBe('rules');
   });
 
   it('defines the complete normalized provider set and empty model defaults', () => {
     expect(ANALYSIS_PROVIDERS).toEqual([
       'rules',
-      'anthropic-api',
       'codex-cli',
       'claude-cli',
       'github-copilot-cli',
@@ -37,16 +36,16 @@ describe('analysis provider settings', () => {
       'ollama',
       'lmstudio',
     ]);
-    expect(DEFAULT_SETTINGS.analysisProvider).toBe('anthropic-api');
+    expect(DEFAULT_SETTINGS.analysisProvider).toBe('rules');
     expect(DEFAULT_SETTINGS.analysisModelsByProvider).toEqual({});
   });
 
-  it('defaults upgraded installations to normalized Anthropic analysis', async () => {
+  it('defaults installations to the local rules report', async () => {
     const { createSettingsManager } = await import('../../src/main/settings/SettingsManager');
 
     const settings = createSettingsManager();
 
-    expect(settings.get('analysisProvider')).toBe('anthropic-api');
+    expect(settings.get('analysisProvider')).toBe('rules');
   });
 
   it('persists supported providers and rejects unsupported values', async () => {

@@ -8,14 +8,15 @@
  *   with a primary model and ordered fallbacks;
  * - report profiles, which can name the model that writes their report.
  *
- * Built-in providers (local Whisper, the coding-agent CLIs, Ollama, LM Studio,
- * the Anthropic API and Local Rules) are not declared: services name them by
+ * Built-in providers (local Whisper, the coding-agent CLIs, Ollama, LM Studio
+ * and Local Rules) are not declared: services name them by
  * their id. The file is edited from the app or by hand; both go through the
  * schema below. API keys never appear in it: a provider only names where its
  * key lives, in the system keychain or in an environment variable.
  *
  * A version 1 file (separate transcription and report provider lists, one
- * model each) is converted when it is read.
+ * model each) is converted when it is read, and so is a file that names the
+ * former built-in "anthropic-api" report provider (see adoptBuiltInAnthropic).
  */
 
 import { z } from 'zod';
@@ -31,7 +32,7 @@ export const PROVIDER_CONFIG_VERSION = 2;
 /** Prefix of the keychain entries that hold provider keys. */
 export const PROVIDER_SECRET_PREFIX = 'provider:';
 
-export const PROVIDER_TYPES = ['openai-compatible', 'eden-ai'] as const;
+export const PROVIDER_TYPES = ['openai-compatible', 'eden-ai', 'anthropic'] as const;
 export type ProviderType = typeof PROVIDER_TYPES[number];
 /** @deprecated Version 1 names; both lists now share PROVIDER_TYPES. */
 export const TRANSCRIPTION_PROVIDER_TYPES = PROVIDER_TYPES;
@@ -50,6 +51,14 @@ const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const KEYCHAIN_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const ENV_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]{0,127}$/;
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+/** The Anthropic Messages API: report models only, it does not transcribe. */
+export const ANTHROPIC_BASE_URL = 'https://api.anthropic.com';
+export const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-5-20250929';
+/** The keychain name of the key saved in the Anthropic field of earlier versions. */
+export const ANTHROPIC_SECRET_NAME = 'anthropic';
+/** The report provider earlier versions had built in. */
+export const LEGACY_ANTHROPIC_PROVIDER = 'anthropic-api';
 
 /** Providers the app knows without a declaration, by the service they serve. */
 export const BUILT_IN_TRANSCRIPTION_PROVIDERS: readonly string[] = [LOCAL_WHISPER_PROVIDER_ID];
@@ -128,7 +137,18 @@ export const providerSchema = z.object({
   baseUrl: baseUrlSchema,
   apiKey: apiKeyReferenceSchema.optional(),
   models: z.array(providerModelSchema).min(1, 'A provider needs at least one model.'),
-}).strict();
+}).strict().superRefine((provider, ctx) => {
+  if (provider.type !== 'anthropic') return;
+  provider.models.forEach((model, index) => {
+    if (model.capabilities.includes('transcription')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['models', index, 'capabilities'],
+        message: 'The Anthropic API does not transcribe: use this model for reports only.',
+      });
+    }
+  });
+});
 
 /** A model of a provider: a declared provider's id, or a built-in one. */
 export const modelRefSchema = z.object({
@@ -306,7 +326,7 @@ export interface ProviderConnectionTestResult {
 /** What the app uses when the file names no model for a service. */
 export const DEFAULT_SERVICES: Readonly<Record<ServiceKind, ServiceConfig>> = Object.freeze({
   transcription: { primary: { provider: LOCAL_WHISPER_PROVIDER_ID }, fallbacks: [] },
-  report: { primary: { provider: 'anthropic-api' }, fallbacks: [] },
+  report: { primary: { provider: 'rules' }, fallbacks: [] },
 });
 
 export function createDefaultProviderConfig(): ProviderConfig {
@@ -430,7 +450,7 @@ function sameEndpoint(a: V1Provider, b: V1Provider): boolean {
     && JSON.stringify(a.apiKey ?? null) === JSON.stringify(b.apiKey ?? null);
 }
 
-function freeId(base: string, taken: Set<string>): string {
+export function freeId(base: string, taken: ReadonlySet<string>): string {
   const stem = base.slice(0, 56);
   let candidate = stem;
   for (let index = 2; taken.has(candidate) || isBuiltInProviderId(candidate); index++) {
@@ -489,7 +509,8 @@ export function migrateProviderConfigV1(
     if (reportIds.has(configured) && (provider.startsWith('report:') || !isBuiltInProviderId(provider))) {
       return { provider: reportIds.get(configured) as string, model: model ?? v1Report(configured)?.model };
     }
-    if (BUILT_IN_REPORT_PROVIDERS.includes(provider)) {
+    // The retired built-in Anthropic API is kept here; adoptBuiltInAnthropic declares it next.
+    if (BUILT_IN_REPORT_PROVIDERS.includes(provider) || provider === LEGACY_ANTHROPIC_PROVIDER) {
       return model ? { provider, model } : { provider };
     }
     return undefined;
@@ -587,6 +608,63 @@ function issuesOf(error: z.ZodError): ProviderConfigIssue[] {
   }));
 }
 
+/** A declared Anthropic provider whose key is the one saved by earlier versions. */
+export function anthropicProviderEntry(id: string, models: string[]): ProviderEntryConfig {
+  return {
+    id,
+    name: 'Anthropic',
+    type: 'anthropic',
+    baseUrl: ANTHROPIC_BASE_URL,
+    apiKey: { keychain: ANTHROPIC_SECRET_NAME },
+    models: models.map((model) => ({ id: model, capabilities: ['report'] })),
+  };
+}
+
+type LooseRef = { provider?: unknown; model?: unknown };
+type LooseConfig = {
+  providers?: Array<{ id?: unknown; type?: unknown; models?: Array<{ id?: unknown; capabilities?: unknown }> }>;
+  services?: { report?: { primary?: LooseRef; fallbacks?: LooseRef[] } };
+  profiles?: Array<{ model?: LooseRef }>;
+};
+
+/**
+ * The built-in "anthropic-api" report provider became a declared provider of
+ * type "anthropic". References to it move to the file's Anthropic provider,
+ * which is added when there is none, with the models they name. Anything that
+ * is not shaped as expected is left for the schema to report.
+ */
+export function adoptBuiltInAnthropic(value: unknown, legacyModel?: string): { value: unknown; changed: boolean } {
+  if (!value || typeof value !== 'object') return { value, changed: false };
+  const config = structuredClone(value) as LooseConfig;
+  const report = config.services?.report;
+  const refs = [
+    report?.primary,
+    ...(Array.isArray(report?.fallbacks) ? report.fallbacks : []),
+    ...(Array.isArray(config.profiles) ? config.profiles.map((profile) => profile?.model) : []),
+  ].filter((ref): ref is LooseRef => !!ref && typeof ref === 'object' && ref.provider === LEGACY_ANTHROPIC_PROVIDER);
+  if (refs.length === 0) return { value, changed: false };
+
+  const providers = Array.isArray(config.providers) ? config.providers : (config.providers = []);
+  let provider = providers.find((entry) => entry?.type === 'anthropic');
+  if (!provider) {
+    const taken = new Set(providers.map((entry) => String(entry?.id)));
+    const fallback = legacyModel?.trim() || DEFAULT_ANTHROPIC_MODEL;
+    provider = anthropicProviderEntry(freeId('anthropic', taken), [fallback]);
+    providers.push(provider);
+  }
+  const models = Array.isArray(provider.models) ? provider.models : (provider.models = []);
+  for (const ref of refs) {
+    ref.provider = provider.id;
+    const model = typeof ref.model === 'string' ? ref.model.trim() : '';
+    if (!model) {
+      delete ref.model;
+    } else if (!models.some((entry) => entry?.id === model)) {
+      models.push({ id: model, capabilities: ['report'] });
+    }
+  }
+  return { value: config, changed: true };
+}
+
 function isVersion1(value: unknown): boolean {
   return !!value && typeof value === 'object' && (value as { version?: unknown }).version === 1;
 }
@@ -600,10 +678,13 @@ export function validateProviderConfig(
   value: unknown,
   legacy?: LegacyServiceSelection,
 ): ProviderConfigValidation {
+  const legacyModel = legacy?.analysisModels?.[LEGACY_ANTHROPIC_PROVIDER];
   if (isVersion1(value)) {
     const v1 = v1ConfigSchema.safeParse(value);
     if (!v1.success) return { ok: false, issues: issuesOf(v1.error) };
-    const converted = providerConfigSchema.safeParse(migrateProviderConfigV1(v1.data, legacy));
+    const converted = providerConfigSchema.safeParse(
+      adoptBuiltInAnthropic(migrateProviderConfigV1(v1.data, legacy), legacyModel).value,
+    );
     if (!converted.success) {
       // A legacy selection that no longer fits is dropped rather than blocking the file.
       const withoutServices = providerConfigSchema.safeParse(migrateProviderConfigV1(v1.data));
@@ -612,9 +693,10 @@ export function validateProviderConfig(
     }
     return { ok: true, config: converted.data, migrated: true };
   }
-  const result = providerConfigSchema.safeParse(value);
+  const adopted = adoptBuiltInAnthropic(value, legacyModel);
+  const result = providerConfigSchema.safeParse(adopted.value);
   if (result.success) {
-    return { ok: true, config: result.data, migrated: false };
+    return { ok: true, config: result.data, migrated: adopted.changed };
   }
   return { ok: false, issues: issuesOf(result.error) };
 }

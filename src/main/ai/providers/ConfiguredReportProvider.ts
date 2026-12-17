@@ -6,6 +6,8 @@
  *   Groq, Mistral, LM Studio or any server with that API);
  * - "eden-ai": POST {root}/v3/chat/completions, where model names are
  *   "provider/model" (for example "openai/gpt-4o").
+ * The "anthropic" type goes through ClaudeAnalyzer (the Messages API, with the
+ * session's screenshots).
  *
  * The JSON schema of the result is sent as a structured-output request and is
  * also written in the prompt, so a server that refuses structured output still
@@ -25,6 +27,7 @@ import {
   type ReportProviderConfig,
 } from '../../../shared/providerConfig';
 import type { Session } from '../../SessionController';
+import { ClaudeAnalyzer } from '../ClaudeAnalyzer';
 import { resolveApiKeyReference, type ProviderSecretStorage } from '../../providers/providerSecrets';
 import { edenAiBase } from '../../transcription/cloudTranscription';
 import {
@@ -52,9 +55,18 @@ export interface ConfiguredReportProviderDependencies {
   env?: NodeJS.ProcessEnv;
   fetchFn?: typeof fetch;
   timeoutMs?: number;
+  /** For the "anthropic" type; returns null when the analysis failed. */
+  createClaudeAnalyzer?: (apiKey: string, model: string, baseUrl: string) => {
+    analyze(session: Session): Promise<AIAnalysisResult | null>;
+  };
 }
 
+const ANTHROPIC_VERSION = '2023-06-01';
+
 export function reportChatCompletionsUrl(config: ReportProviderConfig): string {
+  if (config.type === 'anthropic') {
+    return `${config.baseUrl.replace(/\/+$/, '')}/v1/messages`;
+  }
   if (config.type === 'eden-ai') {
     return `${edenAiBase(config.baseUrl)}/v3/chat/completions`;
   }
@@ -182,6 +194,7 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
     if (this.config.apiKey && !apiKey) {
       throw new ConfiguredReportProviderError(`No API key: ${await this.missingKeyReason()}.`);
     }
+    if (this.config.type === 'anthropic') return this.analyzeWithClaude(session, model, apiKey);
 
     const body = {
       model,
@@ -218,19 +231,36 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
     }
   }
 
+  private async analyzeWithClaude(session: Session, model: string, apiKey: string | null): Promise<AIAnalysisResult> {
+    if (!apiKey) throw new ConfiguredReportProviderError(`${this.name} needs an API key.`);
+    const create = this.dependencies.createClaudeAnalyzer
+      ?? ((key: string, id: string, baseUrl: string) => new ClaudeAnalyzer(key, { model: id }, baseUrl));
+    const result = await create(apiKey, model, this.config.baseUrl).analyze(session);
+    // ClaudeAnalyzer logs the cause and returns null.
+    if (!result) throw new ConfiguredReportProviderError(`${this.name} did not return a report.`);
+    return result;
+  }
+
   /** The smallest real request: checks the address, the key and the model. */
   async ping(): Promise<void> {
     const apiKey = await this.apiKey();
     if (this.config.apiKey && !apiKey) {
       throw new ConfiguredReportProviderError(`No API key: ${await this.missingKeyReason()}.`);
     }
+    const anthropic = this.config.type === 'anthropic';
     const response = await this.post({
       model: this.config.model,
-      stream: false,
+      ...(anthropic ? {} : { stream: false }),
       max_tokens: 5,
       messages: [{ role: 'user', content: 'Reply with the word OK.' }],
     }, apiKey);
     const payload = await this.readJson(response);
+    if (anthropic) {
+      if (!Array.isArray((payload as { content?: unknown })?.content)) {
+        throw new ConfiguredReportProviderError(`${this.name} did not answer like the Anthropic Messages API.`);
+      }
+      return;
+    }
     if (!Array.isArray((payload as { choices?: unknown })?.choices)) {
       throw new ConfiguredReportProviderError(`${this.name} did not answer like a chat completions API.`);
     }
@@ -261,7 +291,12 @@ export class ConfiguredReportProvider implements AnalysisProviderAdapter {
   private async post(body: unknown, apiKey: string | null): Promise<Response> {
     const url = reportChatCompletionsUrl(this.config);
     const headers: Record<string, string> = { 'content-type': 'application/json' };
-    if (apiKey) headers.authorization = `Bearer ${apiKey}`;
+    if (apiKey && this.config.type === 'anthropic') {
+      headers['x-api-key'] = apiKey;
+      headers['anthropic-version'] = ANTHROPIC_VERSION;
+    } else if (apiKey) {
+      headers.authorization = `Bearer ${apiKey}`;
+    }
     const timeoutMs = this.dependencies.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     try {
       return await (this.dependencies.fetchFn ?? fetch)(url, {

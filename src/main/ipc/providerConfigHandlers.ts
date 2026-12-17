@@ -19,6 +19,7 @@ import {
   migrateLegacyOpenAiTranscription,
   type TranscriptionSelection,
 } from '../providers/legacyOpenAi';
+import { migrateLegacyAnthropicKey } from '../providers/legacyAnthropic';
 import type { IpcContext } from './types';
 import { testProviderConnection } from '../providers/providerConnectionTest';
 
@@ -46,9 +47,15 @@ export function registerProviderConfigHandlers(
   const secretStorage = getSecretStorage();
   const selection = getSelection();
   if (secretStorage && selection) {
-    void migrateLegacyOpenAiTranscription(store, secretStorage, selection).catch((error) => {
-      console.warn('[ProviderConfig] Could not move the OpenAI key to a provider:', error);
-    });
+    // One after the other: each one rewrites the file from the state it reads.
+    void migrateLegacyOpenAiTranscription(store, secretStorage, selection)
+      .catch((error) => {
+        console.warn('[ProviderConfig] Could not move the OpenAI key to a provider:', error);
+      })
+      .then(() => migrateLegacyAnthropicKey(store, secretStorage))
+      .catch((error) => {
+        console.warn('[ProviderConfig] Could not move the Anthropic key to a provider:', error);
+      });
   }
   store.watch();
   store.onChange((state) => {

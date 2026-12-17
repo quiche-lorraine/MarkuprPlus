@@ -182,6 +182,40 @@ test('adds, tests, edits and removes a provider, then chooses it for the report 
   }
 });
 
+test('declares an Anthropic provider for reports only', async () => {
+  const harness = await createElectronHarnessEnvironment();
+  const application = await electron.launch({ args: [root], env: harness.env });
+  try {
+    const page = await showProvidersTab(application);
+    await page.getByRole('button', { name: 'Add provider' }).click();
+    const form = page.getByRole('form', { name: 'New provider' });
+    await form.getByLabel('Name').fill('Anthropic');
+    await form.getByLabel('Type').selectOption('anthropic');
+    await expect(form.getByLabel('API address')).toHaveValue('https://api.anthropic.com');
+    await form.getByLabel('Model 1', { exact: true }).fill('claude-sonnet-4-5');
+    await form.getByLabel('Key', { exact: true }).fill('sk-ant-secret');
+    await expect(form.getByText('Transcription', { exact: true })).toHaveCount(0);
+    if (process.env.QA_ASSISTANT_SCREENSHOT_DIR) {
+      await form.screenshot({ path: resolve(process.env.QA_ASSISTANT_SCREENSHOT_DIR, 'anthropic-provider.png') });
+    }
+
+    await form.getByRole('button', { name: 'Save' }).click();
+    const row = page.getByRole('group', { name: 'Anthropic provider' });
+    await expect(row).toContainText('claude-sonnet-4-5 · report');
+    const text = await readFile(resolve(harness.userDataDir, 'providers.json'), 'utf8');
+    expect(text).not.toContain('sk-ant-secret');
+    const saved = JSON.parse(text);
+    expect(saved.providers[0]).toMatchObject({
+      type: 'anthropic',
+      baseUrl: 'https://api.anthropic.com',
+      models: [{ id: 'claude-sonnet-4-5', capabilities: ['report'] }],
+    });
+  } finally {
+    await application.close();
+    await harness.cleanup();
+  }
+});
+
 test('adds, edits and removes report profiles, and resets the default one', async () => {
   const harness = await createElectronHarnessEnvironment();
   const application = await electron.launch({ args: [root], env: harness.env });

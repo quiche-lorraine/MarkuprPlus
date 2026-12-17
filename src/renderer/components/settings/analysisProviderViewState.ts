@@ -18,7 +18,6 @@ export interface AnalysisProviderViewState {
 
 export const BUILT_IN_PROVIDER_NAMES: Record<BuiltInAnalysisProvider, string> = {
   rules: 'Local Rules',
-  'anthropic-api': 'Anthropic API',
   'codex-cli': 'Codex CLI',
   'claude-cli': 'Claude Code CLI',
   'github-copilot-cli': 'GitHub Copilot CLI',
@@ -50,7 +49,6 @@ function checkingDetail(provider: Exclude<AnalysisProvider, 'rules'>): string {
     case 'aider-cli': return 'Scanning for an installed Aider CLI.';
     case 'ollama': return 'Checking the local Ollama service and installed models.';
     case 'lmstudio': return 'Checking the local LM Studio service and loaded models.';
-    case 'anthropic-api': return 'Checking for a saved Anthropic API key.';
   }
 }
 
@@ -112,9 +110,7 @@ export function getAnalysisProviderViewState(
 
   return {
     ready: false,
-    title: provider === 'anthropic-api'
-      ? 'Anthropic setup required'
-      : `${providerName} needs attention`,
+    title: `${providerName} needs attention`,
     detail: status.diagnostic ?? `${providerName} is not ready to generate reports.`,
     actionLabel: 'Open Report Settings',
   };

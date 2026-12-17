@@ -207,6 +207,62 @@ describe('version 1 migration', () => {
   });
 });
 
+describe('built-in Anthropic API of earlier versions', () => {
+  it('becomes a declared anthropic provider wherever the file named it', () => {
+    const result = validateProviderConfig({
+      ...createDefaultProviderConfig(),
+      services: { report: { primary: { provider: 'anthropic-api', model: 'claude-opus-test' }, fallbacks: [{ provider: 'anthropic-api' }] } },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.migrated).toBe(true);
+    expect(result.config.providers).toEqual([{
+      id: 'anthropic',
+      name: 'Anthropic',
+      type: 'anthropic',
+      baseUrl: 'https://api.anthropic.com',
+      apiKey: { keychain: 'anthropic' },
+      models: [
+        { id: 'claude-sonnet-4-5-20250929', capabilities: ['report'] },
+        { id: 'claude-opus-test', capabilities: ['report'] },
+      ],
+    }]);
+    expect(result.config.services.report).toEqual({
+      primary: { provider: 'anthropic', model: 'claude-opus-test' },
+      fallbacks: [{ provider: 'anthropic' }],
+    });
+    // Converted once: the file written back reads unchanged.
+    const again = validateProviderConfig(result.config);
+    expect(again.ok && again.migrated).toBe(false);
+  });
+
+  it('keeps the model chosen in the settings when converting a version 1 file', () => {
+    const result = validateProviderConfig({ ...v1Config, reportProviders: [], profiles: [] }, {
+      transcriptionProvider: 'local-whisper',
+      analysisProvider: 'anthropic-api',
+      analysisModels: { 'anthropic-api': 'claude-custom' },
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const anthropic = result.config.providers.find((provider) => provider.type === 'anthropic');
+    expect(anthropic?.models.map((model) => model.id)).toEqual(['claude-custom']);
+    expect(result.config.services.report?.primary).toEqual({ provider: anthropic?.id, model: 'claude-custom' });
+  });
+
+  it('refuses an Anthropic model for transcription', () => {
+    const result = validateProviderConfig({
+      ...createDefaultProviderConfig(),
+      providers: [{
+        id: 'anthropic', name: 'Anthropic', type: 'anthropic', baseUrl: 'https://api.anthropic.com',
+        models: [{ id: 'claude-test', capabilities: ['transcription', 'report'] }],
+      }],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues[0].message).toContain('does not transcribe');
+  });
+});
+
 describe('ProviderConfigStore', () => {
   let directory: string;
   let store: ProviderConfigStore;

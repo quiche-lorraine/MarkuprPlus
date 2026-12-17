@@ -109,13 +109,10 @@ If a hotkey conflicts with another application or system shortcut:
 
 ## Advanced Settings
 
-### Anthropic API Key
-
-Shown when the report provider is **Anthropic API**. Cloud transcription and other report providers are set up in **Providers** and **Services** instead.
-
-**Security**: The API key is stored securely using:
-- Windows: Credential Manager
-- Linux: Secret Service (libsecret)
+API keys are not set here: every cloud provider, Anthropic included, is declared in
+**Providers** and its key is stored in the system keychain (Windows Credential Manager,
+Linux Secret Service). A key saved in Advanced by an earlier version becomes an
+`anthropic` provider at the first start, and stays the report model if none was chosen.
 
 ## Configuration File
 
@@ -179,14 +176,15 @@ without a restart. Changes made in the app are written back to the same file.
 ```
 
 - `type` is `openai-compatible` (OpenRouter, OpenAI, LM Studio, any server with the
-  OpenAI API) or `eden-ai`.
+  OpenAI API), `eden-ai` or `anthropic` (the Anthropic Messages API, for reports only:
+  it does not transcribe).
 - For Eden AI, `baseUrl` is `https://api.edenai.run`; a trailing `/v2` or `/v3` is ignored.
   A transcription `model` is either the Eden AI provider (`openai`, `deepgram`) or the full
   name (`audio/speech_to_text_async/openai`).
 - `baseUrl` must use `https://`; `http://` is accepted only for `localhost`.
 - `id` uses lowercase letters, digits, `.`, `_` or `-`, and is unique in its list.
 - A profile's `reportProvider` is either an `id` from `reportProviders` or a built-in
-  provider such as `claude-cli`, `codex-cli`, `ollama` or `anthropic-api`.
+  provider such as `claude-cli`, `codex-cli` or `ollama`.
   `format` is `markdown` (default) or `json`; `language` defaults to `en`.
   See [Report Profiles](#report-profiles).
 
@@ -239,7 +237,7 @@ another provider is already selected.
 ### Choosing the Report Provider
 
 **Settings > Report Generation** lists the built-in providers (CLI tools, Ollama,
-LM Studio, Anthropic API), then every entry of `reportProviders`, then Local Rules.
+LM Studio), then every entry of `reportProviders`, then Local Rules.
 A provider from the file is saved in the `analysisProvider` setting as `report:<id>`
 (for example `report:eden`). Its model is the `model` of the file: the app shows no
 model picker for it. The report is built from the transcript only; screenshots are
@@ -248,6 +246,8 @@ not sent.
 - `openai-compatible` providers receive the request at `<baseUrl>/chat/completions`.
 - `eden-ai` providers receive it at `https://api.edenai.run/v3/chat/completions`, with a
   `model` such as `openai/gpt-4o`.
+- `anthropic` providers receive it at `<baseUrl>/v1/messages` (`https://api.anthropic.com`),
+  with the key in the `x-api-key` header. Screenshots are sent with the transcript.
 
 The app asks for a structured JSON answer and retries once without that option when the
 provider refuses it (HTTP 400 or 422). The request times out after 3 minutes. When the

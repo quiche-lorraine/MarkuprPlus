@@ -60,7 +60,7 @@ import { ReportProfilesSection } from './ReportProfilesSection';
  *
  * - Providers: the APIs declared in providers.json, each with its models, and
  *   the built-in ones found on this computer (local Whisper, CLIs, local
- *   servers, the Anthropic API).
+ *   servers).
  * - Services: which model transcribes and which writes the report, with the
  *   fallbacks tried in order when it fails.
  *
@@ -182,15 +182,17 @@ const ModelRows: React.FC<{
             />
             Report
           </label>
-          <label style={{ ...styles.settingDescription, display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            <input
-              type="checkbox"
-              checked={model.transcription}
-              onChange={(event) => update(index, { transcription: event.target.checked })}
-            />
-            Transcription
-          </label>
-          {model.transcription && (
+          {type !== 'anthropic' && (
+            <label style={{ ...styles.settingDescription, display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <input
+                type="checkbox"
+                checked={model.transcription}
+                onChange={(event) => update(index, { transcription: event.target.checked })}
+              />
+              Transcription
+            </label>
+          )}
+          {type !== 'anthropic' && model.transcription && (
             <label
               style={{ ...styles.settingDescription, display: 'inline-flex', gap: 4, alignItems: 'center' }}
               title="Untick when the model returns text without timestamps"
@@ -238,7 +240,11 @@ const ProviderFormView: React.FC<{
     onChange({ ...draft, [key]: value });
   const changeType = (type: ProviderType) => {
     const keepUrl = draft.baseUrl.trim() && draft.baseUrl !== DEFAULT_BASE_URLS[draft.type];
-    onChange({ ...draft, type, baseUrl: keepUrl ? draft.baseUrl : DEFAULT_BASE_URLS[type] });
+    // The Anthropic API only writes reports.
+    const models = type === 'anthropic'
+      ? draft.models.map((model) => ({ ...model, transcription: false, report: true }))
+      : draft.models;
+    onChange({ ...draft, type, models, baseUrl: keepUrl ? draft.baseUrl : DEFAULT_BASE_URLS[type] });
   };
   const formName = isNew ? 'New provider' : `Edit provider ${draft.name}`;
 

@@ -113,15 +113,11 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         return (
           <AdvancedTab
             settings={s.settings}
-            anthropicApiKey={s.anthropicApiKey}
             whisperModelStatus={s.whisperModelStatus}
             isRepairingLocalTranscription={s.isRepairingLocalTranscription}
             localTranscriptionError={s.localTranscriptionError}
             onSettingChange={s.handleSettingChange}
             onRepairLocalTranscription={s.handleRepairLocalTranscription}
-            onAnthropicApiKeyChange={s.handleAnthropicApiKeyChange}
-            onToggleAnthropicApiKeyVisibility={s.handleToggleAnthropicApiKeyVisibility}
-            onTestAnthropicApiKey={s.handleTestAnthropicApiKey}
             onClearAllData={s.handleClearAllData}
             onExportSettings={s.handleExportSettings}
             onImportSettings={s.handleImportSettings}
@@ -159,7 +155,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <button
             type="button"
             style={styles.byokBadge}
-            onClick={() => scrollToSection('advanced')}
+            onClick={() => scrollToSection('providers')}
           >
             AI Setup
           </button>

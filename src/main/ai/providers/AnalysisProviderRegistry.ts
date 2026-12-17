@@ -23,7 +23,6 @@ import type {
   AnalysisProviderAdapter,
 } from './types';
 import type { ISettingsManager } from '../../settings/SettingsManager';
-import { AnthropicApiProvider } from './AnthropicApiProvider';
 import { CLI_PROVIDER_PROFILES, ProfiledCliProvider } from './ProfiledCliProvider';
 import { ConfiguredReportProvider } from './ConfiguredReportProvider';
 
@@ -130,7 +129,6 @@ export function createDefaultAnalysisProviderRegistry(
     ...cliAdapters(),
     new OllamaProvider(),
     new LmStudioProvider(),
-    new AnthropicApiProvider(settingsManager),
     ...reportProviders
       .filter((provider) => modelsFor(provider, 'report').length > 0)
       .map((provider) => ConfiguredReportProvider.fromProvider(provider, { secrets: settingsManager })),

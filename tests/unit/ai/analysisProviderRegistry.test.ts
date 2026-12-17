@@ -138,6 +138,6 @@ describe('AnalysisProviderRegistry', () => {
     expect(registry.get('opencode-cli')).toMatchObject({ id: 'opencode-cli' });
     expect(registry.get('ollama')).toMatchObject({ id: 'ollama' });
     expect(registry.get('lmstudio')).toMatchObject({ id: 'lmstudio' });
-    expect(registry.get('anthropic-api')).toMatchObject({ id: 'anthropic-api' });
+    expect(() => registry.get('anthropic-api' as never)).toThrow('Unsupported analysis provider');
   });
 });

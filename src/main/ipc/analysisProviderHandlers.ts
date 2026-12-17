@@ -31,12 +31,10 @@ const PROVIDER_ORDER: AnalysisProvider[] = [
   'aider-cli',
   'ollama',
   'lmstudio',
-  'anthropic-api',
   'rules',
 ];
 
 const MODEL_PROVIDERS = new Set<ModelAnalysisProvider>([
-  'anthropic-api',
   'codex-cli',
   'claude-cli',
   'github-copilot-cli',

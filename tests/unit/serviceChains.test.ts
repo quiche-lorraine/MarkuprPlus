@@ -161,7 +161,8 @@ describe('services form', () => {
   });
 
   it('edits the fallbacks: add once, move, remove, promote', () => {
-    let value = withFallbackAdded(config, 'report', { provider: 'eden', model: 'openai/gpt-4o' });
+    const base = { ...config, services: { ...config.services, report: { primary: { provider: 'claude-cli' }, fallbacks: [] } } };
+    let value = withFallbackAdded(base, 'report', { provider: 'eden', model: 'openai/gpt-4o' });
     value = withFallbackAdded(value, 'report', { provider: 'rules' });
     expect(withFallbackAdded(value, 'report', { provider: 'rules' })).toBe(value);
     expect(value.services.report?.fallbacks.map((ref) => ref.provider)).toEqual(['eden', 'rules']);
