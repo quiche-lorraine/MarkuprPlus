@@ -418,3 +418,21 @@ export async function writeProcessingTrace(
   const tracePath = join(sessionDir, 'processing-trace.json');
   await fs.writeFile(tracePath, JSON.stringify(trace, null, 2), 'utf-8');
 }
+
+/**
+ * Swaps the report body written at save time for a new one, keeping the
+ * sections appended since (recording, audio) that the new body lacks.
+ */
+export function replaceReportBody(saved: string, oldBody: string, newBody: string): string {
+  if (!saved.startsWith(oldBody)) {
+    return newBody;
+  }
+  const appended = saved
+    .slice(oldBody.length)
+    .split(/(?=\n## )/)
+    .filter((section) => {
+      const heading = section.match(/^\n?(## .+)$/m)?.[1];
+      return heading ? !newBody.includes(heading) : section.trim().length > 0;
+    });
+  return newBody + appended.join('');
+}

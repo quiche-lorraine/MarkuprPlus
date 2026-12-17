@@ -51,7 +51,7 @@ function buildPrompt(session: Session): string {
     : session.screenshotBuffer
         .map((screenshot, index) => {
           const capturedAt = toRelativeTimestamp(screenshot.timestamp, session.startTime);
-          return `Screenshot ${index} was captured at ${capturedAt}.`;
+          return `Screenshot ${index} is an automatic frame at ${capturedAt}.`;
         })
         .join('\n');
 

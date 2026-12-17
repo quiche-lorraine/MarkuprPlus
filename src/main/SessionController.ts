@@ -70,6 +70,8 @@ export interface Screenshot {
   height: number;
   base64?: string;
   trigger?: string;
+  /** File already saved in the session's screenshots folder (automatic frames). */
+  filename?: string;
 }
 
 export interface FeedbackItem {

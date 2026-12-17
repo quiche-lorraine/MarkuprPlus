@@ -4,7 +4,9 @@ import { AIPipelineError } from './types';
 import { PUBLIC_BRAND_NAME } from '../../shared/publicBrand';
 import { DEFAULT_REPORT_PROMPT } from '../../shared/reportProfiles';
 
-const ANALYSIS_PROMPT_INTRO = `You are ${PUBLIC_BRAND_NAME}'s AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots captured at natural pause points.
+const ANALYSIS_PROMPT_INTRO = `You are ${PUBLIC_BRAND_NAME}'s AI analysis engine. You receive a developer's voice-narrated feedback session: a transcript of everything they said while reviewing software, paired with screenshots taken automatically from the recording at moments of the transcript.
+
+The tester did not choose these screenshots, and their own captures are added to the report separately. Attach a screenshot to a feedback item (screenshotIndices) only when it clearly shows that item, at most one per item, and leave the others out.
 
 Your job is to transform this raw narration into a structured, actionable feedback document.`;
 

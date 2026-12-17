@@ -51,7 +51,7 @@ function buildUserContent(
   let textContent = `## Transcript\n\nThe user narrated the following while reviewing the application "${sourceName}":\n\n${transcriptText}`;
 
   if (optimizedImages.length > 0) {
-    textContent += `\n\n---\n\n## Screenshots\n\n${optimizedImages.length} screenshots were captured at natural pause points during narration.\nThey are provided as images below in chronological order.`;
+    textContent += `\n\n---\n\n## Screenshots\n\n${optimizedImages.length} screenshots were taken automatically from the recording at moments of the narration, not chosen by the tester.\nThey are provided as images below in chronological order.`;
   }
 
   const content: Anthropic.Messages.ContentBlockParam[] = [
@@ -66,7 +66,7 @@ function buildUserContent(
 
     content.push({
       type: 'text',
-      text: `Screenshot ${i + 1} (captured at ${rel}):`,
+      text: `Screenshot ${i} (automatic frame at ${rel}):`,
     });
 
     content.push({
